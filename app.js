@@ -93,8 +93,14 @@ function loadLayout() {
 const saveLayout = () => store.set('layout3', layout);
 // her slotun açısı (derece): showroomda araçlar yamuk durur; açı araca değil yere bağlı
 let rots = store.get('rot1', {});
-const rotOf = (z, s) => +rots[z + ':' + s] || 0;
-function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; if (d) rots[z + ':' + s] = d; else delete rots[z + ':' + s]; store.set('rot1', rots); renderPlan(); }
+// Showroom zemini (orta bölge, Sarp'ın tahmini çizimine göre): slot başına [x%, y%, varsayılan açı°]. Sıra: soldan sağa, üstten alta.
+const HALL = [[8, 15, 8], [27, 15, 12], [52, 15, 0], [64, 15, 0], [86, 15, -10],
+  [41, 38, -15], [58, 38, 0], [75, 38, -10], [91, 38, 20],
+  [9, 58, -25], [23, 58, -28], [41, 58, -35], [57, 58, 0], [75, 58, 20], [90, 58, 15],
+  [7, 79, -20], [20, 79, -30], [33, 79, 25], [47, 79, 10], [60, 79, 0], [73, 79, -30]];
+const DESKS = [[40, 17], [75, 17]]; // resepsiyon masaları
+const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return ZONES[z] && ZONES[z].id === 'orta' && HALL[s] ? HALL[s][2] : 0; };
+function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; rots[z + ':' + s] = d; store.set('rot1', rots); renderPlan(); }
 const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
 const planOrder = () => layout.flatMap(z => z.slots).filter(Boolean);
 function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layout[z].slots.indexOf(id); if (i >= 0) return [z, i]; } return null; }
@@ -102,23 +108,24 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 // Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
+const TRACTOR = '<svg viewBox="0 0 100 120" class="tractor" aria-label="Porsche Junior traktör"><rect x="2" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="76" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="14" y="8" width="14" height="28" rx="5" fill="#101010"/><rect x="72" y="8" width="14" height="28" rx="5" fill="#101010"/><path d="M34 6h32l6 40 4 52H24l4-52z" fill="#c3202a" stroke="rgba(0,0,0,.5)"/><rect x="36" y="60" width="28" height="22" rx="8" fill="#2a1a14"/><circle cx="50" cy="50" r="9" fill="none" stroke="#111" stroke-width="3"/><rect x="26" y="68" width="48" height="6" rx="3" fill="#a31a22"/></svg>';
 function renderPlan() {
   const floor = $('#floor'); floor.innerHTML = '';
   layout.forEach((zl, zi) => {
-    const z = ZONES[zi];
+    const z = ZONES[zi], hall = z.id === 'orta';
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
-    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3><div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`;
-    const wrap = $('.slots', el);
+    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall
+      ? `<div class="hall"><div class="hall-wall"><b>YENİKÖY MOTORS · RESEPSİYON</b></div>${DESKS.map(([x, y]) => `<div class="desk" style="left:${x}%;top:${y}%"><i></i></div>`).join('')}<div class="hall-door">Giriş kapısı</div></div>`
+      : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
+    const wrap = $(hall ? '.hall' : '.slots', el);
     zl.slots.forEach((id, si) => {
-      if (z.id === 'orta' && si % z.cols === 0) { const l = document.createElement('div'); l.className = 'rowlbl'; l.textContent = SIRALAR[si / z.cols] || ''; wrap.appendChild(l); }
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
+      if (hall && HALL[si]) { s.style.left = HALL[si][0] + '%'; s.style.top = HALL[si][1] + '%'; }
       if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
       wrap.appendChild(s);
     });
-    const mk = MARK[z.id] || {};
-    if (mk.top) { const m = document.createElement('div'); m.className = 'yerlbl pl-in'; m.textContent = mk.top; el.insertBefore(m, el.children[1]); }
-    if (mk.bottom) { const m = document.createElement('div'); m.className = 'yerlbl pl-out'; m.textContent = mk.bottom; el.appendChild(m); }
+    if (z.id === 'sag') { const d = document.createElement('div'); d.className = 'lounge'; d.innerHTML = TRACTOR + '<span>Porsche Junior traktör<br>koltuk grubu · girişte karşılama alanı</span>'; el.appendChild(d); }
     floor.appendChild(el);
   });
   $('#count').textContent = `${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
