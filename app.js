@@ -262,7 +262,7 @@ function cardHTML(c) {
     <div class="face fr"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>
       <div class="pic ${c.photo ? 'ph' : ''}">${imgTag(front)}</div>
       ${sfOf(c) ? '<button class="b3d" type="button">3D model · döndür</button>' : ''}
-      <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p></div>
+      <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p>${c.origin ? `<span class="orig">${esc(c.origin)}</span>` : ''}</div>
       <div class="tap">Çevirmek için dokun</div></div>
     <div class="face bk">
       <h2>${esc(title(c))}</h2><div class="sub">${c.year}${c.extra ? ' · ' + esc(c.extra) : ''}</div>
