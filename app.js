@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:04';
+const BUILD = '12-09 16:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
