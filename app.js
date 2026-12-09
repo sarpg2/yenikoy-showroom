@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:28';
+const BUILD = '12-09 15:31';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -127,8 +127,6 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 // Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
-let tractorPos = store.get('tractor1', { x: 34, y: 20 });
-const TRACTOR = '<svg viewBox="0 0 100 120" class="tractor" aria-label="Porsche Junior traktör"><rect x="2" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="76" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="14" y="8" width="14" height="28" rx="5" fill="#101010"/><rect x="72" y="8" width="14" height="28" rx="5" fill="#101010"/><path d="M34 6h32l6 40 4 52H24l4-52z" fill="#c3202a" stroke="rgba(0,0,0,.5)"/><rect x="36" y="60" width="28" height="22" rx="8" fill="#2a1a14"/><circle cx="50" cy="50" r="9" fill="none" stroke="#111" stroke-width="3"/><rect x="26" y="68" width="48" height="6" rx="3" fill="#a31a22"/></svg>';
 const deskHTML = i => `<div class="desk" data-i="${i}" title="Resepsiyon masası" style="transform:rotate(${desks[i][2] || 0}deg)">${DESK_SVG}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`;
 // orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
 const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · resepsiyon masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
@@ -153,11 +151,6 @@ function renderPlan() {
         box.appendChild(r);
       });
     } else { const wrap = $('.slots', el); zl.slots.forEach((id, si) => wrap.appendChild(mk(id, si))); }
-    if (z.id === 'sag') { // küçük, taşınabilir Porsche Junior traktör (DBX S'in yanı)
-      const wrap = $('.slots', el); wrap.style.position = 'relative';
-      const t = document.createElement('div'); t.className = 'tractor-pin'; t.title = 'Porsche Junior traktör — sürükle';
-      t.style.left = tractorPos.x + '%'; t.style.top = tractorPos.y + '%'; t.innerHTML = TRACTOR; wrap.appendChild(t);
-    }
     floor.appendChild(el);
   });
   $('#count').textContent = `${true ? 'sürüm ' + BUILD + ' · ' : ''}${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
@@ -168,24 +161,6 @@ function tile(c) {
   t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
   return t;
 }
-
-// traktörü sürükle (Aston bölgesi içinde)
-(() => {
-  let d = null;
-  document.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.tractor-pin'); if (!el || e.button > 0) return;
-    const pr = el.parentElement.getBoundingClientRect(), r = el.getBoundingClientRect();
-    d = { el, pr, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2), pid: e.pointerId };
-    el.classList.add('moving'); try { el.setPointerCapture(e.pointerId); } catch {} e.preventDefault();
-  });
-  window.addEventListener('pointermove', e => {
-    if (!d || e.pointerId !== d.pid) return;
-    const x = Math.max(3, Math.min(97, (e.clientX - d.ox - d.pr.left) / d.pr.width * 100)), y = Math.max(3, Math.min(97, (e.clientY - d.oy - d.pr.top) / d.pr.height * 100));
-    tractorPos = { x: +x.toFixed(1), y: +y.toFixed(1) }; d.el.style.left = x + '%'; d.el.style.top = y + '%';
-  });
-  const end = e => { if (!d || (e && e.pointerId !== d.pid)) return; d.el.classList.remove('moving'); store.set('tractor1', tractorPos); d = null; };
-  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
-})();
 
 // resepsiyon masaları sabit; sadece döndürülür (↺ ↻, 15°)
 document.addEventListener('click', e => {

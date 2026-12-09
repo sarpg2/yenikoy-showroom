@@ -245,8 +245,6 @@ body.locked .top,body.locked main{display:none}
 .hall .tile .cap i{font-size:max(5.5px,1cqw)}
 .hall .tile .dot{width:max(4px,.8cqw);height:max(4px,.8cqw)}
 .hall .rot button{width:max(12px,2.2cqw);height:max(12px,2.2cqw);font-size:max(8px,1.3cqw);border-radius:4px}
-.lounge{margin-top:10px;display:flex;align-items:center;gap:12px;padding:10px;border:1px dashed #3a3e46;border-radius:10px;color:var(--mu);font-size:11px;letter-spacing:.06em;line-height:1.4}
-.lounge .tractor{width:54px;flex:none}
 @media (max-width:1100px){.zone.orta{grid-column:1/-1}}
 
 .desk{position:absolute;width:13%;aspect-ratio:3/2;touch-action:none;cursor:grab;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));user-select:none}
@@ -283,8 +281,3 @@ body.locked .top,body.locked main{display:none}
 .deskcell{display:flex;align-items:center;justify-content:center;min-width:0}
 .hrows .desk{position:relative!important;left:auto!important;top:auto!important;width:100%!important;aspect-ratio:3/2;transition:transform .2s}
 
-.tractor-pin{position:absolute;width:13%;transform:translate(-50%,-50%);cursor:grab;touch-action:none;z-index:6;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));user-select:none}
-.tractor-pin svg{width:100%;display:block;pointer-events:none}
-.tractor-pin.moving{cursor:grabbing;z-index:30}
-.tractor-pin:hover{outline:1px dashed var(--ac);outline-offset:3px}
-.lounge{display:none!important}
