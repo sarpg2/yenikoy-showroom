@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:08';
+const BUILD = '12-09 16:09';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -551,11 +551,11 @@ function drawQuiz() {
     else qAll('.opt', st).forEach(b => { const o = q.opts[+b.dataset.k]; b.disabled = true; if (o.v === q.ans) b.classList.add('good'); else if (b === picked) b.classList.add('bad'); else b.classList.add('dim'); });
     setTimeout(() => { const fb = $('#qfb'); if (fb) fb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
     bt.innerHTML = `<button class="go" id="qnext">${Q.i + 1 >= Q.qs.length ? 'Sonucu gör' : 'Sonraki soru'}</button>`;
-    $('#qnext').onclick = () => { Q.i++; drawQuiz(); }; $('#qnext').focus();
+    const shownAt = Date.now(); $('#qnext').onclick = () => { if (Date.now() - shownAt < 500) return; Q.i++; drawQuiz(); }; // Enter tuşu yeni düğmeye geçip soruyu atlamasın
   };
   if (q.typed) {
     const go = () => { if (q.done) return; const v = $('#qin').value.trim(); if (!v) return; finish(checkTyped(q, v)); };
-    $('#qok').onclick = go; $('#qin').addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); setTimeout(() => $('#qin') && $('#qin').focus(), 50);
+    $('#qok').onclick = go; $('#qin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); setTimeout(() => $('#qin') && $('#qin').focus(), 50);
   } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
 
