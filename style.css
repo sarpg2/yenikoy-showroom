@@ -197,3 +197,5 @@ body.locked .top,body.locked main{display:none}
 .yerlbl{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;text-align:center;color:var(--mu);border:1px dashed #3a3e46;border-radius:8px;padding:6px 8px;margin:0 0 8px}
 .yerlbl.pl-out{margin:10px 0 0}
 .yerlbl{display:block;width:100%;box-sizing:border-box;white-space:nowrap}
+
+.tile .rot{display:none!important}

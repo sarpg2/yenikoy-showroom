@@ -64,7 +64,7 @@ function renderPlan() {
 }
 function tile(c) {
   const t = document.createElement('div'); t.className = 'tile' + (c.cutout ? '' : ' photo'); t.dataset.id = c.id;
-  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
+  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div>`;
   return t;
 }
 
