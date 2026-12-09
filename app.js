@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:56';
+const BUILD = '12-09 15:59';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -438,6 +438,62 @@ function makeQ(c) {
   }
   return { id: c.id, kind, ans, typed, opts, show: K.num ? K.fmt(ans) : ans };
 }
+// ---------- isim + sıralama tablosu ----------
+// LB_URL: ortak sıralama için bir JSON deposu adresi (GET ile okur, PUT ile yazar). Boşsa sıralama sadece bu cihazda tutulur.
+const LB_URL = '';
+const lbLocal = () => store.get('lb1', {});
+let me = store.get('me1', null); // { name, b, r, n, g } — isim bir kez girilir, değiştirilemez
+const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 18);
+async function lbFetch() {
+  let all = Object.assign({}, lbLocal());
+  if (LB_URL) { try { const r = await fetch(LB_URL, { cache: 'no-store', headers: { Accept: 'application/json' } }); if (r.ok) { const j = await r.json(); Object.assign(all, (j && j.scores) || {}); } } catch { /* çevrimdışı */ } }
+  if (me) all[me.name] = me;
+  return all;
+}
+async function lbPush() {
+  const l = lbLocal(); l[me.name] = me; store.set('lb1', l);
+  if (!LB_URL) return;
+  try {
+    const r = await fetch(LB_URL, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    const j = r.ok ? await r.json() : { scores: {} }; j.scores = j.scores || {};
+    const old = j.scores[me.name]; j.scores[me.name] = (old && old.g > me.g) ? old : me;
+    await fetch(LB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j) });
+  } catch { /* yerelde kaldı */ }
+}
+function recordResult() {
+  if (!me || Q.recorded) return; Q.recorded = true;
+  me.b = Math.max(me.b || 0, Q.right); me.r = (me.r || 0) + Q.right; me.n = (me.n || 0) + Q.qs.length; me.g = (me.g || 0) + 1;
+  store.set('me1', me); lbPush();
+}
+function quizHome() {
+  const st = $('#qstage'), bt = $('#qbtns'); bt.innerHTML = '';
+  $('#qprog').textContent = ''; $('#qscore').textContent = '';
+  if (!me) {
+    st.innerHTML = `<div class="qcard namebox"><div class="qq">Teste girmeden önce adını yaz</div><p class="hint">İsim <b>bir kez</b> girilir, sonra değiştirilemez. Sıralamada bu isimle görünürsün.</p><div class="qa"><input id="qname" type="text" maxlength="18" placeholder="Adın" autocomplete="off"><button class="go" id="qsave">Kaydet ve devam et</button></div><div class="qfb bad" id="qnerr"></div></div>`;
+    const save = () => {
+      const n = cleanName($('#qname').value);
+      if (n.length < 2) { $('#qnerr').textContent = 'En az 2 harf yaz.'; return; }
+      if (!confirm(`"${n}" adı kaydedilsin mi? Sonradan değiştirilemez.`)) return;
+      me = { name: n, b: 0, r: 0, n: 0, g: 0 }; store.set('me1', me); quizHome();
+    };
+    $('#qsave').onclick = save; $('#qname').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    return;
+  }
+  st.innerHTML = `<div class="qcard namebox"><div class="qcar"><small>Merhaba</small><b>${esc(me.name)}</b></div><div class="qq">${me.g ? `En iyi tur: ${me.b} doğru · ${me.g} tur · %${me.n ? Math.round(me.r / me.n * 100) : 0} başarı` : 'İlk turuna hazır mısın?'}</div></div>`;
+  bt.innerHTML = '<button class="go" id="qgo">Teste başla</button><button class="alt" id="qlb">Sıralama</button>';
+  $('#qgo').onclick = newQuiz; $('#qlb').onclick = () => showBoard(quizHome);
+}
+async function showBoard(back) {
+  const st = $('#qstage'), bt = $('#qbtns');
+  $('#qprog').textContent = 'Sıralama'; $('#qscore').textContent = '';
+  st.innerHTML = '<div class="qcard"><div class="qq">Yükleniyor…</div></div>';
+  bt.innerHTML = '<button class="go" id="qback">Geri</button>'; $('#qback').onclick = back;
+  const all = await lbFetch();
+  const rows = Object.entries(all).filter(([, v]) => v && v.g).map(([name, v]) => ({ name, b: v.b || 0, acc: v.n ? v.r / v.n : 0, g: v.g || 0 }))
+    .sort((a, b) => b.b - a.b || b.acc - a.acc || b.g - a.g);
+  st.innerHTML = `<div class="qcard"><div class="qq">Sıralama</div>${rows.length ? `<table class="lb"><tr><th>#</th><th>İsim</th><th>En iyi</th><th>Başarı</th><th>Tur</th></tr>${rows.map((r, i) => `<tr class="${me && r.name === me.name ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.b}</td><td>%${Math.round(r.acc * 100)}</td><td>${r.g}</td></tr>`).join('')}</table>` : '<p class="hint">Henüz kimse test çözmedi.</p>'}${LB_URL ? '' : '<p class="hint">Sıralama şu an sadece bu cihazda tutuluyor.</p>'}</div>`;
+}
+
 function newQuiz() {
   let ids = planOrder(); if (ids.length < 3) ids = CARS.filter(isShow).map(c => c.id); if (ids.length < 3) ids = CARS.map(c => c.id);
   const qs = []; shuf(ids).forEach(id => { if (qs.length < 10) { const q = makeQ(byId[id]); if (q) qs.push(q); } });
@@ -455,9 +511,10 @@ function drawQuiz() {
   $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
   bt.innerHTML = '';
   if (Q.i >= Q.qs.length) {
+    recordResult();
     const p = Q.qs.length ? Math.round(Q.right / Q.qs.length * 100) : 0;
     st.innerHTML = `<div class="done"><b>${Q.right} / ${Q.qs.length} doğru · %${p}</b>${p >= 80 ? 'Harika, araçları iyi biliyorsun 🎉' : p >= 50 ? 'Fena değil, tekrar dene.' : 'Biraz daha çalışalım.'}</div>`;
-    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button>'; $('#again').onclick = newQuiz; return;
+    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button>'; $('#again').onclick = newQuiz; $('#qlb').onclick = () => showBoard(drawQuiz); return;
   }
   const q = Q.qs[Q.i], c = byId[q.id], K = KINDS[q.kind];
   const pic = c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c);
@@ -488,7 +545,7 @@ document.querySelector('.tabs').onclick = e => {
   [...document.querySelectorAll('.tabs button')].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.tab));
   if (b.dataset.tab === 'list') renderList();
-  if (b.dataset.tab === 'quiz') newQuiz();
+  if (b.dataset.tab === 'quiz') quizHome();
   store.set('tab', b.dataset.tab);
 };
 $('#btnReset').onclick = () => {

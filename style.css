@@ -324,3 +324,13 @@ body.locked .top,body.locked main{display:none}
 @keyframes qpop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
 @keyframes qshake{0%,100%{transform:translateX(0)}18%{transform:translateX(-9px)}36%{transform:translateX(8px)}54%{transform:translateX(-6px)}72%{transform:translateX(4px)}}
 @keyframes qrise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+.namebox{justify-content:center;text-align:center}
+.hint{color:var(--mu);font-size:13px;line-height:1.5;margin:0}
+.qbtns .alt{background:#1c1f23;color:var(--tx);border:1px solid var(--line)}
+.lb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.lb th{color:var(--mu);font-weight:500;font-size:11px;letter-spacing:.1em;text-transform:uppercase;text-align:left;padding:4px 6px}
+.lb td{padding:9px 6px;border-top:1px solid var(--line)}
+.lb td:first-child,.lb th:first-child{width:28px;color:var(--mu)}
+.lb tr:nth-child(2) td:first-child{color:#e8c25a;font-weight:700}
+.lb tr.me td{background:rgba(232,194,90,.1);color:#fff;font-weight:600}
