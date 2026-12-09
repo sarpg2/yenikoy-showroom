@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:10';
+const BUILD = '12-09 15:13';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -107,7 +107,16 @@ const HALL = [[8, 15, 8], [27, 15, 12], [52, 15, 0], [64, 15, 0], [86, 15, -10],
   [41, 38, -15], [58, 38, 0], [75, 38, -10], [91, 38, 20],
   [9, 58, -25], [23, 58, -28], [41, 58, -35], [57, 58, 0], [75, 58, 20], [90, 58, 15],
   [7, 79, -20], [20, 79, -30], [33, 79, 25], [47, 79, 10], [60, 79, 0], [73, 79, -30]];
-const DESKS = [[40, 17], [75, 17]]; // resepsiyon masaları
+const DESK_DEF = [[40, 17, 0], [75, 17, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
+let desks = store.get('desks1', DESK_DEF);
+if (!Array.isArray(desks) || desks.length !== DESK_DEF.length) desks = DESK_DEF.map(d => d.slice());
+const DESK_SVG = '<svg viewBox="0 0 120 80" aria-label="Resepsiyon masası"><defs><linearGradient id="dkw" x1="0" x2="1"><stop offset="0" stop-color="#9a7448"/><stop offset=".5" stop-color="#b08856"/><stop offset="1" stop-color="#8a6538"/></linearGradient></defs>' +
+  '<ellipse cx="60" cy="68" rx="19" ry="9" fill="#26282c" stroke="#111"/><rect x="42" y="56" width="36" height="9" rx="4.5" fill="#1b1c1f" stroke="#0b0b0c"/>' +
+  '<rect x="2" y="4" width="116" height="52" rx="5" fill="url(#dkw)" stroke="#5b4326" stroke-width="1.5"/>' +
+  '<path d="M6 8h108M6 52h108" stroke="rgba(255,255,255,.18)" stroke-width="1"/><path d="M30 6v48M60 6v48M90 6v48" stroke="rgba(0,0,0,.16)" stroke-width="1"/>' +
+  '<rect x="40" y="10" width="40" height="5" rx="1.5" fill="#101114"/><rect x="42" y="11" width="36" height="2.5" fill="#2c3340"/><rect x="58" y="15" width="4" height="6" fill="#1a1b1e"/>' +
+  '<rect x="44" y="30" width="32" height="9" rx="2" fill="#d9dadd" stroke="#8b8d92" stroke-width=".8"/><path d="M47 33h26M47 36h26" stroke="#9fa1a6" stroke-width="1" stroke-dasharray="2 2"/><rect x="82" y="32" width="6" height="9" rx="3" fill="#cfd0d3" stroke="#8b8d92" stroke-width=".8"/>' +
+  '<rect x="10" y="12" width="14" height="10" rx="1" fill="#e9e3d3" stroke="#a79f89" stroke-width=".6"/><circle cx="102" cy="18" r="5" fill="#3c6b4a"/><circle cx="102" cy="18" r="2.6" fill="#4f8d61"/></svg>';
 const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return ZONES[z] && ZONES[z].id === 'orta' && HALL[s] ? HALL[s][2] : 0; };
 function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; rots[z + ':' + s] = d; store.set('rot1', rots); renderPlan(); }
 const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
@@ -125,7 +134,7 @@ function renderPlan() {
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
     el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall
-      ? `<div class="hall"><div class="hall-wall"><b>YENİKÖY MOTORS · RESEPSİYON</b></div>${DESKS.map(([x, y]) => `<div class="desk" style="left:${x}%;top:${y}%"><i></i></div>`).join('')}<div class="hall-door">Giriş kapısı</div></div>`
+      ? `<div class="hall"><div class="hall-wall"><b>YENİKÖY MOTORS · RESEPSİYON</b></div>${desks.map(([x, y, r], i) => `<div class="desk" data-i="${i}" title="Sürükle: masayı taşı" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r || 0}deg)">${DESK_SVG}</div>`).join('')}<div class="hall-door">Giriş kapısı</div></div>`
       : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
     const wrap = $(hall ? '.hall' : '.slots', el);
     zl.slots.forEach((id, si) => {
@@ -145,6 +154,25 @@ function tile(c) {
   t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
   return t;
 }
+
+// resepsiyon masalarını sürükle
+(() => {
+  let d = null;
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.desk'); if (!el || e.button > 0) return;
+    const hall = el.parentElement, hr = hall.getBoundingClientRect(), r = el.getBoundingClientRect();
+    d = { el, hall, hr, i: +el.dataset.i, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2), pid: e.pointerId };
+    el.classList.add('moving'); try { el.setPointerCapture(e.pointerId); } catch {} e.preventDefault();
+  });
+  window.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.pid) return;
+    const x = Math.max(4, Math.min(96, (e.clientX - d.ox - d.hr.left) / d.hr.width * 100)), y = Math.max(4, Math.min(96, (e.clientY - d.oy - d.hr.top) / d.hr.height * 100));
+    desks[d.i][0] = +x.toFixed(1); desks[d.i][1] = +y.toFixed(1); d.el.style.left = x + '%'; d.el.style.top = y + '%';
+  });
+  const end = e => { if (!d || (e && e.pointerId !== d.pid)) return; d.el.classList.remove('moving'); store.set('desks1', desks); d = null; };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  document.addEventListener('dblclick', e => { const el = e.target.closest('.desk'); if (!el) return; const i = +el.dataset.i; desks[i][2] = ((desks[i][2] || 0) + 90) % 180; store.set('desks1', desks); el.style.transform = `translate(-50%,-50%) rotate(${desks[i][2]}deg)`; });
+})();
 
 $('#floor').addEventListener('click', e => {
   const b = e.target.closest('.rot button'); if (!b) return;

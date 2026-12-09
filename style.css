@@ -237,8 +237,6 @@ body.locked .top,body.locked main{display:none}
 .hall-wall{position:absolute;left:0;right:0;top:0;height:6.5%;background:#101113;border-bottom:1px solid #2a2d33;display:flex;align-items:center;justify-content:center;font-size:max(7px,1.5cqw);letter-spacing:.3em;color:#7d6a45}
 .hall-wall b{font-weight:600}
 .hall-lbl{position:absolute;transform:translateX(-50%);font-size:max(6px,1.05cqw);letter-spacing:.16em;text-transform:uppercase;color:#5b6068;white-space:nowrap}
-.desk{position:absolute;width:8.5%;height:5.5%;transform:translate(-50%,-50%);background:#8a6a45;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.desk i{position:absolute;left:30%;top:112%;width:40%;height:80%;border-radius:50%;background:#c9c9c9;opacity:.85}
 .hall-door{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:20%;height:4%;background:#0e0f11;border:1px solid #2a2d33;border-bottom:0;border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:center;font-size:max(6px,1cqw);letter-spacing:.2em;text-transform:uppercase;color:#7d6a45}
 .hall .slot{position:absolute;width:12.4%;aspect-ratio:3/4.3;transform:translate(-50%,-50%);border-radius:8px}
 .hall .tile{border-radius:8px}
@@ -250,3 +248,8 @@ body.locked .top,body.locked main{display:none}
 .lounge{margin-top:10px;display:flex;align-items:center;gap:12px;padding:10px;border:1px dashed #3a3e46;border-radius:10px;color:var(--mu);font-size:11px;letter-spacing:.06em;line-height:1.4}
 .lounge .tractor{width:54px;flex:none}
 @media (max-width:1100px){.zone.orta{grid-column:1/-1}}
+
+.desk{position:absolute;width:13%;aspect-ratio:3/2;touch-action:none;cursor:grab;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));user-select:none}
+.desk svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.desk.moving{cursor:grabbing;z-index:20;filter:drop-shadow(0 12px 14px rgba(0,0,0,.6))}
+.desk:hover{outline:1px dashed var(--ac);outline-offset:3px}
