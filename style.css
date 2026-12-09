@@ -334,3 +334,12 @@ body.locked .top,body.locked main{display:none}
 .lb td:first-child,.lb th:first-child{width:28px;color:var(--mu)}
 .lb tr:nth-child(2) td:first-child{color:#e8c25a;font-weight:700}
 .lb tr.me td{background:rgba(232,194,90,.1);color:#fff;font-weight:600}
+
+/* test ekranı: sayfa kendiliğinden uzar, buton hep görünür */
+.quiz{height:auto!important;min-height:calc(100svh - 130px)}
+#qstage{display:block!important;flex:none;perspective:none}
+#qstage .qcard{overflow:visible;flex:none}
+.qbtns{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;padding-top:6px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+@media (max-height:760px){.qpic{height:110px}}
+.quiz{padding-bottom:84px}
+@media (max-height:760px){.qpic{height:84px}.qcard{gap:8px;padding:12px}.qa .opt,.qa .go{padding:11px}.qcar b{font-size:18px}.qq{font-size:16px;margin-top:0}}
