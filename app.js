@@ -1,6 +1,8 @@
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const byId = Object.fromEntries(CARS.map(c => [c.id, c]));
+// Aston Martin bölgesi 4 slot: 3 üstte, 4.sü DBX S'in altında (sol alt)
+ZONES.forEach(z => { if (z.id === 'sag') while (z.slots.length < 4) z.slots.push(null); });
 const LS = 'yk-showroom-v1';
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(LS + k)); return v ?? d; } catch { return d; } },
