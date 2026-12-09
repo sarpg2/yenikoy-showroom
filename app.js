@@ -1,4 +1,13 @@
 (() => {
+const BUILD = '12-09 15:10';
+// Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
+if (location.protocol.startsWith('http') && true) {
+  fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+    v = v.trim(); if (!v || v === BUILD || sessionStorage.getItem('yk-rl') === v) return;
+    sessionStorage.setItem('yk-rl', v);
+    Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).finally(() => location.reload());
+  }).catch(() => {});
+}
 const $ = (s, r = document) => r.querySelector(s);
 const byId = Object.fromEntries(CARS.map(c => [c.id, c]));
 // Aston Martin bölgesi 4 slot: 3 üstte, 4.sü DBX S'in altında (sol alt)
@@ -128,7 +137,7 @@ function renderPlan() {
     if (z.id === 'sag') { const d = document.createElement('div'); d.className = 'lounge'; d.innerHTML = TRACTOR + '<span>Porsche Junior traktör<br>koltuk grubu · girişte karşılama alanı</span>'; el.appendChild(d); }
     floor.appendChild(el);
   });
-  $('#count').textContent = `${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
+  $('#count').textContent = `${true ? 'sürüm ' + BUILD + ' · ' : ''}${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
   renderPalette();
 }
 function tile(c) {
