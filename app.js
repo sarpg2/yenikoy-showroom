@@ -256,15 +256,16 @@ function closeCard() { ov.hidden = true; document.body.style.overflow = ''; }
 let SF = {};
 Promise.all(['sf.json', 'sf-elle.json'].map(u => fetch(u).then(r => r.ok ? r.json() : {}).catch(() => ({})))).then(([a, b]) => { SF = { ...a, ...b }; });
 const sfOf = c => { const m = SF[c.panelId]; return m && m.u ? m : null; };
+const originOf = c => c.origin === 'Yeniköy Motors' ? 'Yeniköy Motors İthalat' : (c.origin || '');
 function cardHTML(c) {
   const row = (k, v, w) => v ? `<div class="${w ? 'w' : ''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '';
   const front = photoOf(c);
   const pr = c.priceNum ? `${fmt(c.priceNum)}<small>${c.cur === 'EUR' ? '€' : c.cur || 'TL'}</small>` : `<span class="nop">Fiyat girilmemiş</span>`;
   return `<div class="flip" id="flip">
-    <div class="face fr"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>
+    <div class="face fr"><div class="badges"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>${c.origin ? `<span class="orig">${esc(originOf(c))}</span>` : ''}</div>
       <div class="pic ${c.photo ? 'ph' : ''}">${imgTag(front)}</div>
       ${sfOf(c) ? '<button class="b3d" type="button">3D model · döndür</button>' : ''}
-      <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p>${c.origin ? `<span class="orig">${esc(c.origin)}</span>` : ''}</div>
+      <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p></div>
       <div class="tap">Çevirmek için dokun</div></div>
     <div class="face bk">
       <h2>${esc(title(c))}</h2><div class="sub">${c.year}${c.extra ? ' · ' + esc(c.extra) : ''}</div>
@@ -275,7 +276,7 @@ function cardHTML(c) {
         ${row('Çekiş', c.drive)}${row('Yakıt', c.fuel)}
         ${row('Şanzıman', c.gearbox, true)}${c.range ? row('Menzil', c.range + ' km') : ''}
         ${row('Kilometre', c.km)}${row('Durum', c.status)}
-        ${row('Renk', c.color + (c.interior ? ' / ' + c.interior : ''), true)}${row('Konum', c.loc)}${row('Köken', c.origin)}
+        ${row('Renk', c.color + (c.interior ? ' / ' + c.interior : ''), true)}${row('Konum', c.loc)}${row('Köken', originOf(c))}
       </dl>
       ${c.note ? `<div class="note">⚠ ${esc(c.note)}</div>` : ''}
     </div></div>`;

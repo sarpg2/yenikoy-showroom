@@ -225,3 +225,8 @@ body.locked .top,body.locked main{display:none}
 .tile.pop{animation:tilePop .38s cubic-bezier(.2,1.4,.4,1)}
 @keyframes tilePop{0%{transform:scale(.7);opacity:.4}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
 .pcard.drag{opacity:.35;transform:scale(.95)}
+
+.badges{position:absolute;top:16px;left:16px;right:150px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:3}
+.badges .status{position:static}
+.badges .orig{margin:0;padding:4px 10px;font-size:11px;letter-spacing:.1em}
+.face.fr .ttl{padding-bottom:22px}
