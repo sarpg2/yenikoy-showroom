@@ -74,6 +74,7 @@ function applyPub(c, s) {
   if (!c.gearbox && s['Vites']) c.gearbox = s['Vites'];
   if (!c.drive && s['Çekiş']) { const d = s['Çekiş']; c.drive = /arkadan|rwd/i.test(d) ? 'Arkadan itiş (RWD)' : /önden|fwd/i.test(d) ? 'Önden çekiş (FWD)' : /4x4|4wd|awd/i.test(d) ? '4x4 (AWD)' : d; }
   if (!c.range) { const r = n(s['Menzil (WLTP)']); if (r) c.range = r; }
+  if (!c.body && s['Gövde Tipi']) c.body = s['Gövde Tipi'];
   if (!c.interior && s['İç Renk']) c.interior = pretty(s['İç Renk']);
   if (!c.engine && c.fuel === 'Elektrik') c.engine = 'Elektrik';
   else if (!c.engine && c.cc) c.engine = (c.cc / 1000).toFixed(1) + 'L' + (/hybrid/i.test(c.fuel) ? ' · hybrid' : '');

@@ -17,6 +17,64 @@ const cutoutSrc = c => c.cutout ? `img/${c.cutout}.png` : '';
 const photoOf = c => c.photo || cutoutSrc(c);
 const imgTag = (src, cls = '') => src ? `<img ${cls ? `class="${cls}" ` : ''}src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nophoto',textContent:'Foto yok'}))">` : '<span class="nophoto">Foto yok</span>';
 
+// ---------- üstten siluet (PDF'teki gibi): gövde tipine göre çizim, panelde yazan renge boyalı ----------
+const SILK = {
+  coupe:  { y0: 8, y1: 212, hf: 37, hm: 43, hr: 41, cs: 88, ce: 148, gw: 29 },
+  sedan:  { y0: 6, y1: 214, hf: 39, hm: 43, hr: 41, cs: 80, ce: 160, gw: 33 },
+  suv:    { y0: 6, y1: 214, hf: 43, hm: 47, hr: 46, cs: 74, ce: 172, gw: 38, rails: 1 },
+  cabrio: { y0: 8, y1: 212, hf: 37, hm: 43, hr: 41, cs: 84, ce: 150, gw: 31, open: 1 }
+};
+function silSym(k, p) {
+  const { y0, y1, hf, hm, hr, cs, ce, gw } = p, L = y1 - y0, X = (d) => 50 + d, M = (d) => 50 - d;
+  const half = `M50 ${y0} C${X(hf * .55)} ${y0} ${X(hf * .95)} ${y0 + 10} ${X(hf)} ${y0 + 32} C${X(hf + 1)} ${y0 + 55} ${X(hm)} ${y0 + 75} ${X(hm)} ${y0 + 95} L${X(hm)} ${y1 - 70} C${X(hm)} ${y1 - 45} ${X(hr)} ${y1 - 25} ${X(hr - 6)} ${y1 - 12} C${X(hr - 12)} ${y1 - 3} ${X(20)} ${y1} 50 ${y1}Z`;
+  const both = (d, a = '') => `<path d="${d}" ${a}/><path d="${d}" transform="translate(100 0) scale(-1 1)" ${a}/>`;
+  const wy = [y0 + L * .2, y0 + L * .74];
+  let s = `<symbol id="sil-${k}" viewBox="0 0 100 220">`;
+  wy.forEach(y => { s += `<rect x="${M(hm + 4)}" y="${y}" width="9" height="32" rx="3.5" fill="#0a0a0b"/><rect x="${X(hm - 5)}" y="${y}" width="9" height="32" rx="3.5" fill="#0a0a0b"/>`; });
+  s += both(half, 'fill="var(--car)" stroke="rgba(0,0,0,.55)" stroke-width="1.2"');
+  s += `<rect x="48.8" y="${y0 + 2}" width="2.4" height="${L - 4}" fill="var(--car)"/>`;
+  s += both(half, 'fill="url(#silSheen)"');
+  s += `<path d="M${X(12)} ${y0 + 16} L${X(hf * .62)} ${cs - 6} M${M(12)} ${y0 + 16} L${M(hf * .62)} ${cs - 6}" stroke="rgba(0,0,0,.2)" stroke-width="1.2" fill="none"/>`;
+  s += `<rect x="38" y="${y0 + 1}" width="24" height="5" rx="2.5" fill="#0a0a0b" opacity=".75"/>`;
+  s += both(`M${X(hf * .5)} ${y0 + 13} L${X(hf * .93)} ${y0 + 25} L${X(hf * .9)} ${y0 + 30} L${X(hf * .45)} ${y0 + 19}Z`, 'fill="#e3e8ee" opacity=".85"');
+  s += both(`M${X(hr * .45)} ${y1 - 4} L${X(hr * .83)} ${y1 - 10}`, 'stroke="#c4121c" stroke-width="2.4" stroke-linecap="round" fill="none"');
+  if (p.open) {
+    s += `<path d="M${M(gw * .85)} ${cs - 14} L${X(gw * .85)} ${cs - 14} L${X(gw)} ${cs + 2} L${M(gw)} ${cs + 2}Z" fill="#0d1117" opacity=".92"/>`;
+    s += `<rect x="${M(gw * .9)}" y="${cs + 2}" width="${gw * 1.8}" height="${ce - cs + 6}" rx="6" fill="#2a1d16"/>`;
+    [-1, 1].forEach(d => { const x = d < 0 ? M(gw * .78) : X(gw * .05); s += `<rect x="${x}" y="${cs + 12}" width="${gw * .73}" height="${(ce - cs) * .55}" rx="6" fill="#7a5238"/><rect x="${x + 3}" y="${cs + 6}" width="${gw * .73 - 6}" height="7" rx="3" fill="#8d6244"/>`; });
+    s += `<rect x="${M(hm - 5)}" y="${ce + 8}" width="${(hm - 5) * 2}" height="${y1 - ce - 30}" rx="10" fill="var(--car)" stroke="rgba(0,0,0,.35)" stroke-width="1"/><rect x="${M(hm - 5)}" y="${ce + 8}" width="${(hm - 5) * 2}" height="${y1 - ce - 30}" rx="10" fill="url(#silSheen)"/>`;
+  } else {
+    s += both(`M${X(gw * .82)} ${cs - 16} L${X(gw)} ${cs + 4} L${X(gw)} ${ce - 8} L${X(gw * .8)} ${ce + 14} L50 ${ce + 14} L50 ${cs - 16}Z`, 'fill="#0d1117" opacity=".94"');
+    s += `<rect x="${M(gw * .76)}" y="${cs + 9}" width="${gw * 1.52}" height="${ce - cs - 12}" rx="7" fill="var(--car)" stroke="rgba(0,0,0,.4)" stroke-width="1"/>`;
+    s += `<rect x="${M(gw * .76)}" y="${cs + 9}" width="${gw * 1.52}" height="${ce - cs - 12}" rx="7" fill="url(#silSheen)"/>`;
+    if (p.rails) s += `<path d="M${X(gw * .7)} ${cs + 14} L${X(gw * .7)} ${ce - 8} M${M(gw * .7)} ${cs + 14} L${M(gw * .7)} ${ce - 8}" stroke="rgba(0,0,0,.5)" stroke-width="2" fill="none"/><rect x="${M(gw * .4)}" y="${cs + 22}" width="${gw * .8}" height="${(ce - cs) * .42}" rx="4" fill="#0d1117" opacity=".55"/>`;
+  }
+  s += both(`M${X(hm - 2)} ${cs - 2} q7 -2 8 3 q-1 4 -8 3Z`, 'fill="var(--car)" stroke="rgba(0,0,0,.5)" stroke-width="1"');
+  return s + '</symbol>';
+}
+function silMoto() {
+  return `<symbol id="sil-moto" viewBox="0 0 100 220"><rect x="45" y="18" width="10" height="46" rx="5" fill="#0a0a0b"/><rect x="45" y="150" width="10" height="52" rx="5" fill="#0a0a0b"/>
+  <path d="M30 70 L70 70 M50 64 L50 150" stroke="#222" stroke-width="3" fill="none"/><path d="M22 66 L78 66" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="50" cy="96" rx="17" ry="26" fill="var(--car)" stroke="rgba(0,0,0,.5)"/><rect x="40" y="118" width="20" height="36" rx="9" fill="#17181b"/><ellipse cx="50" cy="96" rx="17" ry="26" fill="url(#silSheen)"/></symbol>`;
+}
+function ensureSil() {
+  if (document.getElementById('silDefs')) return;
+  const d = document.createElement('div');
+  d.innerHTML = `<svg id="silDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="silSheen" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>${Object.entries(SILK).map(([k, p]) => silSym(k, p)).join('')}${silMoto()}</defs></svg>`;
+  document.body.appendChild(d.firstChild);
+}
+function silKind(c) {
+  const n = ((c.brand || '') + ' ' + (c.model || '')).toLowerCase(), b = (c.body || '').toLowerCase();
+  if (/motosiklet/.test(b) || /\bce ?04\b|scooter|motorrad|moto\b/.test(n)) return 'moto';
+  if (/cabrio|volante|roadster|spider|spyder|plus four|plus 4|\bsl ?\d|convertible|targa|speedster|\bz4\b|mx-5|traktör/.test(n)) return 'cabrio';
+  if (/suv/.test(b) || /dbx|urus|cullinan|purosangue|cayenne|range rover|\bg ?\d{3}\b|g-class|bentayga|e-hs9|\bx[1-7]\b|\bq[2-8]\b|\bgl[abces]\b|macan|defender|discovery|kodiaq|xc ?\d{2}|t-roc|kuga|puma|tiguan|cross turismo|touareg|\bq\d\b|\bgls\b/.test(n)) return 'suv';
+  if (/spor/.test(b) || /vantage|\bdb ?\d|dbs|vanquish|rapide|huracan|huracán|488|cilindri|roma\b|\b911\b|gt3|sls|mustang|challenger|spectre|granturismo|supersport|f-type|amg gt|corvette|\bgt\b|lotus|emira|artura|f8|sf90|296/.test(n)) return 'coupe';
+  return 'sedan';
+}
+const SILCOL = [[/siyah|black|nero|onyx|obsidyen|noir/, '#16171a'], [/beyaz|white|bianco|pearl|inci|ivory/, '#ecedee'], [/bordo|burgundy|maroon|wine/, '#5a1822'], [/kırmızı|kirmizi|red|rosso|rouge|ruby|scarlet|corsa|supernova/, '#b3202a'], [/lacivert|navy|midnight|dark blue/, '#16254a'], [/mavi|blue|blu\b|bleu|azzurro/, '#24479a'], [/yeşil|yesil|green|verde|racing|british|mantis|emerald/, '#1f5240'], [/füme|antrasit|anthracite|grafit|graphite|gunmetal|magnetic|grigio|titan|zinc|storm|tempest|charcoal/, '#4d5158'], [/gümüş|gumus|silver|argento|platin/, '#b5b9be'], [/gri|grey|gray|nardo|cement/, '#85898f'], [/sarı|sari|yellow|giallo|gold|altın|altin|champagne|şampanya/, '#cfae52'], [/turuncu|orange|arancio|flame|magma/, '#d8701c'], [/kahve|brown|bronz|bronze|cognac|chestnut|tan\b|copper|bakır/, '#6b4a33'], [/bej|krem|cream|beige|sand|kum|stone|ivory/, '#cdbfa0'], [/mor|purple|violet|lila|lilac|pink|pembe|rose|mauve|amethyst/, '#8a6a98']];
+function silColor(c) { const t = (c.color || '').toLocaleLowerCase('tr'); for (const [re, hx] of SILCOL) if (re.test(t)) return hx; return '#7b8088'; }
+function silHTML(c) { ensureSil(); return `<div class="pic sil" style="--car:${silColor(c)}"><svg viewBox="0 0 100 220" role="img" aria-label="${esc(c.brand + ' ' + c.model)}"><use href="#sil-${silKind(c)}"/></svg></div>`; }
+
 // ---------- plan: 3 bölge, her bölgede sabit sayıda slot ----------
 let layout = loadLayout();
 function loadLayout() {
@@ -63,8 +121,8 @@ function renderPlan() {
   renderPalette();
 }
 function tile(c) {
-  const t = document.createElement('div'); t.className = 'tile' + (c.cutout ? '' : ' photo'); t.dataset.id = c.id;
-  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div>`;
+  const t = document.createElement('div'); t.className = 'tile'; t.dataset.id = c.id;
+  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div>`;
   return t;
 }
 
@@ -190,6 +248,10 @@ function openCard(id, list) {
   ov.hidden = false; document.body.style.overflow = 'hidden'; showCard(false);
 }
 function closeCard() { ov.hidden = true; document.body.style.overflow = ''; }
+// Sketchfab 3D eşleşmeleri (sf.json: gece araçtan araca aranır, sf-elle.json elle düzeltme)
+let SF = {};
+Promise.all(['sf.json', 'sf-elle.json'].map(u => fetch(u).then(r => r.ok ? r.json() : {}).catch(() => ({})))).then(([a, b]) => { SF = { ...a, ...b }; });
+const sfOf = c => { const m = SF[c.panelId]; return m && m.u ? m : null; };
 function cardHTML(c) {
   const row = (k, v, w) => v ? `<div class="${w ? 'w' : ''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '';
   const front = photoOf(c);
@@ -197,6 +259,7 @@ function cardHTML(c) {
   return `<div class="flip" id="flip">
     <div class="face fr"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>
       <div class="pic ${c.photo ? 'ph' : ''}">${imgTag(front)}</div>
+      ${sfOf(c) ? '<button class="b3d" type="button">3D model · döndür</button>' : ''}
       <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p></div>
       <div class="tap">Çevirmek için dokun</div></div>
     <div class="face bk">
@@ -220,7 +283,15 @@ function showCard(back) {
   const inPlan = !!findSlot(c.id);
   const b = $('#ovPlan'); b.textContent = inPlan ? 'Plandan çıkar' : 'Plana ekle'; b.classList.toggle('out', inPlan);
   const f = $('#flip'); if (back) f.classList.add('back');
-  f.addEventListener('click', () => f.classList.toggle('back'));
+  f.addEventListener('click', e => { if (e.target.closest('.b3d, .sfcred, iframe')) return; f.classList.toggle('back'); });
+  const b3 = $('.b3d', f);
+  if (b3) b3.addEventListener('click', e => {
+    e.stopPropagation(); const pic = $('.face.fr .pic', f), m = sfOf(c), on = !pic.classList.contains('is3d');
+    pic.classList.toggle('is3d', on);
+    if (on) { pic.dataset.old = pic.innerHTML; pic.innerHTML = `<iframe title="3D" src="https://sketchfab.com/models/${m.u}/embed?autostart=1&ui_theme=dark&ui_infos=0&ui_watermark=0&ui_hint=0&dnt=1" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>`; b3.textContent = 'Fotoğrafa dön';
+      let cr = $('.sfcred', f); if (!cr) { cr = document.createElement('div'); cr.className = 'sfcred'; $('.ttl', f).after(cr); } cr.innerHTML = '3D: ' + esc(m.n) + ' — ' + esc(m.a) + ' / <a href="https://sketchfab.com/3d-models/x-' + m.u + '" target="_blank" rel="noopener">Sketchfab</a> · en yakın model, birebir olmayabilir'; }
+    else { pic.innerHTML = pic.dataset.old || ''; b3.textContent = '3D model · döndür'; const cr = $('.sfcred', f); if (cr) cr.remove(); }
+  });
 }
 const step = d => { ovIdx = (ovIdx + d + ovList.length) % ovList.length; showCard(false); };
 $('#ovPrev').onclick = () => step(-1); $('#ovNext').onclick = () => step(1); $('#ovClose').onclick = closeCard;
@@ -308,4 +379,5 @@ renderPlan();
 const t0 = store.get('tab', 'plan');
 if (t0 !== 'plan') document.querySelector(`.tabs [data-tab="${t0}"]`)?.click();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.YK = { tile, silKind };
 })();

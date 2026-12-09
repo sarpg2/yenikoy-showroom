@@ -34,12 +34,17 @@ jobs:
           PANEL_PASS: ${{ secrets.PANEL_PASS }}
           YK_PAROLA: ${{ secrets.YK_PAROLA }}
         run: node tools/sync.js ${{ inputs.full && '--full' || '' }}
+      - name: Yeni araçlar için Sketchfab 3D modeli ara
+        env:
+          YK_PAROLA: ${{ secrets.YK_PAROLA }}
+          ENC_FILE: data.enc.js
+        run: node tools/sketchfab.js --all || true
       - name: Değişiklik varsa yayınla
         run: |
-          if [ -n "$(git status --porcelain data.enc.js)" ]; then
+          if [ -n "$(git status --porcelain data.enc.js sf.json)" ]; then
             git config user.name "showroom-sync"
             git config user.email "showroom-sync@users.noreply.github.com"
-            git add data.enc.js
+            git add data.enc.js sf.json
             git commit -m "Panel senkronu $(date -u +%F)"
             git push
           else
