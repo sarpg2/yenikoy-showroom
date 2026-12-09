@@ -21,7 +21,7 @@
   function start(d) {
     window.CARS = d.CARS; window.ZONES = d.ZONES; window.DATA_DATE = d.DATA_DATE;
     el.remove(); document.body.classList.remove('locked');
-    const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?v=' + Date.now(); document.body.appendChild(s);
   }
   async function attempt(pw, remember) {
     try {
