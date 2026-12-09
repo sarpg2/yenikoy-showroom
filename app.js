@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:35';
+const BUILD = '12-09 15:48';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -451,5 +451,27 @@ renderPlan();
 const t0 = store.get('tab', 'plan');
 if (t0 !== 'plan') document.querySelector(`.tabs [data-tab="${t0}"]`)?.click();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// kesme PNG'lerdeki saydam boşluğu kırp: tüm araçlar kutuyu aynı şekilde doldurur
+const trimCache = new Map();
+document.addEventListener('load', e => {
+  const im = e.target;
+  if (!(im instanceof HTMLImageElement) || im.dataset.trim || !im.closest('.tile:not(.photo) .pic')) return;
+  const src = im.getAttribute('src') || '';
+  if (!src.startsWith('img/')) return;
+  im.dataset.trim = '1';
+  if (trimCache.has(src)) { im.src = trimCache.get(src); return; }
+  try {
+    const W = im.naturalWidth, H = im.naturalHeight; if (!W || !H) return;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    const d = cx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0 || (x1 - x0 + 1) > W * .97 && (y1 - y0 + 1) > H * .97) { trimCache.set(src, src); return; }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w; o.height = h;
+    o.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h);
+    const url = o.toDataURL('image/png'); trimCache.set(src, url); im.src = url;
+  } catch { /* olmadı: olduğu gibi kalsın */ }
+}, true);
+
 window.YK = { tile, silKind };
 })();
