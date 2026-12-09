@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:24';
+const BUILD = '12-09 15:26';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -118,7 +118,7 @@ const DESK_SVG = '<svg viewBox="0 0 120 80" aria-label="Resepsiyon masası"><def
   '<rect x="40" y="10" width="40" height="5" rx="1.5" fill="#101114"/><rect x="42" y="11" width="36" height="2.5" fill="#2c3340"/><rect x="58" y="15" width="4" height="6" fill="#1a1b1e"/>' +
   '<rect x="44" y="30" width="32" height="9" rx="2" fill="#d9dadd" stroke="#8b8d92" stroke-width=".8"/><path d="M47 33h26M47 36h26" stroke="#9fa1a6" stroke-width="1" stroke-dasharray="2 2"/><rect x="82" y="32" width="6" height="9" rx="3" fill="#cfd0d3" stroke="#8b8d92" stroke-width=".8"/>' +
   '<rect x="10" y="12" width="14" height="10" rx="1" fill="#e9e3d3" stroke="#a79f89" stroke-width=".6"/><circle cx="102" cy="18" r="5" fill="#3c6b4a"/><circle cx="102" cy="18" r="2.6" fill="#4f8d61"/></svg>';
-const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return ZONES[z] && ZONES[z].id === 'orta' && HALL[s] ? HALL[s][2] : 0; };
+const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return 0; };
 function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; rots[z + ':' + s] = d; store.set('rot1', rots); renderPlan(); }
 const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
 const planOrder = () => layout.flatMap(z => z.slots).filter(Boolean);
@@ -128,22 +128,30 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
 const TRACTOR = '<svg viewBox="0 0 100 120" class="tractor" aria-label="Porsche Junior traktör"><rect x="2" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="76" y="62" width="22" height="46" rx="8" fill="#101010"/><rect x="14" y="8" width="14" height="28" rx="5" fill="#101010"/><rect x="72" y="8" width="14" height="28" rx="5" fill="#101010"/><path d="M34 6h32l6 40 4 52H24l4-52z" fill="#c3202a" stroke="rgba(0,0,0,.5)"/><rect x="36" y="60" width="28" height="22" rx="8" fill="#2a1a14"/><circle cx="50" cy="50" r="9" fill="none" stroke="#111" stroke-width="3"/><rect x="26" y="68" width="48" height="6" rx="3" fill="#a31a22"/></svg>';
+const deskHTML = i => `<div class="desk" data-i="${i}" title="Resepsiyon masası" style="transform:rotate(${desks[i][2] || 0}deg)">${DESK_SVG}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`;
+// orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
+const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · resepsiyon masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
 function renderPlan() {
   const floor = $('#floor'); floor.innerHTML = '';
   layout.forEach((zl, zi) => {
     const z = ZONES[zi], hall = z.id === 'orta';
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
-    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall
-      ? `<div class="hall"><div class="hall-row" style="top:3%">Ön sıra</div><div class="hall-row" style="top:33.5%">Orta sıra</div><div class="hall-row" style="top:63.5%">Arka sıra · resepsiyon masaları</div>${desks.map(([x, y, r], i) => `<div class="desk" data-i="${i}" title="Resepsiyon masası" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r || 0}deg)">${DESK_SVG}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`).join('')}</div>`
-      : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
-    const wrap = $(hall ? '.hall' : '.slots', el);
-    zl.slots.forEach((id, si) => {
+    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall ? '<div class="hrows"></div>' : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
+    const mk = (id, si) => {
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
-      if (hall && HALL[si]) { s.style.left = HALL[si][0] + '%'; s.style.top = HALL[si][1] + '%'; }
       if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
-      wrap.appendChild(s);
-    });
+      return s;
+    };
+    if (hall) {
+      const box = $('.hrows', el);
+      HROWS.forEach((row, ri) => {
+        const l = document.createElement('div'); l.className = 'hrow-lbl'; l.textContent = row.name; box.appendChild(l);
+        const r = document.createElement('div'); r.className = 'hrow r' + ri;
+        row.cells.forEach(c => { if (typeof c === 'string') { const d = document.createElement('div'); d.className = 'deskcell'; d.innerHTML = deskHTML(+c.slice(1)); r.appendChild(d); } else r.appendChild(mk(zl.slots[c], c)); });
+        box.appendChild(r);
+      });
+    } else { const wrap = $('.slots', el); zl.slots.forEach((id, si) => wrap.appendChild(mk(id, si))); }
     if (z.id === 'sag') { const d = document.createElement('div'); d.className = 'lounge'; d.innerHTML = TRACTOR + '<span>Porsche Junior traktör<br>koltuk grubu · girişte karşılama alanı</span>'; el.appendChild(d); }
     floor.appendChild(el);
   });
@@ -162,7 +170,7 @@ document.addEventListener('click', e => {
   const el = b.closest('.desk'), i = +el.dataset.i, d = +b.dataset.d;
   desks[i][2] = d === 0 ? 0 : (((desks[i][2] || 0) + d) % 360 + 360) % 360;
   deskRot[i] = desks[i][2]; store.set('deskrot2', deskRot);
-  el.style.transform = `translate(-50%,-50%) rotate(${desks[i][2]}deg)`;
+  el.style.transform = `rotate(${desks[i][2]}deg)`;
 });
 
 $('#floor').addEventListener('click', e => {

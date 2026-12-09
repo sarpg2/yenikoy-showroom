@@ -265,3 +265,20 @@ body.locked .top,body.locked main{display:none}
 .desk:hover .drot{opacity:.95}
 @media (hover:none){.desk .drot{opacity:.85}}
 .desk .drot button{width:max(12px,2.2cqw);height:max(12px,2.2cqw);font-size:max(8px,1.3cqw);border-radius:4px;border:1px solid var(--line);background:rgba(12,13,15,.85);color:var(--ac);padding:0;cursor:pointer;line-height:1}
+
+/* orta bölge: 3 sıra (ön/orta/arka), tüm kutular aynı boyutta (9 sütun) */
+.hrows{container-type:inline-size;display:flex;flex-direction:column;gap:6px}
+.hrow-lbl{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);padding:8px 2px 0;border-top:1px solid #23262b;margin-top:4px}
+.hrow-lbl:first-child{border-top:0;margin-top:0;padding-top:0}
+.hrow{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;justify-content:center;align-items:center}
+.hrows .slot{position:relative;aspect-ratio:3/4.3;border-radius:8px;width:auto}
+.hrow.r0,.hrow.r1{display:flex;justify-content:center;gap:6px}
+.hrow.r0 .slot,.hrow.r1 .slot{flex:0 0 calc((100% - 48px)/9)}
+.hrow.r2{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.hrows .tile .cap{padding:2px 2px 3px;min-height:0}
+.hrows .tile .cap b{font-size:max(6.5px,1.25cqw);line-height:1.1}
+.hrows .tile .cap i{font-size:max(5.5px,1cqw)}
+.hrows .tile .dot{width:max(4px,.8cqw);height:max(4px,.8cqw)}
+.hrows .rot button,.hrows .desk .drot button{width:max(12px,2.2cqw);height:max(12px,2.2cqw);font-size:max(8px,1.3cqw);border-radius:4px}
+.deskcell{display:flex;align-items:center;justify-content:center;min-width:0}
+.hrows .desk{position:relative!important;left:auto!important;top:auto!important;width:100%!important;aspect-ratio:3/2;transition:transform .2s}
