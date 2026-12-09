@@ -214,6 +214,8 @@ $('#palMore').onclick = () => { pal.n += 60; renderPalette(); };
     layout[tz].slots[ts] = st.id;
     if (from) layout[from[0]].slots[from[1]] = other || null; // plan içi: yer değiştir
     saveLayout(); renderPlan();
+    const nt = document.querySelector(`.slot[data-z="${tz}"][data-s="${ts}"] .tile`); if (nt) nt.classList.add('pop');
+    if (from) { const ot = document.querySelector(`.slot[data-z="${from[0]}"][data-s="${from[1]}"] .tile`); if (ot) ot.classList.add('pop'); }
   }
   function cancel() { st && clearTimeout(st.timer); st = null; }
   function cleanup() {
