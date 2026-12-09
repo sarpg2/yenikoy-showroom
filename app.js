@@ -29,6 +29,10 @@ function loadLayout() {
   });
 }
 const saveLayout = () => store.set('layout3', layout);
+// her slotun açısı (derece): showroomda araçlar yamuk durur; açı araca değil yere bağlı
+let rots = store.get('rot1', {});
+const rotOf = (z, s) => +rots[z + ':' + s] || 0;
+function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; if (d) rots[z + ':' + s] = d; else delete rots[z + ':' + s]; store.set('rot1', rots); renderPlan(); }
 const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
 const planOrder = () => layout.flatMap(z => z.slots).filter(Boolean);
 function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layout[z].slots.indexOf(id); if (i >= 0) return [z, i]; } return null; }
@@ -43,7 +47,7 @@ function renderPlan() {
     const wrap = $('.slots', el);
     zl.slots.forEach((id, si) => {
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
-      if (id) s.appendChild(tile(byId[id]));
+      if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
       wrap.appendChild(s);
     });
     floor.appendChild(el);
@@ -53,9 +57,15 @@ function renderPlan() {
 }
 function tile(c) {
   const t = document.createElement('div'); t.className = 'tile' + (c.cutout ? '' : ' photo'); t.dataset.id = c.id;
-  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div>`;
+  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
   return t;
 }
+
+$('#floor').addEventListener('click', e => {
+  const b = e.target.closest('.rot button'); if (!b) return;
+  const s = b.closest('.slot'), z = +s.dataset.z, i = +s.dataset.s, d = +b.dataset.d;
+  setRot(z, i, d === 0 ? 0 : rotOf(z, i) + d);
+});
 
 // ---------- tüm araçlar paleti ----------
 const pal = { q: '', f: 'show', hidePlaced: true, n: 60 };
@@ -81,6 +91,7 @@ $('#palMore').onclick = () => { pal.n += 60; renderPalette(); };
   let st = null;
   const SRC = '.tile,.pcard';
   document.addEventListener('pointerdown', e => {
+    if (e.target.closest('.rot')) return;
     const t = e.target.closest(SRC); if (!t || e.button > 0 || !$('#plan').contains(t)) return;
     st = { t, id: t.dataset.id, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', on: false, pid: e.pointerId, timer: null, fromPal: t.classList.contains('pcard') };
     if (st.touch) st.timer = setTimeout(() => start(e.clientX, e.clientY), 260);

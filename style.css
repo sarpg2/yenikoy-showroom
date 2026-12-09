@@ -183,3 +183,11 @@ body.locked .top,body.locked main{display:none}
 .card{position:relative}
 .card .pic.ph img{height:100%}
 .more[hidden]{display:none}
+
+.tile .pic img{transition:transform .2s}
+.tile.rotd:not(.photo) .pic img{transform:rotate(var(--rot)) scale(.82)}
+.tile .rot{position:absolute;top:4px;right:4px;display:flex;gap:2px;opacity:0;transition:opacity .15s;z-index:2}
+.tile:hover .rot,.tile.rotd .rot{opacity:.9}
+@media (hover:none){.tile .rot{opacity:.85}}
+.rot button{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:rgba(12,13,15,.8);color:var(--ac);font-size:13px;line-height:1;padding:0;cursor:pointer}
+.ghost .rot{display:none}
