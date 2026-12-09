@@ -328,7 +328,7 @@ function cardHTML(c) {
   const front = photoOf(c);
   const pr = c.priceNum ? `${fmt(c.priceNum)}<small>${c.cur === 'EUR' ? '€' : c.cur || 'TL'}</small>` : `<span class="nop">Fiyat girilmemiş</span>`;
   return `<div class="flip" id="flip">
-    <div class="face fr"><div class="badges"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>${c.origin ? `<span class="orig ${/bayi/i.test(c.origin) ? 'bayi' : /yeniköy/i.test(c.origin) ? 'ith' : ''}">${esc(originOf(c))}</span>` : ''}</div>
+    <div class="face fr"><div class="badges"><span class="status ${kStatus(c) ? 'k' : ''}">${c.status}</span>${c.origin ? `<span class="orig ${/bayi/i.test(c.origin) ? 'bayi' : /distrib|distrü|distribütör/i.test(c.origin) ? 'dist' : /özel/i.test(c.origin) ? 'ozel' : /yeniköy/i.test(c.origin) ? 'ith' : ''}">${esc(originOf(c))}</span>` : ''}</div>
       <div class="pic ${c.photo ? 'ph' : ''}">${imgTag(front)}</div>
       ${sfOf(c) ? '<button class="b3d" type="button">3D model · döndür</button>' : ''}
       <div class="ttl"><small>${esc(c.brand)} · ${c.year}</small><h2>${esc(c.model)}</h2><p>${esc(c.color || '')}</p></div>
