@@ -11,7 +11,8 @@ const fmt = n => n.toLocaleString('tr-TR');
 const money = c => c.priceNum ? fmt(c.priceNum) + ' ' + (c.cur === 'EUR' ? '€' : c.cur || 'TL') : 'Fiyat yok';
 const kStatus = c => c.status === 'KONSİNYE';
 const title = c => `${c.brand} ${c.model}`;
-const isShow = c => /showroom/i.test(c.loc || '');
+const isShow = c => c.loc === 'İstanbul / Showroom';
+const isIzm = c => /izmir showroom|yenikoy showroom/i.test((c.loc || '').replace(/İ/g, 'I').replace(/ı/g, 'i'));
 const cutoutSrc = c => c.cutout ? `img/${c.cutout}.png` : '';
 const photoOf = c => c.photo || cutoutSrc(c);
 const imgTag = (src, cls = '') => src ? `<img ${cls ? `class="${cls}" ` : ''}src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nophoto',textContent:'Foto yok'}))">` : '<span class="nophoto">Foto yok</span>';
@@ -61,7 +62,7 @@ const pal = { q: '', f: 'show', hidePlaced: true, n: 60 };
 function paletteList() {
   const q = pal.q.trim().toLocaleLowerCase('tr'), p = placed();
   return CARS.filter(c => (!pal.hidePlaced || !p.has(c.id)) &&
-    (pal.f === 'all' || (pal.f === 'show' && isShow(c)) || (pal.f === 'stok' && c.status === 'STOK') || (pal.f === 'kons' && kStatus(c))) &&
+    (pal.f === 'all' || (pal.f === 'show' && isShow(c)) || (pal.f === 'izm' && isIzm(c)) || (pal.f === 'stok' && c.status === 'STOK') || (pal.f === 'kons' && kStatus(c))) &&
     (!q || [c.brand, c.model, c.color, c.year, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q)));
 }
 function renderPalette() {
@@ -225,7 +226,7 @@ let filt = 'all';
 function renderList() {
   const q = $('#q').value.trim().toLocaleLowerCase('tr'), p = placed();
   let a = [...CARS];
-  if (filt === 'show') a = a.filter(isShow); else if (filt !== 'all') a = a.filter(c => c.status === filt);
+  if (filt === 'show') a = a.filter(isShow); else if (filt === 'izm') a = a.filter(isIzm); else if (filt !== 'all') a = a.filter(c => c.status === filt);
   if (q) a = a.filter(c => [c.brand, c.model, c.color, c.interior, c.engine, c.gearbox, c.year, c.origin, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q));
   const s = $('#sort').value;
   if (s === 'plan') { const o = planOrder(); a.sort((x, y) => (o.indexOf(x.id) < 0 ? 999 : o.indexOf(x.id)) - (o.indexOf(y.id) < 0 ? 999 : o.indexOf(y.id))); }

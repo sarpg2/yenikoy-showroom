@@ -2,15 +2,16 @@
 // Gerekli ortam değişkenleri: PANEL_USER, PANEL_PASS, YK_PAROLA   (hepsi GitHub Secrets'ta)
 // Kullanım: node tools/sync.js [--full]   (--full: tüm araçların teknik detayını yeniden çek)
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm');
-const { JSDOM } = require('jsdom');
 const P = require('./parse.js');
 
 const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
-const { PANEL_USER, PANEL_PASS, YK_PAROLA } = process.env;
+const OFFLINE = process.argv.indexOf('--rows') >= 0 ? process.argv[process.argv.indexOf('--rows') + 1] : null; // tarayıcıdan alınmış satırlar (giriş yok)
+const { PANEL_USER, PANEL_PASS } = process.env;
+const YK_PAROLA = process.env.YK_PAROLA || (fs.existsSync(path.join(__dirname, '.parola')) ? fs.readFileSync(path.join(__dirname, '.parola'), 'utf8').trim() : '');
 const FULL = process.argv.includes('--full');
 const root = path.join(__dirname, '..');
-const encFile = path.join(root, 'data.enc.js');
-if (!PANEL_USER || !PANEL_PASS || !YK_PAROLA) { console.error('PANEL_USER / PANEL_PASS / YK_PAROLA eksik'); process.exit(1); }
+const encFile = process.env.ENC_FILE || path.join(root, 'data.enc.js');
+if ((!OFFLINE && (!PANEL_USER || !PANEL_PASS)) || !YK_PAROLA) { console.error('PANEL_USER / PANEL_PASS / YK_PAROLA eksik'); process.exit(1); }
 
 // ---------- şifreleme ----------
 function decryptFile() {
@@ -43,7 +44,7 @@ async function req(url, opt = {}, tries = 4) {
     } catch (e) { if (i === tries) throw e; await sleep(1500 * i); }
   }
 }
-const html = async url => { const r = await req(url); if (r.status >= 300 && r.status < 400) throw new Error('Oturum düştü: ' + url); return new JSDOM(await r.text()).window.document; };
+const html = async url => { const r = await req(url); if (r.status >= 300 && r.status < 400) throw new Error('Oturum düştü: ' + url); const { JSDOM } = require('jsdom'); return new JSDOM(await r.text()).window.document; };
 async function login() {
   await req('/admin/giris');
   const body = new URLSearchParams({ username: PANEL_USER, password: PANEL_PASS, remember: 'true' });
@@ -102,22 +103,27 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   const prevData = decryptFile();
   if (!prevData) throw new Error('Mevcut data.enc.js okunamadı (parola yanlış mı?)');
   const prevBy = Object.fromEntries(prevData.CARS.map(c => [c.panelId, c]));
-  await login();
-  console.log('Panel girişi tamam');
-  const first = await html('/admin/arac-islemleri');
-  const pages = P.lastPage(first); let rows = P.parseList(first);
-  for (let p = 2; p <= pages; p++) rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p)));
+  let rows, pages = 0;
+  if (OFFLINE) rows = JSON.parse(fs.readFileSync(OFFLINE, 'utf8'));
+  else {
+    await login();
+    console.log('Panel girişi tamam');
+    const first = await html('/admin/arac-islemleri');
+    pages = P.lastPage(first); rows = P.parseList(first);
+    for (let p = 2; p <= pages; p++) rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p)));
+  }
   const seen = new Set(); rows = rows.filter(r => !seen.has(r.id) && seen.add(r.id));
-  const expected = +(first.querySelector('.alert, .count, h4')?.textContent.match(/\d+/) || [0])[0];
   console.log(`${rows.length} araç listede (${pages} sayfa)`);
   if (rows.length < 50) throw new Error('Liste beklenenden kısa, güncelleme iptal');
 
   // teknik detay: yeni araçlar + (--full ise hepsi) + en eski 40 kayıt
-  const need = new Set(rows.filter(r => FULL || !prevBy[r.id] || !prevBy[r.id].detAt && !prevBy[r.id].curated).map(r => r.id));
-  rows.filter(r => prevBy[r.id] && prevBy[r.id].detAt).sort((a, b) => prevBy[a.id].detAt.localeCompare(prevBy[b.id].detAt)).slice(0, 40).forEach(r => need.add(r.id));
-  rows.filter(r => prevBy[r.id] && prevBy[r.id].curated && !prevBy[r.id].detAt).forEach(r => need.add(r.id));
+  const MAX = +process.env.MAX_DETAILS || 60; // panel yavaş (~10 sn/sayfa): her çalışmada en fazla bu kadar detay çek, kalanı sonraki akşamlara
+  const prio = r => (r.loc === 'İstanbul / Showroom' ? 0 : 1);
+  const cand = rows.filter(r => FULL || !prevBy[r.id] || (!prevBy[r.id].detAt && !prevBy[r.id].curated) || (prevBy[r.id].curated && !prevBy[r.id].detAt));
+  cand.sort((a, b) => prio(a) - prio(b) || (b.giris.split('.').reverse().join('') > a.giris.split('.').reverse().join('') ? 1 : -1));
+  const need = new Set(cand.slice(0, MAX).map(r => r.id));
   const dets = {};
-  await pool([...need], 4, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
+  if (!OFFLINE) await pool([...need], 4, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id]));
