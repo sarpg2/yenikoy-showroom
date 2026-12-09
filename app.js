@@ -33,18 +33,20 @@ function silSym(k, p) {
   wy.forEach(y => { s += `<rect x="${M(hm + 4)}" y="${y}" width="9" height="32" rx="3.5" fill="#0a0a0b"/><rect x="${X(hm - 5)}" y="${y}" width="9" height="32" rx="3.5" fill="#0a0a0b"/>`; });
   s += both(half, 'fill="var(--car)" stroke="rgba(0,0,0,.55)" stroke-width="1.2"');
   s += `<rect x="48.8" y="${y0 + 2}" width="2.4" height="${L - 4}" fill="var(--car)"/>`;
-  s += both(half, 'fill="url(#silSheen)"');
+  s += both(half, 'fill="url(#silSheen)"') + both(half, 'fill="url(#silSheenV)"');
+  wy.forEach(y => { s += both(`M${X(hm - 11)} ${y - 2} Q${X(hm - 1)} ${y + 16} ${X(hm - 11)} ${y + 34} L${X(hm + 1)} ${y + 34} L${X(hm + 1)} ${y - 2}Z`, 'fill="#000" opacity=".3"'); });
+  s += both(`M${X(hm - 1)} ${cs + 8} L${X(gw + 2)} ${cs + 8} M${X(hm - 1)} ${ce - 6} L${X(gw + 2)} ${ce - 6}`, 'stroke="rgba(0,0,0,.32)" stroke-width=".9" fill="none"');
   s += `<path d="M${X(12)} ${y0 + 16} L${X(hf * .62)} ${cs - 6} M${M(12)} ${y0 + 16} L${M(hf * .62)} ${cs - 6}" stroke="rgba(0,0,0,.2)" stroke-width="1.2" fill="none"/>`;
   s += `<rect x="38" y="${y0 + 1}" width="24" height="5" rx="2.5" fill="#0a0a0b" opacity=".75"/>`;
   s += both(`M${X(hf * .5)} ${y0 + 13} L${X(hf * .93)} ${y0 + 25} L${X(hf * .9)} ${y0 + 30} L${X(hf * .45)} ${y0 + 19}Z`, 'fill="#e3e8ee" opacity=".85"');
   s += both(`M${X(hr * .45)} ${y1 - 4} L${X(hr * .83)} ${y1 - 10}`, 'stroke="#c4121c" stroke-width="2.4" stroke-linecap="round" fill="none"');
   if (p.open) {
-    s += `<path d="M${M(gw * .85)} ${cs - 14} L${X(gw * .85)} ${cs - 14} L${X(gw)} ${cs + 2} L${M(gw)} ${cs + 2}Z" fill="#0d1117" opacity=".92"/>`;
+    s += `<path d="M${M(gw * .85)} ${cs - 14} L${X(gw * .85)} ${cs - 14} L${X(gw)} ${cs + 2} L${M(gw)} ${cs + 2}Z" fill="url(#silGlass)"/>`;
     s += `<rect x="${M(gw * .9)}" y="${cs + 2}" width="${gw * 1.8}" height="${ce - cs + 6}" rx="6" fill="#2a1d16"/>`;
     [-1, 1].forEach(d => { const x = d < 0 ? M(gw * .78) : X(gw * .05); s += `<rect x="${x}" y="${cs + 12}" width="${gw * .73}" height="${(ce - cs) * .55}" rx="6" fill="#7a5238"/><rect x="${x + 3}" y="${cs + 6}" width="${gw * .73 - 6}" height="7" rx="3" fill="#8d6244"/>`; });
     s += `<rect x="${M(hm - 5)}" y="${ce + 8}" width="${(hm - 5) * 2}" height="${y1 - ce - 30}" rx="10" fill="var(--car)" stroke="rgba(0,0,0,.35)" stroke-width="1"/><rect x="${M(hm - 5)}" y="${ce + 8}" width="${(hm - 5) * 2}" height="${y1 - ce - 30}" rx="10" fill="url(#silSheen)"/>`;
   } else {
-    s += both(`M${X(gw * .82)} ${cs - 16} L${X(gw)} ${cs + 4} L${X(gw)} ${ce - 8} L${X(gw * .8)} ${ce + 14} L50 ${ce + 14} L50 ${cs - 16}Z`, 'fill="#0d1117" opacity=".94"');
+    s += both(`M${X(gw * .82)} ${cs - 16} L${X(gw)} ${cs + 4} L${X(gw)} ${ce - 8} L${X(gw * .8)} ${ce + 14} L50 ${ce + 14} L50 ${cs - 16}Z`, 'fill="url(#silGlass)"');
     s += `<rect x="${M(gw * .76)}" y="${cs + 9}" width="${gw * 1.52}" height="${ce - cs - 12}" rx="7" fill="var(--car)" stroke="rgba(0,0,0,.4)" stroke-width="1"/>`;
     s += `<rect x="${M(gw * .76)}" y="${cs + 9}" width="${gw * 1.52}" height="${ce - cs - 12}" rx="7" fill="url(#silSheen)"/>`;
     if (p.rails) s += `<path d="M${X(gw * .7)} ${cs + 14} L${X(gw * .7)} ${ce - 8} M${M(gw * .7)} ${cs + 14} L${M(gw * .7)} ${ce - 8}" stroke="rgba(0,0,0,.5)" stroke-width="2" fill="none"/><rect x="${M(gw * .4)}" y="${cs + 22}" width="${gw * .8}" height="${(ce - cs) * .42}" rx="4" fill="#0d1117" opacity=".55"/>`;
@@ -60,7 +62,7 @@ function silMoto() {
 function ensureSil() {
   if (document.getElementById('silDefs')) return;
   const d = document.createElement('div');
-  d.innerHTML = `<svg id="silDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="silSheen" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>${Object.entries(SILK).map(([k, p]) => silSym(k, p)).join('')}${silMoto()}</defs></svg>`;
+  d.innerHTML = `<svg id="silDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="silGlass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2a3544"/><stop offset=".5" stop-color="#0b0f15"/><stop offset="1" stop-color="#1b222d"/></linearGradient><linearGradient id="silSheenV" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".35" stop-color="#fff" stop-opacity=".03"/><stop offset=".7" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><linearGradient id="silSheen" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>${Object.entries(SILK).map(([k, p]) => silSym(k, p)).join('')}${silMoto()}</defs></svg>`;
   document.body.appendChild(d.firstChild);
 }
 function silKind(c) {
@@ -122,7 +124,7 @@ function renderPlan() {
 }
 function tile(c) {
   const t = document.createElement('div'); t.className = 'tile'; t.dataset.id = c.id;
-  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div>`;
+  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
   return t;
 }
 

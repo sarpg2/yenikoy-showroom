@@ -198,7 +198,6 @@ body.locked .top,body.locked main{display:none}
 .yerlbl.pl-out{margin:10px 0 0}
 .yerlbl{display:block;width:100%;box-sizing:border-box;white-space:nowrap}
 
-.tile .rot{display:none!important}
 
 .tile .pic.sil{padding:8px 12px 2px}
 .tile .pic.sil svg{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
@@ -209,3 +208,8 @@ body.locked .top,body.locked main{display:none}
 .sfcred{padding:0 18px 12px;font-size:10px;color:var(--mu);text-align:center;line-height:1.4}
 .sfcred a{color:var(--ac)}
 .face.fr:has(.sfcred) .tap{display:none}
+
+.tile .pic.sil{position:relative;padding:0;flex:1;min-height:0;overflow:hidden}
+.tile .pic.sil svg{position:absolute;left:50%;top:8px;bottom:2px;height:calc(100% - 10px);width:auto;max-width:none;transform:translateX(-50%);transition:transform .2s}
+.tile.rotd .pic.sil svg{transform:translateX(-50%) rotate(var(--rot)) scale(.8)}
+.tile.rotd .pic img{transform:rotate(var(--rot)) scale(.85)}
