@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:52';
+const BUILD = '12-09 15:56';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -402,33 +402,84 @@ function renderList() {
 $('#q').oninput = renderList; $('#sort').onchange = renderList;
 $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; [...$('#chips').children].forEach(x => x.classList.toggle('on', x === b)); renderList(); };
 
-// ---------- test (flashcard) ----------
+// ---------- test: genel özellik soruları (yazmalı / çoktan seçmeli) ----------
 let Q = null;
+const ORIGINS = ['Bayi Çıkışlı', 'Yeniköy Motors İthalat', 'Distribütör Çıkışlı', 'Özel İthalat'];
+const qAll = (s, r = document) => [...r.querySelectorAll(s)];
+const fold = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
+const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, k) => k); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+const shuf = arr => arr.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const KINDS = {
+  origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null },
+  hp: { q: 'Motor gücü kaç beygir (HP)?', get: c => c.hp || null, num: true, fmt: v => v + ' HP' },
+  torque: { q: 'Torku kaç Nm?', get: c => c.torque || null, num: true, fmt: v => v + ' Nm' },
+  gearbox: { q: 'Şanzımanı nedir?', get: c => (c.gearbox && !/seç/i.test(c.gearbox)) ? c.gearbox : null, text: true },
+  fuel: { q: 'Yakıt türü nedir?', get: c => (c.fuel && !/seç/i.test(c.fuel)) ? c.fuel : null },
+  drive: { q: 'Çekiş tipi nedir?', get: c => (c.drive && !/seç/i.test(c.drive)) ? c.drive : null }
+};
+function pool(kind) { const set = new Set(); CARS.forEach(c => { const v = KINDS[kind].get(c); if (v) set.add(v); }); return [...set]; }
+function makeQ(c) {
+  const ok = Object.keys(KINDS).filter(k => KINDS[k].get(c));
+  if (!ok.length) return null;
+  const kind = shuf(ok.flatMap(k => (k === 'fuel' || k === 'drive') ? [k] : [k, k]))[0], K = KINDS[kind], ans = K.get(c);
+  const typed = (K.num || K.text) && Math.random() < .5;
+  let opts = null;
+  if (!typed) {
+    if (K.num) {
+      const set = new Set([ans]), step = ans > 400 ? 25 : 10; let g = 0;
+      while (set.size < 4 && g++ < 80) { const d = (Math.floor(Math.random() * 6) - 3) * step * (1 + Math.floor(Math.random() * 2)); const v = Math.max(step, Math.round((ans + d) / 5) * 5); if (Math.abs(v - ans) > ans * .04) set.add(v); }
+      opts = shuf([...set]).map(v => ({ v, t: K.fmt(v) }));
+    } else {
+      const src = kind === 'origin' ? ORIGINS : pool(kind);
+      const others = shuf(src.filter(x => x !== ans)).slice(0, 3);
+      opts = shuf([ans, ...others]).map(v => ({ v, t: v }));
+      if (opts.length < 2) return null;
+    }
+  }
+  return { id: c.id, kind, ans, typed, opts, show: K.num ? K.fmt(ans) : ans };
+}
 function newQuiz() {
-  let ids = planOrder(); if (!ids.length) ids = CARS.filter(isShow).map(c => c.id);
-  ids = ids.sort(() => Math.random() - .5);
-  Q = { queue: ids, total: ids.length, known: 0, miss: 0 };
+  let ids = planOrder(); if (ids.length < 3) ids = CARS.filter(isShow).map(c => c.id); if (ids.length < 3) ids = CARS.map(c => c.id);
+  const qs = []; shuf(ids).forEach(id => { if (qs.length < 10) { const q = makeQ(byId[id]); if (q) qs.push(q); } });
+  Q = { qs, i: 0, right: 0, wrong: 0 };
   drawQuiz();
+}
+function checkTyped(q, raw) {
+  if (q.kind === 'hp' || q.kind === 'torque') { const n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.]/g, '')); return !isNaN(n) && Math.abs(n - q.ans) <= q.ans * .05; }
+  const t = fold(raw), a = fold(q.ans); if (!t) return false;
+  return t === a || lev(t, a) <= Math.max(1, Math.floor(a.length * .25)) || (t.length >= 4 && a.includes(t) && t.length >= a.length * .6);
 }
 function drawQuiz() {
   const st = $('#qstage'), bt = $('#qbtns');
-  $('#qprog').textContent = `Kalan ${Q.queue.length}`; $('#qscore').textContent = `Bildim ${Q.known} · Tekrar ${Q.miss}`;
-  if (!Q.queue.length) {
-    st.innerHTML = `<div class="done"><b>Bitti 🎉</b>${Q.known} / ${Q.total} kartı bildin.</div>`;
-    bt.innerHTML = `<button class="go" id="again">Yeniden başla</button>`; $('#again').onclick = newQuiz; return;
+  $('#qprog').textContent = Q.i < Q.qs.length ? `Soru ${Q.i + 1} / ${Q.qs.length}` : 'Bitti';
+  $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
+  bt.innerHTML = '';
+  if (Q.i >= Q.qs.length) {
+    const p = Q.qs.length ? Math.round(Q.right / Q.qs.length * 100) : 0;
+    st.innerHTML = `<div class="done"><b>${Q.right} / ${Q.qs.length} doğru · %${p}</b>${p >= 80 ? 'Harika, araçları iyi biliyorsun 🎉' : p >= 50 ? 'Fena değil, tekrar dene.' : 'Biraz daha çalışalım.'}</div>`;
+    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button>'; $('#again').onclick = newQuiz; return;
   }
-  const c = byId[Q.queue[0]];
-  st.innerHTML = cardHTML(c).replace('Çevirmek için dokun', 'Cevabı görmek için dokun');
-  const f = $('#qstage #flip');
-  $('#qstage .face.fr .ttl').innerHTML = '<small>Bu hangi araç?</small><h2>?</h2><p>Fiyat, motor, beygir…</p>';
-  $('#qstage .status').remove();
-  f.addEventListener('click', () => { f.classList.toggle('back'); showBtns(f.classList.contains('back')); });
-  showBtns(false);
-}
-function showBtns(rev) {
-  $('#qbtns').innerHTML = rev ? `<button class="no" id="qno">Tekrar</button><button class="yes" id="qyes">Bildim</button>` : `<button class="go" id="qrev">Cevabı göster</button>`;
-  if (rev) { $('#qno').onclick = () => { Q.miss++; Q.queue.push(Q.queue.shift()); drawQuiz(); }; $('#qyes').onclick = () => { Q.known++; Q.queue.shift(); drawQuiz(); }; }
-  else $('#qrev').onclick = () => { $('#qstage #flip').classList.add('back'); showBtns(true); };
+  const q = Q.qs[Q.i], c = byId[q.id], K = KINDS[q.kind];
+  const pic = c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c);
+  const answers = q.typed
+    ? `<input id="qin" type="text" inputmode="${K.num ? 'numeric' : 'text'}" placeholder="${K.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button class="go" id="qok">Kontrol et</button>`
+    : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('');
+  st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div></div>`;
+  const finish = (good, picked) => {
+    q.done = true; if (good) Q.right++; else Q.wrong++;
+    $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
+    $('.qcard', st).classList.add(good ? 'right' : 'wrong');
+    $('#qfb').innerHTML = good ? '<span class="tick">✓</span> Doğru!' : `<span class="tick">✗</span> Yanlış — doğrusu: <b>${esc(q.show)}</b>`;
+    $('#qfb').className = 'qfb ' + (good ? 'good' : 'bad');
+    if (q.typed) { const inp = $('#qin'); inp.disabled = true; inp.classList.add(good ? 'good' : 'bad'); $('#qok').remove(); }
+    else qAll('.opt', st).forEach(b => { const o = q.opts[+b.dataset.k]; b.disabled = true; if (o.v === q.ans) b.classList.add('good'); else if (b === picked) b.classList.add('bad'); else b.classList.add('dim'); });
+    bt.innerHTML = `<button class="go" id="qnext">${Q.i + 1 >= Q.qs.length ? 'Sonucu gör' : 'Sonraki soru'}</button>`;
+    $('#qnext').onclick = () => { Q.i++; drawQuiz(); }; $('#qnext').focus();
+  };
+  if (q.typed) {
+    const go = () => { if (q.done) return; const v = $('#qin').value.trim(); if (!v) return; finish(checkTyped(q, v)); };
+    $('#qok').onclick = go; $('#qin').addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); setTimeout(() => $('#qin') && $('#qin').focus(), 50);
+  } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
 
 // ---------- sekmeler / sıfırla ----------
