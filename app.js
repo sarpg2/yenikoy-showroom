@@ -372,9 +372,10 @@ document.querySelector('.tabs').onclick = e => {
   store.set('tab', b.dataset.tab);
 };
 $('#btnReset').onclick = () => {
-  if (!confirm('Plan varsayılan yerleşime dönsün mü? (PDF\'deki yerler)')) return;
-  try { localStorage.removeItem(LS + 'layout3'); } catch {}
-  layout = loadLayout(); renderPlan(); renderList();
+  if (!confirm('Plandaki tüm araçlar kaldırılsın mı? (Boş plan)')) return;
+  layout = ZONES.map(z => ({ id: z.id, slots: z.slots.map(() => null) })); saveLayout();
+  rots = {}; store.set('rot1', rots);
+  renderPlan(); renderList();
 };
 
 renderPlan();
