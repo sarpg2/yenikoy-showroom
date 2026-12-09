@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:01';
+const BUILD = '12-09 16:04';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -537,8 +537,9 @@ function drawQuiz() {
     $('.qcard', st).classList.add(good ? 'right' : 'wrong');
     $('#qfb').innerHTML = good ? '<span class="tick">✓</span> Doğru!' : `<span class="tick">✗</span> Yanlış — doğrusu: <b>${esc(q.show)}</b>`;
     $('#qfb').className = 'qfb ' + (good ? 'good' : 'bad');
-    if (q.typed) { const inp = $('#qin'); inp.disabled = true; inp.classList.add(good ? 'good' : 'bad'); $('#qok').remove(); }
+    if (q.typed) { const inp = $('#qin'); inp.disabled = true; inp.blur(); inp.classList.add(good ? 'good' : 'bad'); $('#qok').remove(); inp.insertAdjacentHTML('afterend', good ? '' : `<div class="ansbox"><small>Doğru cevap</small><b>${esc(q.show)}</b></div>`); }
     else qAll('.opt', st).forEach(b => { const o = q.opts[+b.dataset.k]; b.disabled = true; if (o.v === q.ans) b.classList.add('good'); else if (b === picked) b.classList.add('bad'); else b.classList.add('dim'); });
+    setTimeout(() => { const fb = $('#qfb'); if (fb) fb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
     bt.innerHTML = `<button class="go" id="qnext">${Q.i + 1 >= Q.qs.length ? 'Sonucu gör' : 'Sonraki soru'}</button>`;
     $('#qnext').onclick = () => { Q.i++; drawQuiz(); }; $('#qnext').focus();
   };

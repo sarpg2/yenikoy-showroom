@@ -360,3 +360,5 @@ body.locked .top,body.locked main{display:none}
 .rl .an{color:var(--mu);white-space:nowrap}
 @keyframes ringfill{to{stroke-dashoffset:var(--to)}}
 .qbtns .go:disabled{opacity:.35}
+.ansbox{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px;border-radius:14px;background:rgba(47,191,117,.18);border:2px solid #2fbf75;animation:qpop .5s}
+.ansbox small{color:#6df0ac;font-size:11px;letter-spacing:.12em;text-transform:uppercase}.ansbox b{font-size:18px;color:#fff}
