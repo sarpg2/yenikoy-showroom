@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:13';
+const BUILD = '12-09 15:22';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -11,6 +11,7 @@ if (location.protocol.startsWith('http') && true) {
 const $ = (s, r = document) => r.querySelector(s);
 const byId = Object.fromEntries(CARS.map(c => [c.id, c]));
 // Aston Martin bölgesi 4 slot: 3 üstte, 4.sü DBX S'in altında (sol alt)
+ZONES.forEach(z => { if (z.id === 'orta' && z.slots.length === 21) z.slots.splice(7, 1); }); // orta sıranın en solu yok
 ZONES.forEach(z => { if (z.id === 'sag') while (z.slots.length < 4) z.slots.push(null); });
 const LS = 'yk-showroom-v1';
 const store = {
@@ -94,7 +95,8 @@ function loadLayout() {
   const saved = store.get('layout3', null);
   const valid = new Set(CARS.map(c => c.id)), used = new Set();
   return ZONES.map((z, zi) => {
-    const src = saved && saved[zi] ? saved[zi].slots : z.slots;
+    let src = saved && saved[zi] ? saved[zi].slots : z.slots;
+    if (z.id === 'orta' && src.length === 21) { src = src.slice(); src.splice(7, 1); }
     const slots = z.slots.map((_, i) => { const id = src[i]; if (id && valid.has(id) && !used.has(id)) { used.add(id); return id; } return null; });
     return { id: z.id, slots };
   });
@@ -102,13 +104,12 @@ function loadLayout() {
 const saveLayout = () => store.set('layout3', layout);
 // her slotun açısı (derece): showroomda araçlar yamuk durur; açı araca değil yere bağlı
 let rots = store.get('rot1', {});
-// Showroom zemini (orta bölge, Sarp'ın tahmini çizimine göre): slot başına [x%, y%, varsayılan açı°]. Sıra: soldan sağa, üstten alta.
-const HALL = [[8, 15, 8], [27, 15, 12], [52, 15, 0], [64, 15, 0], [86, 15, -10],
-  [41, 38, -15], [58, 38, 0], [75, 38, -10], [91, 38, 20],
-  [9, 58, -25], [23, 58, -28], [41, 58, -35], [57, 58, 0], [75, 58, 20], [90, 58, 15],
-  [7, 79, -20], [20, 79, -30], [33, 79, 25], [47, 79, 10], [60, 79, 0], [73, 79, -30]];
-const DESK_DEF = [[40, 17, 0], [75, 17, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
-let desks = store.get('desks1', DESK_DEF);
+// Showroom zemini (orta bölge, Sarp'ın PDF'ine göre): ön sıra 7, orta sıra 6 (en sol yok), arka sıra 7 (2 masa arasında). [x%, y%, varsayılan açı°]
+const HALL = [[9, 20, 0], [23, 20, 0], [37, 20, 0], [51, 20, 0], [65, 20, 0], [79, 20, 0], [93, 20, 0],
+  [12, 50, 0], [25.5, 50, 0], [38.5, 50, 0], [52, 50, 0], [66, 50, 0], [80, 50, 0],
+  [6.3, 80, 0], [16.8, 80, 0], [39.5, 80, 0], [50, 80, 0], [72.7, 80, 0], [83.2, 80, 0], [93.7, 80, 0]];
+const DESK_DEF = [[28.2, 80, 0], [61.4, 80, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
+let desks = store.get('desks2', DESK_DEF);
 if (!Array.isArray(desks) || desks.length !== DESK_DEF.length) desks = DESK_DEF.map(d => d.slice());
 const DESK_SVG = '<svg viewBox="0 0 120 80" aria-label="Resepsiyon masası"><defs><linearGradient id="dkw" x1="0" x2="1"><stop offset="0" stop-color="#9a7448"/><stop offset=".5" stop-color="#b08856"/><stop offset="1" stop-color="#8a6538"/></linearGradient></defs>' +
   '<ellipse cx="60" cy="68" rx="19" ry="9" fill="#26282c" stroke="#111"/><rect x="42" y="56" width="36" height="9" rx="4.5" fill="#1b1c1f" stroke="#0b0b0c"/>' +
@@ -134,7 +135,7 @@ function renderPlan() {
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
     el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall
-      ? `<div class="hall"><div class="hall-wall"><b>YENİKÖY MOTORS · RESEPSİYON</b></div>${desks.map(([x, y, r], i) => `<div class="desk" data-i="${i}" title="Sürükle: masayı taşı" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r || 0}deg)">${DESK_SVG}</div>`).join('')}<div class="hall-door">Giriş kapısı</div></div>`
+      ? `<div class="hall"><div class="hall-row" style="top:3%">Ön sıra</div><div class="hall-row" style="top:33.5%">Orta sıra</div><div class="hall-row" style="top:63.5%">Arka sıra · resepsiyon masaları</div>${desks.map(([x, y, r], i) => `<div class="desk" data-i="${i}" title="Sürükle: masayı taşı" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${r || 0}deg)">${DESK_SVG}</div>`).join('')}</div>`
       : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
     const wrap = $(hall ? '.hall' : '.slots', el);
     zl.slots.forEach((id, si) => {
@@ -169,9 +170,9 @@ function tile(c) {
     const x = Math.max(4, Math.min(96, (e.clientX - d.ox - d.hr.left) / d.hr.width * 100)), y = Math.max(4, Math.min(96, (e.clientY - d.oy - d.hr.top) / d.hr.height * 100));
     desks[d.i][0] = +x.toFixed(1); desks[d.i][1] = +y.toFixed(1); d.el.style.left = x + '%'; d.el.style.top = y + '%';
   });
-  const end = e => { if (!d || (e && e.pointerId !== d.pid)) return; d.el.classList.remove('moving'); store.set('desks1', desks); d = null; };
+  const end = e => { if (!d || (e && e.pointerId !== d.pid)) return; d.el.classList.remove('moving'); store.set('desks2', desks); d = null; };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
-  document.addEventListener('dblclick', e => { const el = e.target.closest('.desk'); if (!el) return; const i = +el.dataset.i; desks[i][2] = ((desks[i][2] || 0) + 90) % 180; store.set('desks1', desks); el.style.transform = `translate(-50%,-50%) rotate(${desks[i][2]}deg)`; });
+  document.addEventListener('dblclick', e => { const el = e.target.closest('.desk'); if (!el) return; const i = +el.dataset.i; desks[i][2] = ((desks[i][2] || 0) + 90) % 180; store.set('desks2', desks); el.style.transform = `translate(-50%,-50%) rotate(${desks[i][2]}deg)`; });
 })();
 
 $('#floor').addEventListener('click', e => {
