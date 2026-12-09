@@ -25,8 +25,23 @@
 
 <main>
   <section id="plan" class="view on">
-    <p class="hint">Sürükleyip yerini değiştir (telefonda parmağı basılı tut). Karta dokununca özellikleri açılır.</p>
+    <p class="hint">Arabaları sürükleyip yerleştir (telefonda parmağı basılı tut). Karta dokununca özellikleri açılır. Aşağıdaki listeden panelin tüm araçlarını plana sürükleyebilirsin.</p>
     <div class="floor" id="floor"></div>
+    <div class="palette" id="palette">
+      <div class="phead">
+        <h3>Panelin tüm araçları <span id="palCount"></span></h3>
+        <input id="palQ" type="search" placeholder="Ara: marka, model, renk, yıl…" autocomplete="off">
+        <div class="chips" id="palChips">
+          <button data-f="show" class="on">Showroom</button>
+          <button data-f="all">Hepsi</button>
+          <button data-f="stok">Stok</button>
+          <button data-f="kons">Konsinye</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="palHide" checked> Planda olanları gizle</label>
+      </div>
+      <div class="pgrid" id="palGrid"></div>
+      <button id="palMore" class="more" hidden></button>
+    </div>
   </section>
 
   <section id="list" class="view">
@@ -34,17 +49,19 @@
       <input id="q" type="search" placeholder="Ara: marka, model, renk, motor…" autocomplete="off">
       <div class="chips" id="chips">
         <button data-f="all" class="on">Hepsi</button>
+        <button data-f="show">Showroom</button>
         <button data-f="STOK">Stok</button>
         <button data-f="KONSİNYE">Konsinye</button>
       </div>
       <select id="sort">
-        <option value="plan">Showroom sırası</option>
+        <option value="plan">Plan sırası</option>
         <option value="brand">Marka</option>
         <option value="year">Yıl (yeni önce)</option>
         <option value="hp">Beygir (çok önce)</option>
         <option value="price">Fiyat (yüksek önce)</option>
       </select>
     </div>
+    <div class="count" id="listCount"></div>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -65,6 +82,7 @@
     <button id="ovClose" aria-label="Kapat" class="x">×</button>
   </div>
   <div class="stage" id="ovStage"></div>
+  <div class="ovfoot"><button id="ovPlan">Plana ekle</button></div>
 </div>
 
 <script src="data.enc.js"></script>

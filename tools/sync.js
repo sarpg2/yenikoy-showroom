@@ -1,0 +1,131 @@
+// Panelden stok listesini çekip şifreli data.enc.js'i günceller. GitHub Actions'ta çalışır (Claude/token harcamaz).
+// Gerekli ortam değişkenleri: PANEL_USER, PANEL_PASS, YK_PAROLA   (hepsi GitHub Secrets'ta)
+// Kullanım: node tools/sync.js [--full]   (--full: tüm araçların teknik detayını yeniden çek)
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm');
+const { JSDOM } = require('jsdom');
+const P = require('./parse.js');
+
+const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
+const { PANEL_USER, PANEL_PASS, YK_PAROLA } = process.env;
+const FULL = process.argv.includes('--full');
+const root = path.join(__dirname, '..');
+const encFile = path.join(root, 'data.enc.js');
+if (!PANEL_USER || !PANEL_PASS || !YK_PAROLA) { console.error('PANEL_USER / PANEL_PASS / YK_PAROLA eksik'); process.exit(1); }
+
+// ---------- şifreleme ----------
+function decryptFile() {
+  if (!fs.existsSync(encFile)) return null;
+  const w = {}; vm.runInNewContext(fs.readFileSync(encFile, 'utf8'), { window: w });
+  const e = w.ENC, key = crypto.pbkdf2Sync(YK_PAROLA, Buffer.from(e.salt, 'base64'), e.iter, 32, 'sha256');
+  const buf = Buffer.from(e.ct, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(e.iv, 'base64'));
+  d.setAuthTag(buf.subarray(buf.length - 16));
+  return JSON.parse(Buffer.concat([d.update(buf.subarray(0, buf.length - 16)), d.final()]).toString('utf8'));
+}
+function encryptFile(payload) {
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), iter = 300000;
+  const key = crypto.pbkdf2Sync(YK_PAROLA, salt, iter, 32, 'sha256');
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(payload), 'utf8'), c.final(), c.getAuthTag()]);
+  fs.writeFileSync(encFile, 'window.ENC=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64') }) + ';\n');
+}
+
+// ---------- panel oturumu ----------
+let cookie = '';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function req(url, opt = {}, tries = 4) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const r = await fetch(BASE + url, { redirect: 'manual', ...opt, headers: { Cookie: cookie, 'User-Agent': 'Mozilla/5.0 showroom-sync', ...(opt.headers || {}) } });
+      const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+      if (sc.length) { const jar = Object.fromEntries(cookie.split('; ').filter(Boolean).map(x => x.split(/=(.*)/s).slice(0, 2))); sc.forEach(c => { const [kv] = c.split(';'); const [k, v] = kv.split(/=(.*)/s); jar[k] = v; }); cookie = Object.entries(jar).map(([k, v]) => k + '=' + v).join('; '); }
+      return r;
+    } catch (e) { if (i === tries) throw e; await sleep(1500 * i); }
+  }
+}
+const html = async url => { const r = await req(url); if (r.status >= 300 && r.status < 400) throw new Error('Oturum düştü: ' + url); return new JSDOM(await r.text()).window.document; };
+async function login() {
+  await req('/admin/giris');
+  const body = new URLSearchParams({ username: PANEL_USER, password: PANEL_PASS, remember: 'true' });
+  const r = await req('/AdminKullanici/Giris', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  await r.arrayBuffer();
+  const t = await (await req('/admin/arac-islemleri')).text();
+  if (/Kurumsal Giriş/.test(t) || !/Stok Listesi/.test(t)) throw new Error('Panel girişi başarısız (kullanıcı adı/şifre ya da panel değişti)');
+}
+
+// ---------- normalize ----------
+const BRAND = { 'mercedes - benz': 'Mercedes-Benz', 'rolls royce': 'Rolls-Royce', 'land rover': 'Land Rover', 'aston martin': 'Aston Martin', 'alfa romeo': 'Alfa Romeo' };
+const pretty = s => String(s || '').split(' ').map(w => (/\d/.test(w) || w.length <= 3 || w !== w.toLocaleUpperCase('tr') ? w : w[0] + w.slice(1).toLocaleLowerCase('tr'))).join(' ').trim();
+const brandOf = b => BRAND[String(b).toLowerCase()] || pretty(b);
+const num = s => { const n = parseFloat(String(s).replace(',', '.')); return isNaN(n) ? null : n; };
+const ccOf = s => { let n = num(String(s).replace(/[^\d.,]/g, '')); if (n == null) return null; if (n < 100) n *= 1000; return n === 999 ? null : Math.round(n); };
+
+function build(row, det, prev) {
+  const cond = (row.durumRenk.split(' / ')[0] || '').trim();
+  const color = (det && det.dis) || row.durumRenk.split(' / ').slice(1).join(' / ');
+  const fiyat = row.fiyat, cc = det ? ccOf(det.cc) : prev && prev.cc, hp = det ? num(det.hp) : prev && prev.hp;
+  const top = det ? num(det.mhiz) : prev && prev.top, d = det || {};
+  const drive = det ? (/arkadan/i.test(d.cekis) ? 'Arkadan itiş (RWD)' : /4wd|awd/i.test(d.cekis) ? '4x4 (AWD)' : /seçin/i.test(d.cekis) ? '' : d.cekis) : prev && prev.drive;
+  const fuel = det ? d.yakit : prev && prev.fuel;
+  const c = {
+    id: 'p' + row.id, panelId: row.id, no: row.no,
+    brand: brandOf(row.marka), model: pretty(row.modelFull), extra: '',
+    year: row.yil, color: pretty(color), interior: det ? pretty(d.ic) : (prev && prev.interior) || '',
+    status: row.stok.toLocaleUpperCase('tr'), cond, loc: row.loc, entry: row.giris,
+    km: (row.km ? row.km.toLocaleString('tr-TR') : '0') + ' KM', origin: row.ith,
+    priceNum: fiyat, cur: row.pb, fuel: fuel || '',
+    engine: det ? (fuel === 'Elektrik' ? 'Elektrik' : cc ? (cc / 1000).toFixed(1) + 'L' + (/hybrid/i.test(fuel) ? ' · hybrid' : '') : '') : (prev && prev.engine) || '',
+    cc: cc || null, hp: hp || null, torque: det ? num(d.tork) || null : prev && prev.torque,
+    accel: det ? (num(d.hiz) ? String(num(d.hiz)).replace('.', ',') + ' sn' : '') : (prev && prev.accel) || '',
+    top: top && top !== 999 ? top : null, drive: drive || '',
+    gearbox: det ? (d.vites === 'Otomatik' ? 'Otomatik' : d.vites) : (prev && prev.gearbox) || '',
+    range: det ? num(d.menzil) || null : prev && prev.range,
+    cutout: null, photo: row.img || null, detAt: det ? today : prev && prev.detAt || null,
+  };
+  if (prev) { // elle düzenlenmiş görünüm alanları korunur
+    if (prev.curated) { c.curated = true; for (const k of ['brand', 'model', 'extra', 'engine', 'gearbox']) c[k] = prev[k]; }
+    c.cutout = prev.cutout || null;
+    if (prev.photo && prev.photo.startsWith('photo/')) c.photo = prev.photo;
+  }
+  const notes = [];
+  if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
+  if (det && (num(d.cc) === 999 || num(d.mhiz) === 999)) notes.push('Panelde motor hacmi / azami hız hatalı girilmiş (999), gösterilmedi.');
+  if (!c.hp) notes.push('Panelde motor gücü boş.');
+  c.note = notes.join(' ');
+  return c;
+}
+
+const today = new Date().toISOString().slice(0, 10);
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const it = items[i++]; await fn(it); } })); }
+
+(async () => {
+  const prevData = decryptFile();
+  if (!prevData) throw new Error('Mevcut data.enc.js okunamadı (parola yanlış mı?)');
+  const prevBy = Object.fromEntries(prevData.CARS.map(c => [c.panelId, c]));
+  await login();
+  console.log('Panel girişi tamam');
+  const first = await html('/admin/arac-islemleri');
+  const pages = P.lastPage(first); let rows = P.parseList(first);
+  for (let p = 2; p <= pages; p++) rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p)));
+  const seen = new Set(); rows = rows.filter(r => !seen.has(r.id) && seen.add(r.id));
+  const expected = +(first.querySelector('.alert, .count, h4')?.textContent.match(/\d+/) || [0])[0];
+  console.log(`${rows.length} araç listede (${pages} sayfa)`);
+  if (rows.length < 50) throw new Error('Liste beklenenden kısa, güncelleme iptal');
+
+  // teknik detay: yeni araçlar + (--full ise hepsi) + en eski 40 kayıt
+  const need = new Set(rows.filter(r => FULL || !prevBy[r.id] || !prevBy[r.id].detAt && !prevBy[r.id].curated).map(r => r.id));
+  rows.filter(r => prevBy[r.id] && prevBy[r.id].detAt).sort((a, b) => prevBy[a.id].detAt.localeCompare(prevBy[b.id].detAt)).slice(0, 40).forEach(r => need.add(r.id));
+  rows.filter(r => prevBy[r.id] && prevBy[r.id].curated && !prevBy[r.id].detAt).forEach(r => need.add(r.id));
+  const dets = {};
+  await pool([...need], 4, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
+  console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
+
+  const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id]));
+  const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
+  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE };
+  const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
+  if (strip(next) === strip(prevData)) { console.log('Değişiklik yok.'); return; }
+  next.DATA_DATE = today;
+  encryptFile(next);
+  console.log(`Güncellendi: ${CARS.length} araç (+${added} / -${removed})`);
+})().catch(e => { console.error('HATA:', e.message); process.exit(1); });
