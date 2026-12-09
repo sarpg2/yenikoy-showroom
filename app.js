@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 15:31';
+const BUILD = '12-09 15:35';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -85,9 +85,31 @@ function silKind(c) {
   if (/spor/.test(b) || /vantage|\bdb ?\d|dbs|vanquish|rapide|huracan|huracán|488|cilindri|roma\b|\b911\b|gt3|sls|mustang|challenger|spectre|granturismo|supersport|f-type|amg gt|corvette|\bgt\b|lotus|emira|artura|f8|sf90|296/.test(n)) return 'coupe';
   return 'sedan';
 }
-const SILCOL = [[/siyah|black|nero|onyx|obsidyen|noir/, '#16171a'], [/beyaz|white|bianco|pearl|inci|ivory/, '#ecedee'], [/bordo|burgundy|maroon|wine/, '#5a1822'], [/kırmızı|kirmizi|red|rosso|rouge|ruby|scarlet|corsa|supernova/, '#b3202a'], [/lacivert|navy|midnight|dark blue/, '#16254a'], [/mavi|blue|blu\b|bleu|azzurro/, '#24479a'], [/yeşil|yesil|green|verde|racing|british|mantis|emerald/, '#1f5240'], [/füme|antrasit|anthracite|grafit|graphite|gunmetal|magnetic|grigio|titan|zinc|storm|tempest|charcoal/, '#4d5158'], [/gümüş|gumus|silver|argento|platin/, '#b5b9be'], [/gri|grey|gray|nardo|cement/, '#85898f'], [/sarı|sari|yellow|giallo|gold|altın|altin|champagne|şampanya/, '#cfae52'], [/turuncu|orange|arancio|flame|magma/, '#d8701c'], [/kahve|brown|bronz|bronze|cognac|chestnut|tan\b|copper|bakır/, '#6b4a33'], [/bej|krem|cream|beige|sand|kum|stone|ivory/, '#cdbfa0'], [/mor|purple|violet|lila|lilac|pink|pembe|rose|mauve|amethyst/, '#8a6a98']];
-function silColor(c) { const t = (c.color || '').toLocaleLowerCase('tr'); for (const [re, hx] of SILCOL) if (re.test(t)) return hx; return '#7b8088'; }
-function silHTML(c) { ensureSil(); return `<div class="pic sil" style="--car:${silColor(c)}"><svg viewBox="0 0 100 220" role="img" aria-label="${esc(c.brand + ' ' + c.model)}"><use href="#sil-${silKind(c)}"/></svg></div>`; }
+// renk: metindeki İLK geçen renk adı kazanır (örn. "BEYAZ (SİYAH TAVAN)" → beyaz, "GRİ / BEYAZ" → gri)
+const SILCOL = [
+  ['#16171a', ['siyah', 'black', 'nero', 'onyx', 'obsidyen', 'obsidian', 'noir', 'beluga', 'jet ']],
+  ['#ecedee', ['beyaz', 'white', 'bianco', 'inci', 'ivory', 'sedefli', 'pearl']],
+  ['#5a1822', ['bordo', 'burgundy', 'maroon', 'wine']],
+  ['#b3202a', ['kırmızı', 'kirmizi', 'red', 'rosso', 'rouge', 'ruby', 'scarlet', 'corsa', 'supernova']],
+  ['#16254a', ['lacivert', 'navy', 'midnight', 'maritime']],
+  ['#24479a', ['mavi', 'blue', 'blu', 'bleu', 'azzurro', 'iguazu']],
+  ['#1f5240', ['yeşil', 'yesil', 'green', 'verde', 'mantis', 'emerald', 'malachite', 'minotaur', 'lime']],
+  ['#4d5158', ['füme', 'antrasit', 'anthracite', 'grafit', 'graphite', 'gunmetal', 'magnetic grey', 'titan', 'zinc', 'storm', 'tempest', 'charcoal', 'tungsten', 'xenon', 'apex', 'cambrian', 'regal']],
+  ['#b5b9be', ['gümüş', 'gumus', 'silver', 'argento', 'platin', 'aluminite', 'skye', 'quantum']],
+  ['#85898f', ['gri', 'grey', 'gray', 'grigio', 'nardo', 'cement', 'aragonit', 'china', 'charante', 'alpine', 'brooklyn']],
+  ['#cfae52', ['sarı', 'sari', 'yellow', 'giallo', 'gold', 'altın', 'altin', 'champagne', 'şampanya']],
+  ['#d8701c', ['turuncu', 'orange', 'arancio', 'flame', 'magma', 'lava']],
+  ['#6b4a33', ['kahve', 'brown', 'bronz', 'cognac', 'chestnut', 'copper', 'bakır', 'magneto']],
+  ['#cdbfa0', ['bej', 'krem', 'cream', 'beige', 'sand', 'kum', 'stone']],
+  ['#8a6a98', ['mor', 'purple', 'violet', 'lila', 'lilac', 'pembe', 'pink', 'rose', 'mauve', 'amethyst']]
+];
+function silColor(c) {
+  const t = (c.color || '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i').replace(/şase.*$/i, '').replace(/[()]/g, ' ');
+  let best = null, pos = 1e9;
+  for (const [hx, names] of SILCOL) for (const n of names) { const k = t.indexOf(n.replace(/ı/g, 'i')); if (k >= 0 && k < pos) { pos = k; best = hx; } }
+  return best || '#7b8088';
+}
+function silHTML(c) { ensureSil(); return `<div class="pic sil" style="--car:${silColor(c)}"><svg viewBox="${silKind(c) === 'moto' ? '24 10 52 200' : '6 4 88 212'}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.brand + ' ' + c.model)}"><use href="#sil-${silKind(c)}"/></svg></div>`; }
 
 // ---------- plan: 3 bölge, her bölgede sabit sayıda slot ----------
 let layout = loadLayout();

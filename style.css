@@ -281,3 +281,8 @@ body.locked .top,body.locked main{display:none}
 .deskcell{display:flex;align-items:center;justify-content:center;min-width:0}
 .hrows .desk{position:relative!important;left:auto!important;top:auto!important;width:100%!important;aspect-ratio:3/2;transition:transform .2s}
 
+
+/* silüetler: kutuyu doldur, hepsi aynı yükseklikte */
+.tile .pic.sil{padding:0!important}
+.tile .pic.sil svg{left:4px!important;right:4px;top:6px!important;bottom:4px!important;width:calc(100% - 8px)!important;height:calc(100% - 10px)!important;transform:none!important}
+.tile.rotd .pic.sil svg{transform:rotate(var(--rot)) scale(.8)!important}
