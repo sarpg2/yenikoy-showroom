@@ -3,6 +3,7 @@
 // Kullanım: node tools/sync.js [--full]   (--full: tüm araçların teknik detayını yeniden çek)
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm');
 const P = require('./parse.js');
+const { fetchPublic } = require('./public.js');
 
 const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
 const OFFLINE = process.argv.indexOf('--rows') >= 0 ? process.argv[process.argv.indexOf('--rows') + 1] : null; // tarayıcıdan alınmış satırlar (giriş yok)
@@ -61,7 +62,24 @@ const brandOf = b => BRAND[String(b).toLowerCase()] || pretty(b);
 const num = s => { const n = parseFloat(String(s).replace(',', '.')); return isNaN(n) ? null : n; };
 const ccOf = s => { let n = num(String(s).replace(/[^\d.,]/g, '')); if (n == null) return null; if (n < 100) n *= 1000; return n === 999 ? null : Math.round(n); };
 
-function build(row, det, prev) {
+// Panelde boş kalan alanları herkese açık yenikoymotors.com sayfasından tamamla (panel değeri varsa ona dokunma)
+function applyPub(c, s) {
+  if (!s) return;
+  const n = v => { const x = parseFloat(String(v || '').replace(/[^0-9.,]/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
+  if (!c.cc) { const cc = ccOf(s['Motor Hacmi']); if (cc) c.cc = cc; }
+  if (!c.hp) { const hp = n(s['Motor Gücü']); if (hp) c.hp = hp; }
+  if (!c.torque) { const t = n(s['Tork']); if (t) c.torque = t; }
+  if (!c.top) { const h = s['Hızlanma'] || ''; if (/km/i.test(h)) { const t = n(h); if (t && t !== 999) c.top = t; } }
+  if (!c.fuel && s['Yakıt']) c.fuel = s['Yakıt'];
+  if (!c.gearbox && s['Vites']) c.gearbox = s['Vites'];
+  if (!c.drive && s['Çekiş']) { const d = s['Çekiş']; c.drive = /arkadan|rwd/i.test(d) ? 'Arkadan itiş (RWD)' : /önden|fwd/i.test(d) ? 'Önden çekiş (FWD)' : /4x4|4wd|awd/i.test(d) ? '4x4 (AWD)' : d; }
+  if (!c.range) { const r = n(s['Menzil (WLTP)']); if (r) c.range = r; }
+  if (!c.interior && s['İç Renk']) c.interior = pretty(s['İç Renk']);
+  if (!c.engine && c.fuel === 'Elektrik') c.engine = 'Elektrik';
+  else if (!c.engine && c.cc) c.engine = (c.cc / 1000).toFixed(1) + 'L' + (/hybrid/i.test(c.fuel) ? ' · hybrid' : '');
+}
+
+function build(row, det, prev, pub) {
   const cond = (row.durumRenk.split(' / ')[0] || '').trim();
   const color = (det && det.dis) || row.durumRenk.split(' / ').slice(1).join(' / ');
   const fiyat = row.fiyat, cc = det ? ccOf(det.cc) : prev && prev.cc, hp = det ? num(det.hp) : prev && prev.hp;
@@ -88,6 +106,7 @@ function build(row, det, prev) {
     c.cutout = prev.cutout || null;
     if (prev.photo && prev.photo.startsWith('photo/')) c.photo = prev.photo;
   }
+  applyPub(c, pub);
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
   if (det && (num(d.cc) === 999 || num(d.mhiz) === 999)) notes.push('Panelde motor hacmi / azami hız hatalı girilmiş (999), gösterilmedi.');
@@ -126,7 +145,8 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   if (!OFFLINE) await pool([...need], 4, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
-  const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id]));
+  let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
+  const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
   const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });

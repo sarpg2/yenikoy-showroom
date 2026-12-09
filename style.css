@@ -13,8 +13,8 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand b{display:block;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
 .brand small{display:block;color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}
-.mark{width:26px;height:26px;border:1.5px solid var(--ac);border-radius:50%;position:relative;flex:none}
-.mark::after{content:"";position:absolute;inset:6px;background:var(--ac);border-radius:50%}
+.place{width:26px;height:26px;border:1.5px solid var(--ac);border-radius:50%;position:relative;flex:none}
+.place::after{content:"";position:absolute;inset:6px;background:var(--ac);border-radius:50%}
 .tabs{display:flex;gap:4px;margin-left:auto;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:3px}
 .tabs button{padding:7px 16px;border-radius:999px;color:var(--mu);font-size:14px}
 .tabs button.on{background:var(--tx);color:#0c0d0f;font-weight:600}
@@ -191,3 +191,9 @@ body.locked .top,body.locked main{display:none}
 @media (hover:none){.tile .rot{opacity:.85}}
 .rot button{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:rgba(12,13,15,.8);color:var(--ac);font-size:13px;line-height:1;padding:0;cursor:pointer}
 .ghost .rot{display:none}
+
+.rowlbl{grid-column:1/-1;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);padding:6px 2px 0;border-top:1px solid #23262b;margin-top:4px}
+.rowlbl:first-child{border-top:0;margin-top:0}
+.yerlbl{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;text-align:center;color:var(--mu);border:1px dashed #3a3e46;border-radius:8px;padding:6px 8px;margin:0 0 8px}
+.yerlbl.pl-out{margin:10px 0 0}
+.yerlbl{display:block;width:100%;box-sizing:border-box;white-space:nowrap}

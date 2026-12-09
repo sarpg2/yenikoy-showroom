@@ -37,6 +37,9 @@ const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
 const planOrder = () => layout.flatMap(z => z.slots).filter(Boolean);
 function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layout[z].slots.indexOf(id); if (i >= 0) return [z, i]; } return null; }
 
+// Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
+const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
+const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
 function renderPlan() {
   const floor = $('#floor'); floor.innerHTML = '';
   layout.forEach((zl, zi) => {
@@ -46,10 +49,14 @@ function renderPlan() {
     el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3><div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`;
     const wrap = $('.slots', el);
     zl.slots.forEach((id, si) => {
+      if (z.id === 'orta' && si % z.cols === 0) { const l = document.createElement('div'); l.className = 'rowlbl'; l.textContent = SIRALAR[si / z.cols] || ''; wrap.appendChild(l); }
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
       if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
       wrap.appendChild(s);
     });
+    const mk = MARK[z.id] || {};
+    if (mk.top) { const m = document.createElement('div'); m.className = 'yerlbl pl-in'; m.textContent = mk.top; el.insertBefore(m, el.children[1]); }
+    if (mk.bottom) { const m = document.createElement('div'); m.className = 'yerlbl pl-out'; m.textContent = mk.bottom; el.appendChild(m); }
     floor.appendChild(el);
   });
   $('#count').textContent = `${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
