@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:00';
+const BUILD = '12-09 16:01';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -480,7 +480,10 @@ function quizHome() {
     return;
   }
   st.innerHTML = `<div class="qcard namebox"><div class="qcar"><small>Merhaba</small><b>${esc(me.name)}</b></div><div class="qq">${me.g ? `En iyi tur: ${me.b} doğru · ${me.g} tur · %${me.n ? Math.round(me.r / me.n * 100) : 0} başarı` : 'İlk turuna hazır mısın?'}</div></div>`;
-  bt.innerHTML = '<button class="go" id="qgo">Teste başla</button><button class="alt" id="qlb">Sıralama</button>';
+  const np = planOrder().length;
+  if (!np) $('.qcard', st).insertAdjacentHTML('beforeend', '<p class="hint">Test sadece plandaki araçlardan sorulur. Önce Plan sekmesinde araçları showroom planına yerleştir.</p>');
+  else $('.qcard', st).insertAdjacentHTML('beforeend', `<p class="hint">Plandaki ${np} araçtan soru gelecek.</p>`);
+  bt.innerHTML = '<button class="go" id="qgo"' + (np ? '' : ' disabled') + '>Teste başla</button><button class="alt" id="qlb">Sıralama</button>';
   $('#qgo').onclick = newQuiz; $('#qlb').onclick = () => showBoard(quizHome);
 }
 async function showBoard(back) {
@@ -495,8 +498,9 @@ async function showBoard(back) {
 }
 
 function newQuiz() {
-  let ids = planOrder(); if (ids.length < 3) ids = CARS.filter(isShow).map(c => c.id); if (ids.length < 3) ids = CARS.map(c => c.id);
+  const ids = planOrder(); // test sadece plandaki araçlardan
   const qs = []; shuf(ids).forEach(id => { if (qs.length < 10) { const q = makeQ(byId[id]); if (q) qs.push(q); } });
+  if (!qs.length) { quizHome(); return; }
   Q = { qs, i: 0, right: 0, wrong: 0 };
   drawQuiz();
 }
@@ -507,14 +511,19 @@ function checkTyped(q, raw) {
 }
 function drawQuiz() {
   const st = $('#qstage'), bt = $('#qbtns');
-  $('#qprog').textContent = Q.i < Q.qs.length ? `Soru ${Q.i + 1} / ${Q.qs.length}` : 'Bitti';
+  $('#qprog').textContent = Q.i < Q.qs.length ? `Soru ${Q.i + 1} / ${Q.qs.length}` : 'Sonuç';
   $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
   bt.innerHTML = '';
   if (Q.i >= Q.qs.length) {
     recordResult();
-    const p = Q.qs.length ? Math.round(Q.right / Q.qs.length * 100) : 0;
-    st.innerHTML = `<div class="done"><b>${Q.right} / ${Q.qs.length} doğru · %${p}</b>${p >= 80 ? 'Harika, araçları iyi biliyorsun 🎉' : p >= 50 ? 'Fena değil, tekrar dene.' : 'Biraz daha çalışalım.'}</div>`;
-    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button>'; $('#again').onclick = newQuiz; $('#qlb').onclick = () => showBoard(drawQuiz); return;
+    const tot = Q.qs.length, p = tot ? Math.round(Q.right / tot * 100) : 0, C = 2 * Math.PI * 52;
+    const msg = p >= 80 ? 'Harika, araçları çok iyi biliyorsun!' : p >= 50 ? 'Fena değil, bir tur daha?' : 'Biraz daha çalışalım.';
+    const rows = Q.qs.map(q => { const c = byId[q.id]; return '<li class="' + (q.good ? 'ok' : 'no') + '"><span class="mk">' + (q.good ? '✓' : '✗') + '</span><span class="nm">' + esc(c.brand + ' ' + c.model) + '</span><span class="an">' + esc(q.show) + '</span></li>'; }).join('');
+    st.innerHTML = '<div class="qcard result"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" style="--to:' + (C * (1 - p / 100)).toFixed(1) + '"/></svg><div class="num"><b>' + Q.right + '</b><small>/ ' + tot + '</small></div></div><div class="qq">%' + p + ' doğru</div><p class="hint" id="rrank">' + msg + '</p><ul class="rl">' + rows + '</ul></div>';
+    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button>';
+    $('#again').onclick = newQuiz; $('#qlb').onclick = () => showBoard(drawQuiz);
+    lbFetch().then(all => { const arr = Object.entries(all).filter(([, v]) => v && v.g).map(([n, v]) => ({ n, b: v.b || 0, acc: v.n ? v.r / v.n : 0, g: v.g || 0 })).sort((x, y) => y.b - x.b || y.acc - x.acc || y.g - x.g); const i = me ? arr.findIndex(r => r.n === me.name) : -1; const el = $('#rrank'); if (el && i >= 0) el.textContent = msg + ' Sıralamada ' + (i + 1) + '. sıradasın.'; });
+    return;
   }
   const q = Q.qs[Q.i], c = byId[q.id], K = KINDS[q.kind];
   const pic = c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c);
@@ -523,7 +532,7 @@ function drawQuiz() {
     : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('');
   st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div></div>`;
   const finish = (good, picked) => {
-    q.done = true; if (good) Q.right++; else Q.wrong++;
+    q.done = true; q.good = good; if (good) Q.right++; else Q.wrong++;
     $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
     $('.qcard', st).classList.add(good ? 'right' : 'wrong');
     $('#qfb').innerHTML = good ? '<span class="tick">✓</span> Doğru!' : `<span class="tick">✗</span> Yanlış — doğrusu: <b>${esc(q.show)}</b>`;
