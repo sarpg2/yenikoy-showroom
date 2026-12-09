@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:05';
+const BUILD = '12-09 16:08';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -409,19 +409,29 @@ const qAll = (s, r = document) => [...r.querySelectorAll(s)];
 const fold = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
 const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, k) => k); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
 const shuf = arr => arr.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+// panelde aynı bilgi farklı yazılmış (Otomatik / ZF 8 ileri / 4X4 / 4x4 (AWD)…): sorularda tek biçime çevrilir
+const FUELS = ['Benzin', 'Dizel', 'Elektrik', 'Hibrit'];
+const DRIVES = ['Arkadan itiş (RWD)', 'Dört çeker (AWD / 4x4)', 'Önden çekiş (FWD)'];
+const GEARCATS = ['Otomatik', 'Manuel', 'Yarı otomatik', 'Sürekli değişken (CVT)'];
+const okTxt = v => v && !/seç/i.test(v);
+const gearCat = c => { const g = c.gearbox; if (!okTxt(g)) return null; const t = g.toLocaleLowerCase('tr'); if (/manuel/.test(t)) return 'Manuel'; if (/yarı|yari/.test(t)) return 'Yarı otomatik'; return 'Otomatik'; };
+const gearSpec = c => { const g = c.gearbox; return okTxt(g) && /\d ileri|tronic|dct|mct|f1/i.test(g) && !/^f1 \/ otomatik$/i.test(g.trim()) ? g : null; };
+const fuelCat = c => { const f = c.fuel; if (!okTxt(f)) return null; const t = f.toLocaleLowerCase('tr'); if (/hybrid|hibrit|\//.test(t)) return 'Hibrit'; if (/elektrik/.test(t)) return 'Elektrik'; if (/dizel/.test(t)) return 'Dizel'; if (/benzin/.test(t)) return 'Benzin'; return null; };
+const driveCat = c => { const d = c.drive; if (!okTxt(d)) return null; const t = d.toLocaleLowerCase('tr'); if (/rwd|arkadan/.test(t)) return DRIVES[0]; if (/awd|4x4/.test(t)) return DRIVES[1]; if (/önden|fwd|4x2 \(/.test(t)) return DRIVES[2]; return null; };
 const KINDS = {
-  origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null },
+  origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null, list: ORIGINS },
   hp: { q: 'Motor gücü kaç beygir (HP)?', get: c => c.hp || null, num: true, fmt: v => v + ' HP' },
   torque: { q: 'Torku kaç Nm?', get: c => c.torque || null, num: true, fmt: v => v + ' Nm' },
-  gearbox: { q: 'Şanzımanı nedir?', get: c => (c.gearbox && !/seç/i.test(c.gearbox)) ? c.gearbox : null, text: true },
-  fuel: { q: 'Yakıt türü nedir?', get: c => (c.fuel && !/seç/i.test(c.fuel)) ? c.fuel : null },
-  drive: { q: 'Çekiş tipi nedir?', get: c => (c.drive && !/seç/i.test(c.drive)) ? c.drive : null }
+  gearcat: { q: 'Şanzıman türü nedir?', get: gearCat, list: GEARCATS, text: true },
+  gearbox: { q: 'Şanzımanı nedir?', get: gearSpec, text: true },
+  fuel: { q: 'Yakıt türü nedir?', get: fuelCat, list: FUELS },
+  drive: { q: 'Çekiş tipi nedir?', get: driveCat, list: DRIVES }
 };
 function pool(kind) { const set = new Set(); CARS.forEach(c => { const v = KINDS[kind].get(c); if (v) set.add(v); }); return [...set]; }
 function makeQ(c) {
   const ok = Object.keys(KINDS).filter(k => KINDS[k].get(c));
   if (!ok.length) return null;
-  const kind = shuf(ok.flatMap(k => (k === 'fuel' || k === 'drive') ? [k] : [k, k]))[0], K = KINDS[kind], ans = K.get(c);
+  const kind = shuf(ok.flatMap(k => (k === 'fuel' || k === 'drive' || k === 'gearcat') ? [k] : [k, k]))[0], K = KINDS[kind], ans = K.get(c);
   const typed = (K.num || K.text) && Math.random() < .5;
   let opts = null;
   if (!typed) {
@@ -430,7 +440,7 @@ function makeQ(c) {
       while (set.size < 4 && g++ < 80) { const d = (Math.floor(Math.random() * 6) - 3) * step * (1 + Math.floor(Math.random() * 2)); const v = Math.max(step, Math.round((ans + d) / 5) * 5); if (Math.abs(v - ans) > ans * .04) set.add(v); }
       opts = shuf([...set]).map(v => ({ v, t: K.fmt(v) }));
     } else {
-      const src = kind === 'origin' ? ORIGINS : pool(kind);
+      const src = K.list || pool(kind);
       const others = shuf(src.filter(x => x !== ans)).slice(0, 3);
       opts = shuf([ans, ...others]).map(v => ({ v, t: v }));
       if (opts.length < 2) return null;
