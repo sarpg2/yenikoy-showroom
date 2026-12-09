@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:09';
+const BUILD = '12-09 16:12';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -538,7 +538,7 @@ function drawQuiz() {
   const q = Q.qs[Q.i], c = byId[q.id], K = KINDS[q.kind];
   const pic = c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c);
   const answers = q.typed
-    ? `<input id="qin" type="text" inputmode="${K.num ? 'numeric' : 'text'}" placeholder="${K.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button class="go" id="qok">Kontrol et</button>`
+    ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${K.num ? 'numeric' : 'text'}" placeholder="${K.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
     : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('');
   st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div></div>`;
   const finish = (good, picked) => {
@@ -555,7 +555,7 @@ function drawQuiz() {
   };
   if (q.typed) {
     const go = () => { if (q.done) return; const v = $('#qin').value.trim(); if (!v) return; finish(checkTyped(q, v)); };
-    $('#qok').onclick = go; $('#qin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); setTimeout(() => $('#qin') && $('#qin').focus(), 50);
+    $('#qform').addEventListener('submit', e => { e.preventDefault(); go(); }); // Enter / telefondaki Git tuşu / buton: hepsi önce kontrol eder setTimeout(() => $('#qin') && $('#qin').focus(), 50);
   } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
 

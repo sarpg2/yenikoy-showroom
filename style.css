@@ -365,3 +365,4 @@ body.locked .top,body.locked main{display:none}
 /* boş alt çubuk Kontrol et düğmesinin üstünü örtmesin */
 .qbtns:empty{display:none!important}
 .qbtns{pointer-events:none}.qbtns button{pointer-events:auto}
+.qform{display:flex;flex-direction:column;gap:9px;margin:0}
