@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:16';
+const BUILD = '12-09 16:19';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -604,6 +604,24 @@ document.addEventListener('load', e => {
     const url = o.toDataURL('image/png'); trimCache.set(src, url); im.src = url;
   } catch { /* olmadı: olduğu gibi kalsın */ }
 }, true);
+
+// Yeniköy Motors yazısı: ana sayfaya (Plan) dön
+const goHome = () => { document.querySelector('.tabs [data-tab=plan]').click(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+$('#brand').addEventListener('click', goHome);
+$('#brand').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
+
+// Sekme günlerce açık kalırsa: yeni sürüm çıkınca "Yenile" çubuğu göster (testi bölmez)
+if (location.protocol.startsWith('http') && BUILD !== '__BUILD__') {
+  let shown = false;
+  const chk = () => { if (shown) return; fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+    v = v.trim(); if (!v || v === BUILD || shown) return; shown = true;
+    const b = document.createElement('div'); b.className = 'newver';
+    b.innerHTML = '<span>Yeni sürüm hazır</span><button>Yenile</button>';
+    b.querySelector('button').onclick = () => { Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).finally(() => location.reload()); };
+    document.body.appendChild(b);
+  }).catch(() => {}); };
+  setInterval(chk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+}
 
 window.YK = { tile, silKind };
 })();

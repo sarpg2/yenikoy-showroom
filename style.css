@@ -367,3 +367,7 @@ body.locked .top,body.locked main{display:none}
 .qbtns{pointer-events:none}.qbtns button{pointer-events:auto}
 .qform{display:flex;flex-direction:column;gap:9px;margin:0}
 .qver{text-align:center;color:#555b63;font-size:10px;margin-top:2px}
+.brand{cursor:pointer;border-radius:10px;padding:2px 6px;margin:-2px -6px;transition:background .15s}
+.brand:hover,.brand:focus-visible{background:rgba(255,255,255,.06);outline:0}
+.newver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:999px;background:#e8c25a;color:#1a1405;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.newver button{padding:7px 14px;border-radius:999px;border:0;background:#1a1405;color:#e8c25a;font-weight:700;cursor:pointer}
