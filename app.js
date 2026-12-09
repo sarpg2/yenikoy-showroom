@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:12';
+const BUILD = '12-09 16:16';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -540,7 +540,7 @@ function drawQuiz() {
   const answers = q.typed
     ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${K.num ? 'numeric' : 'text'}" placeholder="${K.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
     : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('');
-  st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div></div>`;
+  st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div><div class="qver">sürüm ${BUILD}</div></div>`;
   const finish = (good, picked) => {
     q.done = true; q.good = good; if (good) Q.right++; else Q.wrong++;
     $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
@@ -554,7 +554,11 @@ function drawQuiz() {
     const shownAt = Date.now(); $('#qnext').onclick = () => { if (Date.now() - shownAt < 500) return; Q.i++; drawQuiz(); }; // Enter tuşu yeni düğmeye geçip soruyu atlamasın
   };
   if (q.typed) {
-    const go = () => { if (q.done) return; const v = $('#qin').value.trim(); if (!v) return; finish(checkTyped(q, v)); };
+    const go = () => {
+      if (q.done) return; const v = $('#qin').value.trim();
+      if (!v) { const fb = $('#qfb'); fb.textContent = 'Önce cevabı yaz, sonra Enter.'; fb.className = 'qfb bad'; return; }
+      try { finish(checkTyped(q, v)); } catch (err) { const fb = $('#qfb'); if (fb) { fb.textContent = 'Hata: ' + (err && err.message); fb.className = 'qfb bad'; } }
+    };
     $('#qform').addEventListener('submit', e => { e.preventDefault(); go(); }); // Enter / telefondaki Git tuşu / buton: hepsi önce kontrol eder setTimeout(() => $('#qin') && $('#qin').focus(), 50);
   } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
