@@ -186,9 +186,10 @@ $('#palMore').onclick = () => { pal.n += 60; renderPalette(); };
   function start(x, y) {
     st.on = true; navigator.vibrate && navigator.vibrate(12);
     const r = st.t.getBoundingClientRect();
-    const g = st.t.cloneNode(true); g.classList.add('ghost'); g.style.cssText = `width:${r.width}px;height:${r.height}px;left:0;top:0`;
+    const g = st.t.cloneNode(true); g.classList.add('ghost'); g.style.cssText = `width:${r.width}px;height:${r.height}px`;
+    [['position', 'fixed'], ['left', '0'], ['top', '0'], ['z-index', '2147483000'], ['pointer-events', 'none'], ['margin', '0'], ['display', 'flex']].forEach(([k, v]) => g.style.setProperty(k, v, 'important'));
     st.dx = x - r.left; st.dy = y - r.top; st.ghost = g; document.body.appendChild(g);
-    st.t.classList.add('drag'); document.body.style.userSelect = 'none'; $('#plan').classList.add('dragging');
+    st.t.classList.add('drag'); document.body.style.userSelect = 'none'; document.body.style.cursor = 'grabbing'; $('#plan').classList.add('dragging');
     move(x, y);
   }
   function target(x, y) {
@@ -221,7 +222,7 @@ $('#palMore').onclick = () => { pal.n += 60; renderPalette(); };
   function cleanup() {
     if (!st) return;
     st.ghost && st.ghost.remove(); st.over && st.over.classList.remove('over');
-    st.t.classList.remove('drag'); document.body.style.userSelect = ''; $('#plan').classList.remove('dragging'); st = null;
+    st.t.classList.remove('drag'); document.body.style.userSelect = ''; document.body.style.cursor = ''; $('#plan').classList.remove('dragging'); st = null;
   }
 })();
 
