@@ -290,3 +290,6 @@ body.locked .top,body.locked main{display:none}
 /* alt yazı her kutuda aynı yükseklikte: resim alanı eşit kalır */
 .tile .cap b{min-height:2.3em;display:-webkit-box}
 .tile .cap i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.orig.ith{border-color:#e0524f;color:#ff6b68;background:rgba(224,82,79,.08)}
+.orig.bayi{border-color:#3fbf7f;color:#4ade94;background:rgba(63,191,127,.08)}
