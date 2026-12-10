@@ -15,10 +15,12 @@ const encFile = process.env.ENC_FILE || path.join(root, 'data.enc.js');
 if ((!OFFLINE && (!PANEL_USER || !PANEL_PASS)) || !YK_PAROLA) { console.error('PANEL_USER / PANEL_PASS / YK_PAROLA eksik'); process.exit(1); }
 
 // ---------- şifreleme ----------
+let alt; // ikinci parola kaydı: yeniden şifrelerken aynen korunur
 function decryptFile() {
   if (!fs.existsSync(encFile)) return null;
   const w = {}; vm.runInNewContext(fs.readFileSync(encFile, 'utf8'), { window: w });
-  const e = w.ENC, key = crypto.pbkdf2Sync(YK_PAROLA, Buffer.from(e.salt, 'base64'), e.iter, 32, 'sha256');
+  const e = w.ENC; alt = e.alt;
+  const key = crypto.pbkdf2Sync(YK_PAROLA, Buffer.from(e.salt, 'base64'), e.iter, 32, 'sha256');
   const buf = Buffer.from(e.ct, 'base64');
   const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(e.iv, 'base64'));
   d.setAuthTag(buf.subarray(buf.length - 16));
@@ -29,7 +31,7 @@ function encryptFile(payload) {
   const key = crypto.pbkdf2Sync(YK_PAROLA, salt, iter, 32, 'sha256');
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ct = Buffer.concat([c.update(JSON.stringify(payload), 'utf8'), c.final(), c.getAuthTag()]);
-  fs.writeFileSync(encFile, 'window.ENC=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64') }) + ';\n');
+  fs.writeFileSync(encFile, 'window.ENC=' + JSON.stringify({ iter, salt: salt.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64'), alt }) + ';\n');
 }
 
 // ---------- panel oturumu ----------
