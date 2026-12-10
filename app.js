@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:23';
+const BUILD = '12-10 11:25';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -506,9 +506,9 @@ function renderPrice() {
   const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
   const count = (skip, test) => src.filter(c => match(c, skip) && test(c)).length;
   $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
-  $('#pkind').innerHTML = chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'))
-    + '<span class="pr-sep"></span>' + chip('or', 'bayi', 'Bayi', count('or', c => importOf(c) === 'bayi')) + chip('or', 'ithal', 'İthal', count('or', c => importOf(c) === 'ithal')) + chip('or', 'dist', 'Distribütör', count('or', c => importOf(c) === 'dist'));
-  $('#pmax').innerHTML = BUDGETS.map(v => chip('max', v, v + ' mn altı', null)).join('');
+  $('#pst').innerHTML = chip('st', '', 'Hepsi', null) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
+  $('#por').innerHTML = chip('or', '', 'Hepsi', null) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
+  $('#pmax').innerHTML = chip('max', 0, 'Hepsi', null) + BUDGETS.map(v => chip('max', v, v, null)).join('');
 
   const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
@@ -535,9 +535,13 @@ $('#pfilters').onclick = e => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   const g = b.dataset.g, v = g === 'max' ? +b.dataset.v : b.dataset.v;
   const was = b.classList.contains('on');
+  // yazıdaki aynı türden kelime düğmeyi ezmesin: yazılanları düğmelere aktar
+  const t = parseQuery($('#pq').value);
+  if (t[g] || (g === 'max' && t.min)) {
+    for (const k of ['body', 'st', 'or', 'max']) if (t[k]) pf[k] = t[k];
+    $('#pq').value = [...t.words, t.fuel || '', t.cond === '0 KM' ? 'sıfır' : t.cond ? '2. el' : ''].filter(Boolean).join(' ');
+  }
   pf[g] = was ? (g === 'max' ? 0 : '') : v;
-  // yazıdaki aynı türden kelime düğmeyi ezmesin
-  const t = parseQuery($('#pq').value); if (t[g] || (g === 'max' && t.min)) $('#pq').value = t.words.join(' ');
   renderPrice();
 };
 let pqT; $('#pq').oninput = () => { clearTimeout(pqT); pqT = setTimeout(renderPrice, 150); };
