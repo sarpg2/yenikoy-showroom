@@ -5,7 +5,7 @@
   const el = document.createElement('div');
   el.id = 'gate';
   el.innerHTML = `<form><img class="mark" src="icon.svg" alt=""><h1>Yeniköy Showroom</h1><p>Devam etmek için parolayı gir.</p>
-    <input type="password" id="gpw" placeholder="Parola" autocomplete="current-password" autofocus>
+    <div class="gpwrow"><input type="password" id="gpw" placeholder="Parola" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus><button type="button" id="gshow" aria-pressed="false">Göster</button></div>
     <label><input type="checkbox" id="grem" checked> Bu cihazda hatırla</label>
     <button type="submit">Aç</button><div id="gerr" role="alert"></div></form>`;
   document.body.appendChild(el);
@@ -35,12 +35,31 @@
       start(d); return true;
     } catch { return false; }
   }
+  // veri dosyasını önbelleği atlayarak yeniden al; değiştiyse true
+  async function refreshData() {
+    try {
+      const r = await fetch('data.enc.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false;
+      const t = await r.text(), fresh = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+      if (!fresh.ct || JSON.stringify(fresh) === JSON.stringify(window.ENC)) return false;
+      window.ENC = fresh; return true;
+    } catch { return false; }
+  }
   const form = el.querySelector('form'), err = el.querySelector('#gerr');
+  const show = el.querySelector('#gshow');
+  show.onclick = () => {
+    const i = el.querySelector('#gpw'), on = i.type === 'password';
+    i.type = on ? 'text' : 'password'; show.textContent = on ? 'Gizle' : 'Göster'; show.setAttribute('aria-pressed', String(on)); i.focus();
+  };
   form.onsubmit = async ev => {
     ev.preventDefault(); err.textContent = '';
-    const ok = await attempt(form.querySelector('#gpw').value, form.querySelector('#grem').checked);
+    const raw = form.querySelector('#gpw').value, remember = form.querySelector('#grem').checked;
+    // telefon klavyesi boşluk ya da büyük harf eklerse de açılsın
+    const tries = [...new Set([raw, raw.trim(), raw.trim().toLocaleLowerCase('tr')])];
+    const tryAll = async () => { for (const p of tries) if (await attempt(p, remember)) return true; return false; };
+    let ok = await tryAll();
+    if (!ok && await refreshData()) ok = await tryAll(); // tarayıcıda eski veri dosyası kalmış olabilir
     if (!ok) { err.textContent = 'Parola yanlış.'; form.querySelector('#gpw').select(); }
   };
   let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
-  if (saved) attempt(saved, false).then(ok => { if (!ok) { try { localStorage.removeItem(KEY); } catch {} } });
+  if (saved) attempt(saved, false).then(async ok => { if (!ok && await refreshData()) ok = await attempt(saved, false); if (!ok) { try { localStorage.removeItem(KEY); } catch {} } });
 })();

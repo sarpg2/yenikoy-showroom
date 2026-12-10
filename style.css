@@ -145,8 +145,8 @@ body.locked .top,body.locked main{display:none}
 #gate .mark::after{inset:10px}
 #gate h1{margin:0;font-size:15px;letter-spacing:.16em;text-transform:uppercase;font-weight:600}
 #gate p{margin:0 0 6px;color:var(--mu);font-size:14px}
-#gate input[type=password]{background:var(--s1);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:14px 16px;font:inherit;outline:0;text-align:center;letter-spacing:.05em}
-#gate input[type=password]:focus{border-color:var(--ac)}
+#gate #gpw{background:var(--s1);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:14px 16px;font:inherit;outline:0;text-align:center;letter-spacing:.05em}
+#gate #gpw:focus{border-color:var(--ac)}
 #gate label{color:var(--mu);font-size:13px;display:flex;gap:8px;justify-content:center;align-items:center}
 #gate button{background:var(--tx);color:#0c0d0f;border-radius:12px;padding:14px;font-weight:600}
 #gerr{color:#e5736b;font-size:13px;min-height:18px}
@@ -465,3 +465,6 @@ body.locked .top,body.locked main{display:none}
 .brand svg.mark::before,.brand svg.mark::after{content:none}
 #gate img.mark{width:64px;height:64px;border:0;background:none;box-shadow:none;padding:0}
 .brand svg.wave{display:block;width:100%;max-width:200px;height:12px;margin:1px 0 3px}
+#gate .gpwrow{position:relative;display:flex;width:100%}
+#gate .gpwrow input{flex:1;min-width:0;width:100%;margin:0;padding-right:78px}
+#gate .gpwrow button#gshow{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;min-height:36px;margin:0;padding:0 12px;border:0;background:none;color:var(--ac);font-size:13px;font-weight:600}
