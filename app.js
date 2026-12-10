@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:01';
+const BUILD = '12-10 11:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -141,31 +141,20 @@ const HALL = [[9, 20, 0], [23, 20, 0], [37, 20, 0], [51, 20, 0], [65, 20, 0], [7
   [12, 50, 0], [25.5, 50, 0], [38.5, 50, 0], [52, 50, 0], [66, 50, 0], [80, 50, 0],
   [6.3, 80, 0], [16.8, 80, 0], [39.5, 80, 0], [50, 80, 0], [72.7, 80, 0], [83.2, 80, 0], [93.7, 80, 0]];
 const DESK_DEF = [[28.2, 80, 0], [61.4, 80, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
-let deskRot = store.get('deskrot2', []);
+let deskRot = store.get('deskrot3', []);
 const desks = DESK_DEF.map((d, i) => [d[0], d[1], +deskRot[i] || 0]); // konum sabit, açı kayıtlı
-// Showroom'daki çalışma masası, kuş bakışı: iki taba-krem berjer, dergili sehpa, meşe masa, bayraklar, çıtalı ahşap fon
+// Showroom'daki çalışma masası, kuş bakışı: sade meşe masa, önünde karşılıklı iki berjer ve ortada sehpa
 const deskSVG = () => {
-  const berjer = (x, r) => `<g transform="translate(${x} 32) rotate(${r})">
-    <path d="M-25 8C-27 -17 -15 -27 0 -27S27 -17 25 8L22 21Q19 25 15 21L16 2C15 -9 9 -14 0 -14S-15 -9 -16 2L-15 21Q-19 25 -22 21Z" fill="#b9834f" stroke="#7d5330" stroke-width="1"/>
-    <path d="M-16 2C-15 -9 -9 -14 0 -14S15 -9 16 2L16 19Q16 24 10 24H-10Q-16 24 -16 19Z" fill="#ddccae" stroke="#a8916c" stroke-width=".8"/>
-    <path d="M-22 6C-23 -15 -13 -23 0 -23S23 -15 22 6" fill="none" stroke="#e6c59a" stroke-width=".7" stroke-dasharray="2 1.6" opacity=".7"/></g>`;
-  let citalar = '';
-  for (let k = 0; k < 17; k++) { const x = 13 + k * 5.6, d = Math.pow((k - 8) / 8, 2) * 3; citalar += `<rect x="${x.toFixed(1)}" y="${(133 - d).toFixed(1)}" width="3.6" height="15" rx=".8" fill="#a86d2d"/>`; }
-  return `<svg viewBox="0 0 120 150" aria-label="Çalışma masası">
-  <rect x="10" y="129" width="100" height="21" rx="4" fill="#2c2f34"/>${citalar}
-  <g fill="#17181b" stroke="#050506"><rect x="45" y="111" width="30" height="20" rx="9"/><rect x="43" y="127" width="34" height="6" rx="3"/></g>
-  ${berjer(30, -9)}${berjer(90, 9)}
-  <g><rect x="49" y="31" width="22" height="28" rx="1.5" fill="#b87530" stroke="#7a4a1c"/><rect x="53" y="35" width="14" height="19" rx=".8" fill="#231c33"/><path d="M53 47q7-5 14-1v3q-7-2-14 2z" fill="#d9483b"/><rect x="60.5" y="36.5" width="5" height="2" fill="#c8332c"/></g>
-  <rect x="9" y="66" width="102" height="52" rx="3" fill="#a9692a" stroke="#6e431a" stroke-width="1.2"/>
-  <rect x="24" y="68" width="72" height="48" rx="1.5" fill="#c28238"/>
-  <path d="M26 76q18-2 34 0t34-1M26 90q20 2 36-1t32 1M26 106q16-1 34 1t34-1" fill="none" stroke="#8d561f" stroke-width=".6" opacity=".55"/>
-  <rect x="48" y="96" width="25" height="17" rx="1.5" fill="#7d8189"/><rect x="48" y="92" width="25" height="6" rx="1" fill="#26282d"/><rect x="51" y="101" width="19" height="7" rx=".6" fill="#33363c"/>
-  <g fill="#f1efe9" stroke="#c9c4b8" stroke-width=".5"><rect x="27" y="93" width="15" height="18" transform="rotate(-12 34 102)"/><rect x="76" y="88" width="17" height="13" transform="rotate(5 84 94)"/></g>
-  <rect x="77" y="73" width="22" height="13" rx="1" fill="#1d1f23" transform="rotate(-14 88 80)"/>
-  <rect x="51" y="73" width="20" height="6" rx="1" fill="#141518"/><path d="M46 69q8-1 12 2h4q4-3 12-2-6 5-14 5t-14-5z" fill="#d5d8dc"/>
-  <circle cx="18" cy="76" r="4" fill="#202226"/><circle cx="18" cy="76" r="2" fill="#4b4f57"/>
-  <g><path d="M101 94v13" stroke="#cfd2d6" stroke-width="1"/><path d="M101 94h-12l1 8h11z" fill="#e2323a"/><circle cx="95" cy="98" r="2.3" fill="#fff"/><circle cx="95.9" cy="98" r="1.8" fill="#e2323a"/>
-  <path d="M106 97v13" stroke="#cfd2d6" stroke-width="1"/><path d="M106 97l-9 6 2 7 7-4z" fill="#f5f4f0" stroke="#bbb" stroke-width=".4"/></g></svg>`;
+  const berjer = (x, r) => `<g transform="translate(${x} 87) rotate(${r}) scale(.84)">
+    <path d="M-25 8C-27 -17 -15 -27 0 -27S27 -17 25 8L22 21Q19 25 15 21L16 2C15 -9 9 -14 0 -14S-15 -9 -16 2L-15 21Q-19 25 -22 21Z" fill="#b9834f" stroke="#7d5330" stroke-width="1.2"/>
+    <path d="M-16 2C-15 -9 -9 -14 0 -14S15 -9 16 2L16 19Q16 24 10 24H-10Q-16 24 -16 19Z" fill="#ddccae" stroke="#a8916c" stroke-width="1"/></g>`;
+  return `<svg viewBox="0 0 120 112" aria-label="Çalışma masası">
+  <rect x="45" y="2" width="30" height="20" rx="9" fill="#17181b" stroke="#050506"/>
+  <rect x="9" y="14" width="102" height="46" rx="3" fill="#a9692a" stroke="#6e431a" stroke-width="1.2"/>
+  <rect x="24" y="16" width="72" height="42" rx="1.5" fill="#c28238"/>
+  <rect x="49" y="21" width="22" height="15" rx="1.5" fill="#7d8189"/><rect x="49" y="34" width="22" height="4" rx="1" fill="#26282d"/>
+  ${berjer(26, -90)}${berjer(94, 90)}
+  <rect x="50" y="75" width="20" height="24" rx="1.5" fill="#c28238" stroke="#7a4a1c"/></svg>`;
 };
 const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return 0; };
 function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; rots[z + ':' + s] = d; store.set('rot1', rots); renderPlan(); }
@@ -216,7 +205,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.desk .drot button'); if (!b) return;
   const el = b.closest('.desk'), i = +el.dataset.i, d = +b.dataset.d;
   desks[i][2] = d === 0 ? 0 : (((desks[i][2] || 0) + d) % 360 + 360) % 360;
-  deskRot[i] = desks[i][2]; store.set('deskrot2', deskRot);
+  deskRot[i] = desks[i][2]; store.set('deskrot3', deskRot);
   el.style.transform = `rotate(${desks[i][2]}deg)`;
 });
 
