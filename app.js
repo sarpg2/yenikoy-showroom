@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 10:59';
+const BUILD = '12-10 11:01';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -143,13 +143,30 @@ const HALL = [[9, 20, 0], [23, 20, 0], [37, 20, 0], [51, 20, 0], [65, 20, 0], [7
 const DESK_DEF = [[28.2, 80, 0], [61.4, 80, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
 let deskRot = store.get('deskrot2', []);
 const desks = DESK_DEF.map((d, i) => [d[0], d[1], +deskRot[i] || 0]); // konum sabit, açı kayıtlı
-const DESK_SVG = '<svg viewBox="0 0 120 80" aria-label="Resepsiyon masası"><defs><linearGradient id="dkw" x1="0" x2="1"><stop offset="0" stop-color="#9a7448"/><stop offset=".5" stop-color="#b08856"/><stop offset="1" stop-color="#8a6538"/></linearGradient></defs>' +
-  '<ellipse cx="60" cy="68" rx="19" ry="9" fill="#26282c" stroke="#111"/><rect x="42" y="56" width="36" height="9" rx="4.5" fill="#1b1c1f" stroke="#0b0b0c"/>' +
-  '<rect x="2" y="4" width="116" height="52" rx="5" fill="url(#dkw)" stroke="#5b4326" stroke-width="1.5"/>' +
-  '<path d="M6 8h108M6 52h108" stroke="rgba(255,255,255,.18)" stroke-width="1"/><path d="M30 6v48M60 6v48M90 6v48" stroke="rgba(0,0,0,.16)" stroke-width="1"/>' +
-  '<rect x="40" y="10" width="40" height="5" rx="1.5" fill="#101114"/><rect x="42" y="11" width="36" height="2.5" fill="#2c3340"/><rect x="58" y="15" width="4" height="6" fill="#1a1b1e"/>' +
-  '<rect x="44" y="30" width="32" height="9" rx="2" fill="#d9dadd" stroke="#8b8d92" stroke-width=".8"/><path d="M47 33h26M47 36h26" stroke="#9fa1a6" stroke-width="1" stroke-dasharray="2 2"/><rect x="82" y="32" width="6" height="9" rx="3" fill="#cfd0d3" stroke="#8b8d92" stroke-width=".8"/>' +
-  '<rect x="10" y="12" width="14" height="10" rx="1" fill="#e9e3d3" stroke="#a79f89" stroke-width=".6"/><circle cx="102" cy="18" r="5" fill="#3c6b4a"/><circle cx="102" cy="18" r="2.6" fill="#4f8d61"/></svg>';
+// Showroom'daki çalışma masası, kuş bakışı: iki taba-krem berjer, dergili sehpa, meşe masa, bayraklar, çıtalı ahşap fon
+const deskSVG = () => {
+  const berjer = (x, r) => `<g transform="translate(${x} 32) rotate(${r})">
+    <path d="M-25 8C-27 -17 -15 -27 0 -27S27 -17 25 8L22 21Q19 25 15 21L16 2C15 -9 9 -14 0 -14S-15 -9 -16 2L-15 21Q-19 25 -22 21Z" fill="#b9834f" stroke="#7d5330" stroke-width="1"/>
+    <path d="M-16 2C-15 -9 -9 -14 0 -14S15 -9 16 2L16 19Q16 24 10 24H-10Q-16 24 -16 19Z" fill="#ddccae" stroke="#a8916c" stroke-width=".8"/>
+    <path d="M-22 6C-23 -15 -13 -23 0 -23S23 -15 22 6" fill="none" stroke="#e6c59a" stroke-width=".7" stroke-dasharray="2 1.6" opacity=".7"/></g>`;
+  let citalar = '';
+  for (let k = 0; k < 17; k++) { const x = 13 + k * 5.6, d = Math.pow((k - 8) / 8, 2) * 3; citalar += `<rect x="${x.toFixed(1)}" y="${(133 - d).toFixed(1)}" width="3.6" height="15" rx=".8" fill="#a86d2d"/>`; }
+  return `<svg viewBox="0 0 120 150" aria-label="Çalışma masası">
+  <rect x="10" y="129" width="100" height="21" rx="4" fill="#2c2f34"/>${citalar}
+  <g fill="#17181b" stroke="#050506"><rect x="45" y="111" width="30" height="20" rx="9"/><rect x="43" y="127" width="34" height="6" rx="3"/></g>
+  ${berjer(30, -9)}${berjer(90, 9)}
+  <g><rect x="49" y="31" width="22" height="28" rx="1.5" fill="#b87530" stroke="#7a4a1c"/><rect x="53" y="35" width="14" height="19" rx=".8" fill="#231c33"/><path d="M53 47q7-5 14-1v3q-7-2-14 2z" fill="#d9483b"/><rect x="60.5" y="36.5" width="5" height="2" fill="#c8332c"/></g>
+  <rect x="9" y="66" width="102" height="52" rx="3" fill="#a9692a" stroke="#6e431a" stroke-width="1.2"/>
+  <rect x="24" y="68" width="72" height="48" rx="1.5" fill="#c28238"/>
+  <path d="M26 76q18-2 34 0t34-1M26 90q20 2 36-1t32 1M26 106q16-1 34 1t34-1" fill="none" stroke="#8d561f" stroke-width=".6" opacity=".55"/>
+  <rect x="48" y="96" width="25" height="17" rx="1.5" fill="#7d8189"/><rect x="48" y="92" width="25" height="6" rx="1" fill="#26282d"/><rect x="51" y="101" width="19" height="7" rx=".6" fill="#33363c"/>
+  <g fill="#f1efe9" stroke="#c9c4b8" stroke-width=".5"><rect x="27" y="93" width="15" height="18" transform="rotate(-12 34 102)"/><rect x="76" y="88" width="17" height="13" transform="rotate(5 84 94)"/></g>
+  <rect x="77" y="73" width="22" height="13" rx="1" fill="#1d1f23" transform="rotate(-14 88 80)"/>
+  <rect x="51" y="73" width="20" height="6" rx="1" fill="#141518"/><path d="M46 69q8-1 12 2h4q4-3 12-2-6 5-14 5t-14-5z" fill="#d5d8dc"/>
+  <circle cx="18" cy="76" r="4" fill="#202226"/><circle cx="18" cy="76" r="2" fill="#4b4f57"/>
+  <g><path d="M101 94v13" stroke="#cfd2d6" stroke-width="1"/><path d="M101 94h-12l1 8h11z" fill="#e2323a"/><circle cx="95" cy="98" r="2.3" fill="#fff"/><circle cx="95.9" cy="98" r="1.8" fill="#e2323a"/>
+  <path d="M106 97v13" stroke="#cfd2d6" stroke-width="1"/><path d="M106 97l-9 6 2 7 7-4z" fill="#f5f4f0" stroke="#bbb" stroke-width=".4"/></g></svg>`;
+};
 const rotOf = (z, s) => { const v = rots[z + ':' + s]; if (v !== undefined) return +v || 0; return 0; };
 function setRot(z, s, d) { d = ((Math.round(d) % 360) + 360) % 360; if (d > 180) d -= 360; rots[z + ':' + s] = d; store.set('rot1', rots); renderPlan(); }
 const placed = () => new Set(layout.flatMap(z => z.slots).filter(Boolean));
@@ -159,9 +176,9 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 // Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
-const deskHTML = i => `<div class="desk" data-i="${i}" title="Resepsiyon masası" style="transform:rotate(${desks[i][2] || 0}deg)">${DESK_SVG}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`;
+const deskHTML = i => `<div class="desk" data-i="${i}" title="Çalışma masası" style="transform:rotate(${desks[i][2] || 0}deg)">${deskSVG()}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`;
 // orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
-const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · resepsiyon masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
+const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · çalışma masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
 function renderPlan() {
   const floor = $('#floor'); floor.innerHTML = '';
   layout.forEach((zl, zi) => {
