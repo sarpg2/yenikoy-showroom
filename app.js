@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:27';
+const BUILD = '12-10 11:28';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -526,16 +526,17 @@ function renderPrice() {
     return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(where)}</small></span></button>`;
   };
   const SHOW = 60;
-  $('#pout').innerHTML = `<p class="pr-sum"><span>${hits.length} araç${priced.length > 1 ? ` · ${mn(lo)} – ${mn(hi)} milyon TL` : ''} · panel ${esc(window.DATA_DATE || '')}</span>${any ? '<button type="button" id="pclear">Temizle</button>' : ''}</p>`
+  $('#pout').innerHTML = `<p class="pr-sum"><span>${hits.length} araç${priced.length > 1 ? ` · ${mn(lo)} – ${mn(hi)} milyon TL` : ''} · panel ${esc(window.DATA_DATE || '')}</span></p>`
     + (list.length ? '<div class="pr-grid">' + list.slice(0, SHOW).map(card).join('') + '</div>' : `<p class="pr-empty">${pSrc === 'plan' && !plan.size ? 'Planda araç yok.' : 'Bu seçime uyan araç yok.' + (pSrc === 'plan' ? ' "Bütün Araçlar"a bak.' : '')}</p>`)
     + (list.length > SHOW ? `<button type="button" class="pr-more" id="pmore">Kalan ${list.length - SHOW} aracı göster</button>` : '');
   const more = $('#pmore'); if (more) more.onclick = () => { $('.pr-grid').insertAdjacentHTML('beforeend', list.slice(SHOW).map(card).join('')); more.remove(); };
-  const clr = $('#pclear'); if (clr) clr.onclick = () => { Object.assign(pf, { body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
+  $('#preset').disabled = !any;
   $('#pout .pr-grid') && ($('#pout .pr-grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id, list.map(c => c.id)); });
   [...$('#psrc').children].forEach(x => x.classList.toggle('on', x.dataset.l === pSrc));
 }
 $('#psrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pSrc = b.dataset.l; store.set('psrc', pSrc); renderPrice(); };
 $('#psort').onclick = () => { pDir = -pDir; renderPrice(); };
+$('#preset').onclick = () => { Object.assign(pf, { body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
 $('#pfilters').onclick = e => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   const g = b.dataset.g, v = g === 'max' ? +b.dataset.v : b.dataset.v;
