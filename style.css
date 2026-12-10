@@ -417,3 +417,4 @@ body.locked .top,body.locked main{display:none}
 .pr-sum button{color:var(--ac);font-size:13px;min-height:32px;padding:0 4px}
 .pr-more{display:block;margin:20px auto;min-height:44px;padding:0 22px;border:1px solid var(--line)!important;border-radius:999px}
 @media (max-width:560px){#pfilters{gap:6px}#pfilters .pr-chips{flex-wrap:nowrap;overflow-x:auto}}
+@media (max-width:560px){#price .pr-head{flex-wrap:wrap}#price .pr-seg{width:100%}#price .pr-seg button{flex:1}#price .pr-sort{margin-left:auto}}
