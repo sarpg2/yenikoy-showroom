@@ -2,7 +2,7 @@ name: Panel senkronu
 
 on:
   schedule:
-    - cron: '23 3,9,15,21 * * *'   # 6 saatte bir: 00:23, 06:23, 12:23, 18:23 (İstanbul, UTC+3)
+    - cron: '17 6-16/2 * * *'   # mesaide 2 saatte bir: 09:17 – 19:17 (İstanbul, UTC+3)
   workflow_dispatch:
     inputs:
       full:
