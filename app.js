@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:08';
+const BUILD = '12-10 11:12';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -422,6 +422,28 @@ function renderList() {
 $('#q').oninput = renderList; $('#sort').onchange = renderList;
 $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; [...$('#chips').children].forEach(x => x.classList.toggle('on', x === b)); renderList(); };
 
+// ---------- fiyat: showroom'daki arabalar ucuzdan pahalıya / tersi ----------
+let pLoc = 'show', pDir = 1;
+const notCar = c => /city coco|trakt|ce ?04/i.test(title(c)); // scooter, motosiklet, oyuncak traktör
+function renderPrice() {
+  const all = CARS.filter(c => (pLoc === 'show' ? isShow(c) : isIzm(c)) && !notCar(c));
+  const mil = parseFloat($('#pbud').value.replace(',', '.'));
+  const max = mil > 0 ? mil * 1e6 : Infinity;
+  const priced = all.filter(c => c.priceNum > 0 && c.priceNum <= max).sort((x, y) => (x.priceNum - y.priceNum) * pDir);
+  const none = max === Infinity ? all.filter(c => !c.priceNum) : [];
+  const list = [...priced, ...none];
+  const lo = pDir > 0 ? priced[0] : priced[priced.length - 1], hi = pDir > 0 ? priced[priced.length - 1] : priced[0];
+  const row = (c, n) => `<button class="prow" data-id="${c.id}"><i>${n || '–'}</i><span class="pim">${imgTag(photoOf(c))}</span><span class="pnm"><b>${esc(title(c))}</b><small>${c.year}${c.km ? ' · ' + esc(c.km) : ''}${okTxt(c.color) ? ' · ' + esc(c.color) : ''}${kStatus(c) ? ' · Konsinye' : ''}</small></span><span class="ppr">${money(c)}</span></button>`;
+  const top = (lbl, c) => c ? `<button class="ptop" data-id="${c.id}"><small>${lbl}</small><b>${esc(title(c))}</b><span>${money(c)}</span></button>` : '';
+  $('#pout').innerHTML = (priced.length > 1 ? `<div class="ptops">${top('En ucuz', lo)}${top('En pahalı', hi)}</div>` : '')
+    + `<div class="count">${priced.length} araç${max === Infinity ? (none.length ? ' · ' + none.length + ' araçta fiyat yok' : '') : ' bütçeye uyuyor'} · panel verisi ${esc(window.DATA_DATE || '')}</div>`
+    + (list.length ? '<div class="plist">' + list.map((c, i) => row(c, c.priceNum ? i + 1 : 0)).join('') + '</div>' : '<p class="hint">Bu bütçeye uyan araç yok.</p>');
+  $('#pout').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id, list.map(c => c.id)); };
+}
+const pPick = (box, attr, set) => $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset[attr]); [...$(box).children].forEach(x => x.classList.toggle('on', x === b)); renderPrice(); };
+pPick('#ploc', 'l', v => pLoc = v); pPick('#pdir', 'd', v => pDir = +v);
+$('#pbud').oninput = renderPrice;
+
 // ---------- test: genel özellik soruları (yazmalı / çoktan seçmeli) ----------
 let Q = null;
 const ORIGINS = ['Bayi Çıkışlı', 'Yeniköy Motors İthalat', 'Distribütör Çıkışlı', 'Özel İthalat'];
@@ -649,6 +671,7 @@ document.querySelector('.tabs').onclick = e => {
   [...document.querySelectorAll('.tabs button')].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.tab));
   if (b.dataset.tab === 'list') renderList();
+  if (b.dataset.tab === 'price') renderPrice();
   if (b.dataset.tab === 'quiz') quizHome();
   store.set('tab', b.dataset.tab);
 };

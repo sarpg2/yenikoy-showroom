@@ -16,6 +16,7 @@
   <nav class="tabs" role="tablist">
     <button data-tab="plan" class="on">Plan</button>
     <button data-tab="list">Liste</button>
+    <button data-tab="price">Fiyat</button>
     <button data-tab="quiz">Test</button>
   </nav>
   <div class="tools">
@@ -65,6 +66,15 @@
     </div>
     <div class="count" id="listCount"></div>
     <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="price" class="view">
+    <div class="pbar">
+      <div class="chips" id="ploc"><button data-l="show" class="on">İstanbul Showroom</button><button data-l="izm">İzmir Showroom</button></div>
+      <div class="chips" id="pdir"><button data-d="1" class="on">Ucuzdan pahalıya</button><button data-d="-1">Pahalıdan ucuza</button></div>
+      <label class="pbud">Bütçe <input id="pbud" type="text" inputmode="decimal" placeholder="örn. 10" autocomplete="off"> milyon TL</label>
+    </div>
+    <div id="pout"></div>
   </section>
 
   <section id="quiz" class="view">
