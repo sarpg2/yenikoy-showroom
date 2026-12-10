@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:15';
+const BUILD = '12-10 12:29';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -633,6 +633,9 @@ const okTxt = v => v && !/seç/i.test(v);
 const COUNTRY = { astonmartin: 'İngiltere', rollsroyce: 'İngiltere', bentley: 'İngiltere', morgan: 'İngiltere', landrover: 'İngiltere', ferrari: 'İtalya', lamborghini: 'İtalya', maserati: 'İtalya', mercedesbenz: 'Almanya', mercedes: 'Almanya', porsche: 'Almanya', audi: 'Almanya', bmw: 'Almanya', volkswagen: 'Almanya', ford: 'Amerika', volvo: 'İsveç', skoda: 'Çekya', hongqi: 'Çin' };
 const trNum = v => String(v).replace('.', ',');
 const spec = c => c.spec || {};
+const GEARS = ['6 ileri ZF otomatik', '7 ileri PDK', '8 ileri PDK', '7 ileri DSG', '7 ileri S tronic', '7 ileri AMG Speedshift DCT', '7 ileri F1 çift kavrama', '8 ileri F1 çift kavrama', '7 ileri Steptronic çift kavrama', '8 ileri ZF otomatik', '8 ileri Steptronic', '8 ileri Tiptronic', '8 ileri Geartronic', '9 ileri 9G-Tronic', '9 ileri AMG ıslak kavrama (MCT)'];
+// bunların hepsi ZF kutusu olabildiği için aynı soruda birlikte şık yapılmaz
+const ZF8 = ['8 ileri otomatik', '8 ileri ZF otomatik', '8 ileri Steptronic', '8 ileri Tiptronic'];
 const KINDS = {
   origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null, list: () => ORIGINS },
   hp: { q: 'Motor gücü kaç beygir (HP)?', get: c => spec(c).hp || null, num: true, tol: .05, step: v => v > 400 ? 35 : 20, fmt: v => v + ' HP' },
@@ -641,7 +644,7 @@ const KINDS = {
   vmax: { q: 'Son hızı kaç km/s?', get: c => spec(c).v || null, num: true, tol: .03, step: v => v > 260 ? 15 : 20, fmt: v => v + ' km/s' },
   motor: { q: 'Motor yapısı hangisi?', get: c => spec(c).motor || null, list: () => ['V12', 'V8', 'V6', 'Sıralı 6 silindir', '4 silindir', '3 silindir', 'Boxer 6 silindir'] },
   litre: { q: 'Motor hacmi kaç litre?', get: c => spec(c).litre ? trNum(spec(c).litre.toFixed(spec(c).litre === 6.75 ? 2 : 1)) + ' L' : null, list: () => ['1,5 L', '2,0 L', '2,9 L', '3,0 L', '3,9 L', '4,0 L', '4,4 L', '5,2 L', '6,0 L', '6,5 L', '6,75 L'] },
-  sanz: { q: 'Şanzımanı hangisi?', get: c => spec(c).sanz || null, list: () => ['6 ileri otomatik', '7 ileri çift kavrama', '8 ileri otomatik', '8 ileri çift kavrama', '9 ileri otomatik'] },
+  sanz: { q: 'Şanzımanı hangisi?', get: c => spec(c).sanz || null, list: c => GEARS.filter(x => !(ZF8.includes(spec(c).sanz) && ZF8.includes(x))) },
   drive: { q: 'Çekiş tipi nedir?', get: c => spec(c).cek || null, list: () => ['Arkadan itiş (RWD)', 'Dört çeker (AWD / 4x4)', 'Önden çekiş (FWD)'] },
   fuel: { q: 'Yakıt türü nedir?', get: c => spec(c).yakit || null, list: () => ['Benzin', 'Dizel', 'Elektrik', 'Hibrit'] },
   kasa: { q: 'Kasa tipi nedir?', get: c => spec(c).kasa || null, list: () => ['SUV', 'Sedan', 'Coupe', 'Cabrio / Roadster', 'Hatchback', 'Station wagon'] },
