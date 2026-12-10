@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:41';
+const BUILD = '12-10 12:55';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -200,7 +200,7 @@ document.addEventListener('pointerdown', e => {
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 });
 // orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
-const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · çalışma masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
+const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · çalışma masaları', cells: [13, 14, 15, 'd0', 16, 17, 'd1', 18, 19] }];
 let hallFit = false; // telefonda: salonu ekrana sığdır / yakından kaydır
 function renderPlan() {
   const floor = $('#floor'), keepX = $('.hrows', floor)?.scrollLeft || 0; floor.innerHTML = '';
