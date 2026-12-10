@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:51';
+const BUILD = '12-10 11:56';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -826,6 +826,8 @@ $('#saveList').onclick = e => {
   sayMsg(`${saveLabel(s)} yüklendi.` + (gone > 0 ? ` ${gone} araç artık panelde yok.` : ''));
 };
 renderSaves();
+// telefonda döndürme düğmeleri sadece istenince görünür
+$('#angleBtn').onclick = () => { const on = $('#plan').classList.toggle('angles'); $('#angleBtn').setAttribute('aria-pressed', String(on)); };
 
 // ---------- sekmeler / sıfırla ----------
 document.querySelector('.tabs').onclick = e => {
