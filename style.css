@@ -435,3 +435,5 @@ body.locked .top,body.locked main{display:none}
 @media (max-width:560px){#price .pr-actions{width:100%}#price .pr-actions button{flex:1;margin:0;padding:0 10px;font-size:13px}}
 
 .qcard .qq + .hint{text-align:center;margin:-4px 0 10px;font-size:12px}
+#price .pr-actions .pr-reset,#price .pr-actions .pr-reset:disabled,#price .pr-actions .pr-reset:not(:disabled):hover{background:var(--ac);border-color:var(--ac)!important;color:var(--bg);font-weight:600;opacity:1}
+#price .pr-actions .pr-reset:not(:disabled):hover{filter:brightness(1.08)}
