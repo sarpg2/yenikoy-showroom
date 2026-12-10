@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:01';
+const BUILD = '12-10 12:06';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -37,6 +37,9 @@ const isShow = c => c.loc === 'İstanbul / Showroom';
 const isIzm = c => /izmir showroom|yenikoy showroom/i.test((c.loc || '').replace(/İ/g, 'I').replace(/ı/g, 'i'));
 const cutoutSrc = c => c.cutout ? `img/${c.cutout}.png` : '';
 const photoOf = c => c.photo || cutoutSrc(c);
+const photosOf = c => [...new Set([c.photo, ...(c.photos || []).map(f => `https://yenikoymotors.com/img/araclar/${c.panelId}/k/${f}`)].filter(Boolean))]
+  // kapak fotoğrafı farklı yazımla (// gibi) listede ikinci kez çıkmasın
+  .filter((u, i, a) => a.findIndex(x => x.replace(/img[/]+/, 'img/') === u.replace(/img[/]+/, 'img/')) === i);
 const imgTag = (src, cls = '') => src ? `<img ${cls ? `class="${cls}" ` : ''}src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nophoto',textContent:'Foto yok'}))">` : '<span class="nophoto">Foto yok</span>';
 
 // ---------- üstten siluet (PDF'teki gibi): gövde tipine göre çizim, panelde yazan renge boyalı ----------
@@ -403,6 +406,22 @@ function showCard(back) {
   const inPlan = !!findSlot(c.id);
   const b = $('#ovPlan'); b.textContent = inPlan ? 'Plandan çıkar' : 'Plana ekle'; b.classList.toggle('out', inPlan);
   const f = $('#flip'); if (back) f.classList.add('back');
+  const photos = photosOf(c), pic = $('.face.fr .pic', f);
+  stepPhoto = null;
+  if (photos.length > 1) {
+    let pi = 0;
+    pic.classList.add('ph', 'many');
+    pic.innerHTML = imgTag(photos[0]) + `<button type="button" class="gnav prev" data-p="-1" aria-label="Önceki fotoğraf">‹</button><button type="button" class="gnav next" data-p="1" aria-label="Sonraki fotoğraf">›</button><span class="gcount">1 / ${photos.length}</span>`;
+    stepPhoto = d => {
+      if (pic.classList.contains('is3d')) return;
+      pi = (pi + d + photos.length) % photos.length;
+      const old = pic.querySelector('img, span:not(.gcount)'), img = document.createElement('img');
+      img.alt = ''; img.draggable = false; img.src = photos[pi]; old ? old.replaceWith(img) : pic.prepend(img);
+      pic.querySelector('.gcount').textContent = `${pi + 1} / ${photos.length}`;
+      new Image().src = photos[(pi + 1) % photos.length]; // sıradaki önceden insin
+    };
+    pic.addEventListener('click', e => { const b = e.target.closest('.gnav'); if (!b) return; e.stopPropagation(); stepPhoto(+b.dataset.p); });
+  }
   f.addEventListener('click', e => { if (e.target.closest('.b3d, .sfcred, iframe')) return; f.classList.toggle('back'); });
   const b3 = $('.b3d', f);
   if (b3) b3.addEventListener('click', e => {
@@ -413,6 +432,7 @@ function showCard(back) {
     else { pic.innerHTML = pic.dataset.old || ''; b3.textContent = '3D model · döndür'; const cr = $('.sfcred', f); if (cr) cr.remove(); }
   });
 }
+let stepPhoto = null; // açık karttaki fotoğraf geçişi
 const step = d => { ovIdx = (ovIdx + d + ovList.length) % ovList.length; showCard(false); };
 $('#ovPrev').onclick = () => step(-1); $('#ovNext').onclick = () => step(1); $('#ovClose').onclick = closeCard;
 $('#ovPlan').onclick = () => togglePlan(ovList[ovIdx]);
@@ -424,17 +444,17 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('#flip').classList.toggle('back'); }
 });
 // parmakla sonraki / önceki araç: sadece tek parmak, yatay ve yakınlaştırılmamışken
-let sx = null, sy = 0;
+let sx = null, sy = 0, onPic = false;
 const zoomed = () => !!window.visualViewport && visualViewport.scale > 1.02;
 ovStage.addEventListener('touchstart', e => {
   if (e.touches.length > 1 || zoomed()) { sx = null; return; } // iki parmak = yakınlaştırma
-  sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY; onPic = !!(e.target.closest && e.target.closest('.pic.many'));
 }, { passive: true });
 ovStage.addEventListener('touchcancel', () => { sx = null; });
 ovStage.addEventListener('touchend', e => {
   if (sx == null) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
-  if (!e.touches.length && !zoomed() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  if (!e.touches.length && !zoomed() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (onPic && stepPhoto ? stepPhoto : step)(dx < 0 ? 1 : -1); // fotoğrafın üstünde kaydırınca fotoğraf değişir
 });
 
 // ---------- liste ----------

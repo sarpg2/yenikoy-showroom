@@ -110,6 +110,7 @@ function build(row, det, prev, pub) {
     if (prev.photo && prev.photo.startsWith('photo/')) c.photo = prev.photo;
   }
   applyPub(c, pub);
+  c.photos = (pub && pub.__imgs) || (prev && prev.photos) || null; // sitedeki tüm fotoğraflar
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
   if (det && (num(d.cc) === 999 || num(d.mhiz) === 999)) notes.push('Panelde motor hacmi / azami hız hatalı girilmiş (999), gösterilmedi.');
