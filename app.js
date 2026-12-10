@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:25';
+const BUILD = '12-10 11:27';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -154,8 +154,13 @@ const deskSVG = (i) => {
   const berjer = (x, r) => `<g transform="translate(${x} 87) rotate(${r}) scale(.84)">
     <path d="M-25 8C-27 -17 -15 -27 0 -27S27 -17 25 8L22 21Q19 25 15 21L16 2C15 -9 9 -14 0 -14S-15 -9 -16 2L-15 21Q-19 25 -22 21Z" fill="#b9834f" stroke="#7d5330" stroke-width="1.2"/>
     <path d="M-16 2C-15 -9 -9 -14 0 -14S15 -9 16 2L16 19Q16 24 10 24H-10Q-16 24 -16 19Z" fill="#ddccae" stroke="#a8916c" stroke-width="1"/></g>`;
-  return `<svg viewBox="0 0 120 112" aria-label="Çalışma masası">
-  <rect x="45" y="2" width="30" height="20" rx="9" fill="#17181b" stroke="#050506"/>
+  // bilgisayarın karşısındaki siyah ofis sandalyesi (sırtlık masadan uzak tarafta)
+  const ofis = x => `<g transform="translate(${x} 0)" fill="#34363c" stroke="#0a0a0c" stroke-width="1.6">
+    <rect x="-16" y="-6" width="5" height="18" rx="2.5"/><rect x="11" y="-6" width="5" height="18" rx="2.5"/>
+    <rect x="-12" y="-10" width="24" height="28" rx="8"/>
+    <path d="M-14 -11Q0 -26 14 -11L12 -4Q0 -14 -12 -4Z" fill="#4a4d55"/></g>`;
+  return `<svg viewBox="0 -22 120 134" aria-label="Çalışma masası">
+  ${i === 0 ? ofis(60) : ofis(40) + ofis(81)}
   <rect x="9" y="14" width="102" height="46" rx="3" fill="#a9692a" stroke="#6e431a" stroke-width="1.2"/>
   <rect x="24" y="16" width="72" height="42" rx="1.5" fill="#c28238"/>
   ${pc}

@@ -279,7 +279,7 @@ body.locked .top,body.locked main{display:none}
 .hrows .tile .dot{width:max(4px,.8cqw);height:max(4px,.8cqw)}
 .hrows .rot button,.hrows .desk .drot button{width:max(12px,2.2cqw);height:max(12px,2.2cqw);font-size:max(8px,1.3cqw);border-radius:4px}
 .deskcell{display:flex;align-items:center;justify-content:center;min-width:0}
-.hrows .desk{position:relative!important;left:auto!important;top:auto!important;width:100%!important;aspect-ratio:120/112;transition:transform .2s}
+.hrows .desk{position:relative!important;left:auto!important;top:auto!important;width:100%!important;aspect-ratio:120/134;transition:transform .2s}
 
 
 /* silüetler: kutuyu doldur, hepsi aynı yükseklikte */
