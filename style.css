@@ -437,3 +437,20 @@ body.locked .top,body.locked main{display:none}
 .qcard .qq + .hint{text-align:center;margin:-4px 0 10px;font-size:12px}
 #price .pr-actions .pr-reset,#price .pr-actions .pr-reset:disabled,#price .pr-actions .pr-reset:not(:disabled):hover{background:var(--ac);border-color:var(--ac)!important;color:var(--bg);font-weight:600;opacity:1}
 #price .pr-actions .pr-reset:not(:disabled):hover{filter:brightness(1.08)}
+.saves{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.saves button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--s1);color:var(--tx);font-size:14px}
+.saves button.save{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+.saves button[aria-expanded="true"]{border-color:var(--ac);color:var(--ac)}
+#saveMsg{color:var(--ok);font-size:13px}
+#saveList{list-style:none;margin:0 0 12px;padding:0 12px;max-width:560px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
+#saveList[hidden]{display:none}
+#saveList li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+#saveList li:first-child{border-top:0}
+#saveList li span{flex:1;min-width:0}
+#saveList li b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+#saveList li small{color:var(--mu);font-size:12px}
+#saveList li.none{color:var(--mu);font-size:13px;padding:12px 0}
+#saveList button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--tx);white-space:nowrap}
+#saveList button.load{border-color:var(--ac);color:var(--ac)}
+#saveList button.del{color:var(--mu)}
+#plan .saves{margin-top:12px}

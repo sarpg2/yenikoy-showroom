@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:33';
+const BUILD = '12-10 11:35';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -779,6 +779,44 @@ function drawQuiz() {
     setTimeout(() => $('#qin') && $('#qin').focus(), 50);
   } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
+
+// ---------- showroom kayıtları: tarihle adlandırılır, sonradan geri yüklenir (bu cihazda) ----------
+let saves = store.get('saves1', []);
+const snapshot = () => JSON.parse(JSON.stringify({ layout, rots, deskRot: desks.map(d => d[2]), deskOrd }));
+const savedCount = s => s.layout.flatMap(z => z.slots).filter(Boolean).length;
+const sayMsg = t => { $('#saveMsg').textContent = t; };
+function renderSaves() {
+  $('#savesBtn').textContent = `Kayıtlar (${saves.length})`;
+  $('#saveList').innerHTML = saves.length
+    ? saves.map(s => `<li data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${new Date(s.id).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} · ${savedCount(s)} araç</small></span><button type="button" class="load">Geri yükle</button><button type="button" class="del">Sil</button></li>`).join('')
+    : '<li class="none">Henüz kayıt yok.</li>';
+}
+$('#saveBtn').onclick = () => {
+  if (!planOrder().length) { sayMsg('Plan boş, kaydedilecek araç yok.'); return; }
+  const day = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  let name = day, n = 1; while (saves.some(s => s.name === name)) name = `${day} (${++n})`;
+  saves.unshift({ id: Date.now(), name, ...snapshot() }); store.set('saves1', saves);
+  renderSaves(); sayMsg(`Kaydedildi: ${name}`);
+};
+$('#savesBtn').onclick = () => { const l = $('#saveList'); l.hidden = !l.hidden; $('#savesBtn').setAttribute('aria-expanded', String(!l.hidden)); sayMsg(''); };
+$('#saveList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = saves.find(x => x.id === +b.closest('li').dataset.id); if (!s) return;
+  if (b.classList.contains('del')) {
+    if (!confirm(`"${s.name}" kaydı silinsin mi?`)) return;
+    saves = saves.filter(x => x !== s); store.set('saves1', saves); renderSaves(); sayMsg('Kayıt silindi.'); return;
+  }
+  if (planOrder().length && !confirm(`"${s.name}" kaydı yüklensin mi? Şu anki plan bununla değişir.`)) return;
+  store.set('layout3', s.layout); layout = loadLayout(); saveLayout();
+  rots = { ...s.rots }; store.set('rot1', rots);
+  deskRot = s.deskRot.slice(); store.set('deskrot3', deskRot); desks.forEach((d, i) => { d[2] = +deskRot[i] || 0; });
+  deskOrd = s.deskOrd.slice(); store.set('deskord', deskOrd);
+  renderPlan(); renderList();
+  const gone = savedCount(s) - planOrder().length;
+  $('#saveList').hidden = true; $('#savesBtn').setAttribute('aria-expanded', 'false');
+  sayMsg(`${s.name} yüklendi.` + (gone > 0 ? ` ${gone} araç artık panelde yok.` : ''));
+};
+renderSaves();
 
 // ---------- sekmeler / sıfırla ----------
 document.querySelector('.tabs').onclick = e => {
