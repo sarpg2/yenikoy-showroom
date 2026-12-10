@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:29';
+const BUILD = '12-10 12:32';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -761,6 +761,10 @@ function recordResult() {
   me.b = Math.max(me.b || 0, Q.right); me.r = (me.r || 0) + Q.right; me.n = (me.n || 0) + Q.qs.length; me.g = (me.g || 0) + 1;
   store.set('me1', me); lbPush();
 }
+// soru kaynağı: güncel showroom (plandakiler) ya da panelin geneli (sadece 25 milyon TL ve üzeri)
+const PANEL_MIN = 25e6;
+let qSrc = store.get('qsrc', 'plan');
+const quizIds = () => qSrc === 'panel' ? CARS.filter(c => c.priceNum >= PANEL_MIN).map(c => c.id) : planOrder();
 function quizHome() {
   const st = $('#qstage'), bt = $('#qbtns'); bt.innerHTML = '';
   $('#qprog').textContent = ''; $('#qscore').textContent = '';
@@ -776,9 +780,11 @@ function quizHome() {
     return;
   }
   st.innerHTML = `<div class="qcard namebox"><div class="qcar"><small>Merhaba</small><b>${esc(me.name)}</b></div><div class="qq">${me.g ? `En iyi tur: ${me.b} doğru · ${me.g} tur · %${me.n ? Math.round(me.r / me.n * 100) : 0} başarı` : 'İlk turuna hazır mısın?'}</div></div>`;
-  const np = planOrder().length;
-  if (!np) $('.qcard', st).insertAdjacentHTML('beforeend', '<p class="hint">Test sadece plandaki araçlardan sorulur. Önce Plan sekmesinde araçları showroom planına yerleştir.</p>');
-  else $('.qcard', st).insertAdjacentHTML('beforeend', `<p class="hint">Plandaki ${np} araçtan soru gelecek.</p>`);
+  const np = quizIds().length;
+  const info = qSrc === 'panel' ? `Panelde 25 milyon TL ve üzeri ${np} araçtan soru gelecek.`
+    : np ? `Plandaki ${np} araçtan soru gelecek.` : 'Planda araç yok. Plan sekmesinde araç yerleştir ya da "Panel genel"i seç.';
+  $('.qcard', st).insertAdjacentHTML('beforeend', `<div class="qsrc" role="group" aria-label="Sorular nereden gelsin">${[['plan', 'Güncel Showroom'], ['panel', 'Panel genel']].map(([v, l]) => `<button type="button" data-s="${v}" aria-pressed="${qSrc === v}">${l}</button>`).join('')}</div><p class="hint">${info}</p>`);
+  $('.qsrc', st).onclick = e => { const b = e.target.closest('button'); if (!b) return; qSrc = b.dataset.s; store.set('qsrc', qSrc); quizHome(); };
   bt.innerHTML = '<button class="go" id="qgo"' + (np ? '' : ' disabled') + '>Teste başla</button><button class="alt" id="qlb">Sıralama</button>';
   $('#qgo').onclick = newQuiz; $('#qlb').onclick = () => showBoard(quizHome);
 }
@@ -794,7 +800,7 @@ async function showBoard(back) {
 }
 
 function newQuiz() {
-  const qs = buildRound(planOrder()); // test sadece plandaki araçlardan
+  const qs = buildRound(quizIds());
   if (!qs.length) { quizHome(); return; }
   Q = { qs, i: 0, right: 0, wrong: 0 };
   drawQuiz();
@@ -816,13 +822,14 @@ function drawQuiz() {
     const msg = p >= 80 ? 'Harika, araçları çok iyi biliyorsun!' : p >= 50 ? 'Fena değil, bir tur daha?' : 'Biraz daha çalışalım.';
     const rows = Q.qs.map(q => { return '<li class="' + (q.good ? 'ok' : 'no') + '"><span class="mk">' + (q.good ? '✓' : '✗') + '</span><span class="nm">' + esc(q.label) + '</span><span class="an">' + esc(q.show) + '</span></li>'; }).join('');
     st.innerHTML = '<div class="qcard result"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" style="--to:' + (C * (1 - p / 100)).toFixed(1) + '"/></svg><div class="num"><b>' + Q.right + '</b><small>/ ' + tot + '</small></div></div><div class="qq">%' + p + ' doğru</div><p class="hint" id="rrank">' + msg + '</p><ul class="rl">' + rows + '</ul></div>';
-    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button>';
+    bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button><button class="alt" id="qhome">Soru seçimi</button>';
+    $('#qhome').onclick = quizHome;
     $('#again').onclick = newQuiz; $('#qlb').onclick = () => showBoard(drawQuiz);
     lbFetch().then(all => { const arr = Object.entries(all).filter(([, v]) => v && v.g).map(([n, v]) => ({ n, b: v.b || 0, acc: v.n ? v.r / v.n : 0, g: v.g || 0 })).sort((x, y) => y.b - x.b || y.acc - x.acc || y.g - x.g); const i = me ? arr.findIndex(r => r.n === me.name) : -1; const el = $('#rrank'); if (el && i >= 0) el.textContent = msg + ' Sıralamada ' + (i + 1) + '. sıradasın.'; });
     return;
   }
   const q = Q.qs[Q.i], c = byId[q.id], single = q.type !== 'cmp' && q.type !== 'which';
-  const pic = !single ? '' : '<div class="qpic">' + (c.cutout ? '<div class="pic">' + imgTag(cutoutSrc(c)) + '</div>' : silHTML(c)) + '</div>';
+  const pic = !single ? '' : '<div class="qpic">' + (c.cutout ? '<div class="pic">' + imgTag(cutoutSrc(c)) + '</div>' : qSrc === 'panel' && c.photo ? '<div class="pic ph">' + imgTag(c.photo) + '</div>' : silHTML(c)) + '</div>';
   const who = !single ? '' : '<div class="qcar"><small>' + (q.kind === 'yil' ? '' : c.year + ' · ') + esc(c.brand) + '</small><b>' + esc(c.model) + '</b></div>';
   const answers = q.typed
     ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${q.num || q.ph ? 'decimal' : 'text'}" placeholder="${q.ph || (q.num ? 'Sayı yaz…' : 'Yaz…')}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
