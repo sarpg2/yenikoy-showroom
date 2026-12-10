@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:56';
+const BUILD = '12-10 11:58';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -193,13 +193,14 @@ document.addEventListener('pointerdown', e => {
 });
 // orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
 const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · çalışma masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
+let hallFit = false; // telefonda: salonu ekrana sığdır / yakından kaydır
 function renderPlan() {
-  const floor = $('#floor'); floor.innerHTML = '';
+  const floor = $('#floor'), keepX = $('.hrows', floor)?.scrollLeft || 0; floor.innerHTML = '';
   layout.forEach((zl, zi) => {
     const z = ZONES[zi], hall = z.id === 'orta';
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
-    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span></h3>` + (hall ? '<div class="hrows"></div>' : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
+    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span>${hall ? `<button type="button" class="fitbtn">${hallFit ? 'Yakınlaştır' : 'Tümünü gör'}</button>` : ''}</h3>` + (hall ? '<div class="hrows"></div>' : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
     const mk = (id, si) => {
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
       if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
@@ -215,6 +216,11 @@ function renderPlan() {
       });
     } else { const wrap = $('.slots', el); zl.slots.forEach((id, si) => wrap.appendChild(mk(id, si))); }
     floor.appendChild(el);
+    if (hall) {
+      el.classList.toggle('fit', hallFit);
+      $('.hrows', el).scrollLeft = keepX;
+      $('.fitbtn', el).onclick = () => { hallFit = !hallFit; renderPlan(); };
+    }
   });
   $('#count').textContent = `${true ? 'sürüm ' + BUILD + ' · ' : ''}${CARS.length} araç panelde · ${CARS.filter(isShow).length} showroom · ${planOrder().length} planda`;
   renderPalette();
@@ -311,6 +317,7 @@ $('#palMore').onclick = () => { pal.n += 60; renderPalette(); };
     const s = target(x, y);
     if (st.over !== s) { st.over && st.over.classList.remove('over'); st.over = s; s && s.classList.add('over'); }
     if (y < 130) scrollBy(0, -16); else if (y > innerHeight - 70) scrollBy(0, 16);
+    const h = document.querySelector('.hrows'); if (h) { const r = h.getBoundingClientRect(); if (y > r.top && y < r.bottom) { if (x < r.left + 36) h.scrollLeft -= 10; else if (x > r.right - 36) h.scrollLeft += 10; } }
   }
   function drop(x, y) {
     const s = target(x, y); if (!s) return;
