@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:28';
+const BUILD = '12-10 11:30';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -149,7 +149,7 @@ const swapDesks = () => { deskOrd = [deskOrd[1], deskOrd[0]]; store.set('deskord
 const deskSVG = (i) => {
   // 1. masada laptop, 2. masada beyaz all-in-one (2. masada ayrıca sağda bir laptop)
   const pc = i === 0
-    ? '<rect x="27" y="21" width="22" height="15" rx="1.5" fill="#7d8189"/><rect x="27" y="34" width="22" height="4" rx="1" fill="#26282d"/>'
+    ? '<rect x="49" y="29" width="22" height="15" rx="1.5" fill="#7d8189"/><rect x="49" y="42" width="22" height="4" rx="1" fill="#26282d"/>'
     : '<g fill="#f2f3f5" stroke="#a9adb4" stroke-width=".7"><rect x="28" y="20" width="21" height="8" rx="1.5"/><rect x="52" y="21" width="4.5" height="6.5" rx="2.2"/><rect x="34" y="40" width="13" height="9" rx="1.5"/><rect x="25" y="37" width="31" height="6" rx="1.5"/></g><path d="M27 37.8h27" stroke="#4a4e55" stroke-width="1.2"/><rect x="70" y="21" width="22" height="15" rx="1.5" fill="#7d8189"/><rect x="70" y="34" width="22" height="4" rx="1" fill="#26282d"/>';
   const berjer = (x, r) => `<g transform="translate(${x} 87) rotate(${r}) scale(.84)">
     <path d="M-25 8C-27 -17 -15 -27 0 -27S27 -17 25 8L22 21Q19 25 15 21L16 2C15 -9 9 -14 0 -14S-15 -9 -16 2L-15 21Q-19 25 -22 21Z" fill="#b9834f" stroke="#7d5330" stroke-width="1.2"/>
