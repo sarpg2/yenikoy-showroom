@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:58';
+const BUILD = '12-10 12:00';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -423,11 +423,18 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') step(1);
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('#flip').classList.toggle('back'); }
 });
-let sx = null;
-ovStage.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+// parmakla sonraki / önceki araç: sadece tek parmak, yatay ve yakınlaştırılmamışken
+let sx = null, sy = 0;
+const zoomed = () => !!window.visualViewport && visualViewport.scale > 1.02;
+ovStage.addEventListener('touchstart', e => {
+  if (e.touches.length > 1 || zoomed()) { sx = null; return; } // iki parmak = yakınlaştırma
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+}, { passive: true });
+ovStage.addEventListener('touchcancel', () => { sx = null; });
 ovStage.addEventListener('touchend', e => {
-  if (sx == null) return; const d = e.changedTouches[0].clientX - sx; sx = null;
-  if (Math.abs(d) > 60) step(d < 0 ? 1 : -1);
+  if (sx == null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+  if (!e.touches.length && !zoomed() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
 });
 
 // ---------- liste ----------
