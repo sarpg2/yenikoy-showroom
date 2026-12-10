@@ -8,7 +8,7 @@
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=12101135">
+<link rel="stylesheet" href="style.css?v=12101138">
 </head>
 <body>
 <header class="top">
@@ -28,6 +28,7 @@
   <section id="plan" class="view on">
     <p class="hint">Arabaları sürükleyip yerleştir (telefonda parmağı basılı tut). Karta dokununca özellikleri açılır. Aşağıdaki listeden panelin tüm araçlarını plana sürükleyebilirsin.</p>
     <div class="saves">
+      <input id="saveName" type="text" maxlength="30" placeholder="Kayıt ismi" autocomplete="off" enterkeyhint="done" aria-label="Kayıt ismi">
       <button type="button" class="save" id="saveBtn">Showroom'u kaydet</button>
       <button type="button" id="savesBtn" aria-expanded="false" aria-controls="saveList">Kayıtlar</button>
       <span id="saveMsg" role="status"></span>
@@ -109,8 +110,8 @@
   <div class="ovfoot"><button id="ovPlan">Plana ekle</button></div>
 </div>
 
-<script src="specs.js?v=12101135"></script>
+<script src="specs.js?v=12101138"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12101135"></script>
+<script src="gate.js?v=12101138"></script>
 </body>
 </html>

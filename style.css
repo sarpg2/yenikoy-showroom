@@ -454,3 +454,10 @@ body.locked .top,body.locked main{display:none}
 #saveList button.load{border-color:var(--ac);color:var(--ac)}
 #saveList button.del{color:var(--mu)}
 #plan .saves{margin-top:12px}
+#saveName{min-height:44px;width:220px;max-width:100%;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--s1);color:var(--tx);font:inherit;font-size:16px;outline:0}
+#saveName:focus{border-color:var(--ac)}
+#saveList li b em{font-style:normal;font-weight:400;font-size:12px;color:var(--mu);margin-left:2px}
+@media (max-width:560px){#saveName{width:100%}}
+#price .pr-actions .pr-sort{background:var(--ac);border-color:var(--ac)!important;color:var(--bg);font-weight:600}
+#price .pr-actions .pr-sort span{color:var(--bg)}
+#price .pr-actions .pr-sort:hover{filter:brightness(1.08)}
