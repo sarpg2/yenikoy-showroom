@@ -404,3 +404,16 @@ body.locked .top,body.locked main{display:none}
 .hrows .desk{cursor:grab!important;touch-action:none!important}
 .hrows .desk.moving{cursor:grabbing!important;position:relative!important;z-index:30;transition:none}
 .deskcell.drop{outline:1px dashed var(--ac);outline-offset:2px;border-radius:8px}
+#price .pr-search,#pfilters,#price .pr-head{max-width:1120px;margin-left:auto;margin-right:auto}
+#price .pr-search{display:block;width:100%;min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--s1);color:var(--tx);font:inherit;font-size:16px;outline:0;margin-bottom:10px}
+#price .pr-search:focus{border-color:var(--ac)}
+#pfilters{display:flex;flex-direction:column;gap:8px}
+#pfilters .pr-chips{flex-wrap:wrap;overflow:visible}
+#pfilters .pr-chips button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 13px}
+#pfilters .pr-chips button i{font-style:normal;font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
+#pfilters .pr-chips button:disabled{opacity:.35;cursor:default}
+.pr-sep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
+.pr-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px}
+.pr-sum button{color:var(--ac);font-size:13px;min-height:32px;padding:0 4px}
+.pr-more{display:block;margin:20px auto;min-height:44px;padding:0 22px;border:1px solid var(--line)!important;border-radius:999px}
+@media (max-width:560px){#pfilters{gap:6px}#pfilters .pr-chips{flex-wrap:nowrap;overflow-x:auto}}

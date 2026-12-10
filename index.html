@@ -16,7 +16,7 @@
   <nav class="tabs" role="tablist">
     <button data-tab="plan" class="on">Plan</button>
     <button data-tab="list">Liste</button>
-    <button data-tab="price">Fiyat</button>
+    <button data-tab="price">Bul</button>
     <button data-tab="quiz">Test</button>
   </nav>
   <div class="tools">
@@ -70,12 +70,14 @@
 
   <section id="price" class="view">
     <div class="pr-head">
-      <div class="pr-seg" id="ploc"><button data-l="show" class="on">İstanbul</button><button data-l="izm">İzmir</button></div>
+      <div class="pr-seg" id="psrc"><button data-l="plan">Planım</button><button data-l="all">Tüm panel</button></div>
       <button class="pr-sort" id="psort" type="button"></button>
     </div>
-    <div class="pr-budget">
-      <div class="pr-chips" id="pchips"></div>
-      <label class="pr-custom"><input id="pbud" type="text" inputmode="decimal" placeholder="Bütçe" autocomplete="off" aria-label="Bütçe, milyon TL"><span>mn TL</span></label>
+    <input class="pr-search" id="pq" type="search" enterkeyhint="search" placeholder="Yaz: sedan 5m · dizel suv 10m · bmw kons" autocomplete="off" aria-label="Araç ara">
+    <div id="pfilters">
+      <div class="pr-chips" id="pbody"></div>
+      <div class="pr-chips" id="pkind"></div>
+      <div class="pr-chips" id="pmax"></div>
     </div>
     <div id="pout"></div>
   </section>

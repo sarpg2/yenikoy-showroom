@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:16';
+const BUILD = '12-10 11:20';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -439,38 +439,109 @@ function renderList() {
 $('#q').oninput = renderList; $('#sort').onchange = renderList;
 $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; [...$('#chips').children].forEach(x => x.classList.toggle('on', x === b)); renderList(); };
 
-// ---------- fiyat: showroom'daki arabalar ucuzdan pahalıya / tersi ----------
-let pLoc = 'show', pDir = 1, pMax = 0; // pMax: milyon TL, 0 = hepsi
-const notCar = c => /city coco|trakt|ce ?04/i.test(title(c)); // scooter, motosiklet, oyuncak traktör
-const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-function renderPrice() {
-  const all = CARS.filter(c => (pLoc === 'show' ? isShow(c) : isIzm(c)) && !notCar(c));
-  const withPrice = all.filter(c => c.priceNum > 0).sort((x, y) => x.priceNum - y.priceNum);
-  const lo = withPrice[0], hi = withPrice[withPrice.length - 1];
-  // hazır bütçe düğmeleri o showroom'daki fiyat aralığına göre
-  let steps = [1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 60, 75, 100, 150].filter(v => lo && v * 1e6 >= lo.priceNum && v * 1e6 < hi.priceNum);
-  while (steps.length > 5) { let k = 1, gap = Infinity; for (let i = 1; i < steps.length - 1; i++) { const g = steps[i + 1] / steps[i - 1]; if (g < gap) { gap = g; k = i; } } steps.splice(k, 1); }
-  $('#pchips').innerHTML = [0, ...steps].map(v => `<button type="button" data-m="${v}" class="${v === pMax ? 'on' : ''}">${v ? String(v).replace('.', ',') + ' mn altı' : 'Hepsi'}</button>`).join('');
-  const max = pMax > 0 ? pMax * 1e6 : Infinity;
-  const priced = withPrice.filter(c => c.priceNum <= max);
-  if (pDir < 0) priced.reverse();
-  const list = [...priced, ...(max === Infinity ? all.filter(c => !c.priceNum) : [])];
-  $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan pahalıya' : 'Pahalıdan ucuza') + '<span aria-hidden="true">⇅</span>';
-  const card = c => {
-    const tag = withPrice.length > 1 && c === lo ? 'En ucuz' : withPrice.length > 1 && c === hi ? 'En pahalı' : '';
-    const meta = [c.year, c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · ');
-    return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}${tag ? `<em>${tag}</em>` : ''}</span><span class="pr-tx"><strong${c.priceNum ? '' : ' class="none"'}>${c.priceNum ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}${kStatus(c) ? ' · Konsinye' : ''}</small></span></button>`;
-  };
-  const range = priced.length ? `${mn(Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum))} – ${mn(Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum))} milyon TL` : '';
-  $('#pout').innerHTML = `<p class="pr-sum">${priced.length} araç${range ? ' · ' + range : ''}</p>`
-    + (list.length ? '<div class="pr-grid">' + list.map(card).join('') + '</div>' : '<p class="pr-empty">Bu bütçede araç yok. En ucuzu ' + (lo ? mn(lo.priceNum) + ' milyon TL.' : 'bilinmiyor.') + '</p>')
-    + `<p class="pr-sum">Fiyatlar panelden, ${esc(window.DATA_DATE || '')}</p>`;
-  $('#pout').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id, list.map(c => c.id)); };
+// ---------- araç bulucu: "sedan 5m", "dizel suv 10m kons" gibi yaz ya da düğmelerle seç ----------
+const trl = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/â/g, 'a');
+// kasa tipi marka+modelden (panelde bu alan yok); sıra önemli
+const BODY_RULES = [
+  ['Diğer', /city coco|trakt|vale moto|azzurro|can-am|ce04/],
+  ['Ticari', /transit|vito|doblo|boxer|master/],
+  ['Pickup', /ranger|sierra|x 250 d/],
+  ['Cabrio', /volante|cabrio|roadster|spider|spyder|\bsl \d|\bsl sl|slk|\bz4|mx-5|500 c |supersport|plus four/],
+  ['Station', /avant(?!garde)|cross turismo|sport turismo|sporttourer|v90|belvedere/],
+  ['SUV', /dbx|purosangue|urus|bentayga|cullinan|range rover|defender|discovery|\bq\d|rsq8|e-tron|\bx[135]\b|\bxc ?\d|escalade|aircross|terramar|kuga|puma|mach-e|hummer|cr-v|e-hs9|compass|\bev3|\brx 3|eletre|grecale|levante|eqa|eqc|\bg ?\d{3}|g serisi|\bgl[abce]|qashqai|cayenne|macan|kodiaq|jimny|corolla cross|t-roc|countryman/],
+  ['Sedan', /gran coup|grand coup|sedan|rapide|\ba[4568]\b|3 serisi|5 serisi|7 serisi|\bi[457]\b|m760|\bcts|\bds9|\bc ?200|c serisi|\bcl[as]\b|\be ?\d{3}|e serisi|\beq[es]\b|\bs ?\d{3}|s serisi|maybach|300 se|amg gt 43|phantom|panamera|taycan|superb|passat|insignia|\bmg 7|\b408\b|corolla|taliant|\bs90|egea/],
+  ['Hatchback', /giulietta|\ba3\b|1 serisi|\ba 200|a serisi|i20n|civic|golf|polo|mini |clio|megane|zoe|\br 5\b|\b308\b|forfour|\bds4|beetle/],
+  ['Coupe', /\bdb|vanquish|vantage|gt3|911|carrera|cayman|spectre|cilindri|488|f12|roma|huracan|corvette|challenger|mustang|granturismo|\bsls|\bm4\b|6 serisi|m235|\bbrz/]
+];
+const bodyCache = new Map();
+const bodyOf = c => {
+  if (bodyCache.has(c.id)) return bodyCache.get(c.id);
+  const t = trl(title(c)), r = (BODY_RULES.find(([, re]) => re.test(t)) || [])[0] || (c.spec && c.spec.kasa) || 'Diğer';
+  bodyCache.set(c.id, r); return r;
+};
+const fuelOf = c => { const f = trl(c.fuel); return /hybrid|hibrit|\//.test(f) ? 'Hibrit' : /elektrik/.test(f) ? 'Elektrik' : /dizel/.test(f) ? 'Dizel' : /benzin/.test(f) ? 'Benzin' : ''; };
+const importOf = c => /Yeniköy|Özel/i.test(c.origin || '') ? 'ithal' : /Distrib/i.test(c.origin || '') ? 'dist' : /Bayi/i.test(c.origin || '') ? 'bayi' : '';
+
+const BODIES = ['Sedan', 'SUV', 'Coupe', 'Cabrio', 'Hatchback', 'Station', 'Pickup', 'Ticari'];
+const BUDGETS = [3, 5, 10, 20, 40, 75];
+let pSrc = store.get('psrc', 'all'), pDir = 1;
+const pf = { body: '', st: '', or: '', max: 0 }; // düğmelerle seçilenler
+
+function parseQuery(raw) {
+  let s = ' ' + trl(raw) + ' ';
+  const q = { words: [] };
+  const take = (re, fn) => { const m = s.match(re); if (m) { fn(m); s = s.replace(m[0], ' '); } };
+  const num = v => parseFloat(v.replace(',', '.'));
+  take(/(\d+(?:[.,]\d+)?)\s*(?:m|mn|milyon)?\s*-\s*(\d+(?:[.,]\d+)?)\s*(?:milyon|mn|m)(?![a-z0-9])/, m => { q.min = num(m[1]); q.max = num(m[2]); });
+  take(/(\d+(?:[.,]\d+)?)(?:\s*(?:milyon|mn)|m)(?![a-z0-9])\s*(ustu|uzeri)?/, m => { if (m[2]) q.min = num(m[1]); else q.max = num(m[1]); });
+  const word = (re, key, val) => take(new RegExp('\\s(?:' + re + ')(?=\\s)'), () => { q[key] = val; });
+  word('sedan', 'body', 'Sedan'); word('suv|jip|cip', 'body', 'SUV'); word('coupe|kupe', 'body', 'Coupe');
+  word('cabrio|kabrio|cabriolet|roadster|ustu acik', 'body', 'Cabrio'); word('hatchback|hb', 'body', 'Hatchback');
+  word('station|sw|wagon', 'body', 'Station'); word('pickup|pick-up', 'body', 'Pickup'); word('ticari|van|minivan', 'body', 'Ticari');
+  word('kons|konsinye', 'st', 'KONSİNYE'); word('stok', 'st', 'STOK');
+  word('bayi', 'or', 'bayi'); word('ithal|ithalat', 'or', 'ithal'); word('distributor|distr|dist', 'or', 'dist');
+  word('dizel', 'fuel', 'Dizel'); word('benzin|benzinli', 'fuel', 'Benzin'); word('elektrik|elektrikli', 'fuel', 'Elektrik'); word('hibrit|hybrid', 'fuel', 'Hibrit');
+  word('sifir|0 km|0km', 'cond', '0 KM'); word('2\\.? ?el|ikinci el', 'cond', '2. EL');
+  q.words = s.split(/\s+/).filter(w => w && !['alti', 'tl', 'arasi', 'butce', 'arac', 'araba'].includes(w));
+  return q;
 }
-$('#ploc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pLoc = b.dataset.l; pMax = 0; $('#pbud').value = ''; [...$('#ploc').children].forEach(x => x.classList.toggle('on', x === b)); renderPrice(); };
+const hay = c => trl([c.brand, c.model, c.extra, c.color, c.year, c.loc].join(' ')) + (/mercedes/i.test(c.brand) ? ' mercedes benz merso' : '') + (/range rover/i.test(c.model) ? ' range' : '');
+
+const hasPrice = c => c.priceNum >= 100000;
+function renderPrice() {
+  const typed = parseQuery($('#pq').value);
+  const f = { body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
+  const plan = new Set(planOrder());
+  const src = CARS.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
+  const match = (c, skip) => (skip === 'body' || !f.body ? (bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
+    && (skip === 'st' || !f.st || c.status === f.st) && (skip === 'or' || !f.or || importOf(c) === f.or)
+    && (!f.fuel || fuelOf(c) === f.fuel) && (!f.cond || String(c.cond).startsWith(f.cond))
+    && (skip === 'max' || ((!f.max || (hasPrice(c) && c.priceNum <= f.max * 1e6)) && (!f.min || c.priceNum >= f.min * 1e6)))
+    && typed.words.every(w => w === 'range' ? /range rover/i.test(c.model) : hay(c).includes(w));
+  const hits = src.filter(c => match(c));
+  const priced = hits.filter(hasPrice).sort((x, y) => (x.priceNum - y.priceNum) * pDir);
+  const list = [...priced, ...hits.filter(c => !hasPrice(c))];
+
+  // düğmeler: yanında o seçimde kaç araç çıkacağı yazar
+  const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
+  const count = (skip, test) => src.filter(c => match(c, skip) && test(c)).length;
+  $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
+  $('#pkind').innerHTML = chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'))
+    + '<span class="pr-sep"></span>' + chip('or', 'bayi', 'Bayi', count('or', c => importOf(c) === 'bayi')) + chip('or', 'ithal', 'İthal', count('or', c => importOf(c) === 'ithal')) + chip('or', 'dist', 'Distribütör', count('or', c => importOf(c) === 'dist'));
+  $('#pmax').innerHTML = BUDGETS.map(v => chip('max', v, v + ' mn altı', null)).join('');
+
+  const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
+  const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
+  const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  const any = f.body || f.st || f.or || f.max || f.min || $('#pq').value;
+  $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan' : 'Pahalıdan') + '<span aria-hidden="true">⇅</span>';
+  const card = c => {
+    const meta = [c.year, c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · ');
+    const where = [c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', pSrc === 'plan' ? '' : (c.loc || '').replace(/^.*?([^-]+\/.*)$/, '$1').trim()].filter(Boolean).join(' · ');
+    return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(where)}</small></span></button>`;
+  };
+  const SHOW = 60;
+  $('#pout').innerHTML = `<p class="pr-sum"><span>${hits.length} araç${priced.length > 1 ? ` · ${mn(lo)} – ${mn(hi)} milyon TL` : ''} · panel ${esc(window.DATA_DATE || '')}</span>${any ? '<button type="button" id="pclear">Temizle</button>' : ''}</p>`
+    + (list.length ? '<div class="pr-grid">' + list.slice(0, SHOW).map(card).join('') + '</div>' : `<p class="pr-empty">${pSrc === 'plan' && !plan.size ? 'Planda araç yok.' : 'Bu seçime uyan araç yok.' + (pSrc === 'plan' ? ' "Tüm panel"e bak.' : '')}</p>`)
+    + (list.length > SHOW ? `<button type="button" class="pr-more" id="pmore">Kalan ${list.length - SHOW} aracı göster</button>` : '');
+  const more = $('#pmore'); if (more) more.onclick = () => { $('.pr-grid').insertAdjacentHTML('beforeend', list.slice(SHOW).map(card).join('')); more.remove(); };
+  const clr = $('#pclear'); if (clr) clr.onclick = () => { Object.assign(pf, { body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
+  $('#pout .pr-grid') && ($('#pout .pr-grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id, list.map(c => c.id)); });
+  [...$('#psrc').children].forEach(x => x.classList.toggle('on', x.dataset.l === pSrc));
+}
+$('#psrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pSrc = b.dataset.l; store.set('psrc', pSrc); renderPrice(); };
 $('#psort').onclick = () => { pDir = -pDir; renderPrice(); };
-$('#pchips').onclick = e => { const b = e.target.closest('button'); if (!b) return; pMax = +b.dataset.m; $('#pbud').value = ''; renderPrice(); };
-$('#pbud').oninput = () => { const v = parseFloat($('#pbud').value.replace(',', '.')); pMax = v > 0 ? v : 0; renderPrice(); };
+$('#pfilters').onclick = e => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  const g = b.dataset.g, v = g === 'max' ? +b.dataset.v : b.dataset.v;
+  const was = b.classList.contains('on');
+  pf[g] = was ? (g === 'max' ? 0 : '') : v;
+  // yazıdaki aynı türden kelime düğmeyi ezmesin
+  const t = parseQuery($('#pq').value); if (t[g] || (g === 'max' && t.min)) $('#pq').value = t.words.join(' ');
+  renderPrice();
+};
+let pqT; $('#pq').oninput = () => { clearTimeout(pqT); pqT = setTimeout(renderPrice, 150); };
+$('#pq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); renderPrice(); e.target.blur(); } };
 
 // ---------- test: genel özellik soruları (yazmalı / çoktan seçmeli) ----------
 let Q = null;
@@ -743,15 +814,18 @@ $('#brand').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key ==
 
 // Sekme günlerce açık kalırsa: yeni sürüm çıkınca "Yenile" çubuğu göster (testi bölmez)
 if (location.protocol.startsWith('http') && BUILD !== '__BUILD__') {
-  let shown = false;
-  const chk = () => { if (shown) return; fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
-    v = v.trim(); if (!v || v === BUILD || shown) return; shown = true;
+  let shown = false, dataTag = '';
+  const bar = text => { if (shown) return; shown = true;
     const b = document.createElement('div'); b.className = 'newver';
-    b.innerHTML = '<span>Yeni sürüm hazır</span><button>Yenile</button>';
+    b.innerHTML = `<span>${text}</span><button>Yenile</button>`;
     b.querySelector('button').onclick = () => { Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).finally(() => location.reload()); };
     document.body.appendChild(b);
-  }).catch(() => {}); };
-  setInterval(chk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+  };
+  const chk = () => { if (shown) return;
+    fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v && v !== BUILD) bar('Yeni sürüm hazır'); }).catch(() => {});
+    fetch('data.enc.js', { method: 'HEAD', cache: 'no-store' }).then(r => { const t = r.ok && (r.headers.get('content-length') + '|' + r.headers.get('etag')); if (!t) return; if (!dataTag) dataTag = t; else if (t !== dataTag) bar('Panelde değişiklik var'); }).catch(() => {});
+  };
+  chk(); setInterval(chk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
 }
 
 window.YK = { tile, silKind };
