@@ -433,3 +433,5 @@ body.locked .top,body.locked main{display:none}
 #price .pr-reset:not(:disabled):hover{border-color:var(--ac)!important}
 #price .pr-reset:disabled{color:var(--mu);opacity:.55;cursor:default}
 @media (max-width:560px){#price .pr-actions{width:100%}#price .pr-actions button{flex:1;margin:0;padding:0 10px;font-size:13px}}
+
+.qcard .qq + .hint{text-align:center;margin:-4px 0 10px;font-size:12px}

@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:30';
+const BUILD = '12-10 11:32';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -634,6 +634,9 @@ function whichOne(W, cars) {
   if (others.length < 3) return null;
   return { id: right.id, kind: 'which-' + W.id, type: 'which', q: W.q, ans: right.id, typed: false, opts: shuf([right, ...others]).map(c => ({ v: c.id, t: name(c), s: c.year })), show: name(right), label: W.q };
 }
+// Fiyat: tam rakam bilinmeli ama sıfırlar yazılmayabilir (53.750.000 → "53750" ya da "53,75" de doğru)
+const sigDigits = v => String(v).replace(/[^0-9]/g, '').replace(/^0+/, '').replace(/0+$/, '');
+const priceQ = c => ({ id: c.id, kind: 'price', type: 'price', q: 'Satış fiyatı kaç TL?', ans: c.priceNum, typed: true, opts: null, num: false, ph: 'örn. 53750', show: money(c), label: name(c) });
 // Tur oluşturma: en az sorulmuş sorular öne alınır, böylece havuz bitmeden aynı soru dönmez
 function buildRound(ids, n = 10) {
   const seen = store.get('seen1', {}), uniq = new Set();
@@ -643,13 +646,15 @@ function buildRound(ids, n = 10) {
   cars.forEach(c => Object.keys(KINDS).forEach(k => { if (KINDS[k].get(c) != null) add(k + '|' + name(c), () => single(c, k), k, name(c)); }));
   cars.forEach((a, i) => cars.slice(i + 1).forEach(b => { const k = sample(Object.keys(CMP)); if (compare(a, b, k)) add(k + '|' + name(a) + '|' + name(b), () => compare(a, b, k), 'cmp'); }));
   WHICH.forEach(W => { if (whichOne(W, cars)) add('w|' + W.id, () => whichOne(W, cars), 'which'); });
+  cars.forEach(c => { if (c.priceNum >= 100000) add('price|' + name(c), () => priceQ(c), 'price', name(c)); });
   pool.sort((a, b) => a.w - b.w);
+  pool.unshift(...pool.filter(p => p.group === 'price').slice(0, 3)); // her turda 3 fiyat sorusu
   const out = [], used = new Set(), per = {}, grp = {};
   const perCar = Math.max(1, Math.ceil(n / Math.max(1, cars.length)));
   for (const strict of [true, false]) for (const p of pool) {
     if (out.length >= n) break;
     if (used.has(p.key)) continue;
-    const lim = p.group === 'cmp' ? 2 : p.group === 'which' ? 2 : ['origin', 'ulke', 'renk', 'yil'].includes(p.group) ? 1 : 2;
+    const lim = p.group === 'price' ? 3 : p.group === 'cmp' ? 2 : p.group === 'which' ? 2 : ['origin', 'ulke', 'renk', 'yil'].includes(p.group) ? 1 : 2;
     if (strict && ((p.car && (per[p.car] || 0) >= perCar) || (grp[p.group] || 0) >= lim)) continue;
     const q = p.make(); if (!q) continue;
     used.add(p.key); out.push(q); if (p.car) per[p.car] = (per[p.car] || 0) + 1; grp[p.group] = (grp[p.group] || 0) + 1;
@@ -724,6 +729,7 @@ function newQuiz() {
   drawQuiz();
 }
 function checkTyped(q, raw) {
+  if (q.kind === 'price') return sigDigits(raw) === sigDigits(q.ans);
   if (q.num) { const K = KINDS[q.kind], n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.]/g, '')); return !isNaN(n) && Math.abs(n - q.ans) <= (K.abs || q.ans * K.tol) + 1e-9; }
   const t = fold(raw), a = fold(q.ans); if (!t) return false;
   return t === a || lev(t, a) <= Math.max(1, Math.floor(a.length * .25)) || (t.length >= 4 && a.includes(t) && t.length >= a.length * .6);
@@ -748,9 +754,9 @@ function drawQuiz() {
   const pic = !single ? '' : '<div class="qpic">' + (c.cutout ? '<div class="pic">' + imgTag(cutoutSrc(c)) + '</div>' : silHTML(c)) + '</div>';
   const who = !single ? '' : '<div class="qcar"><small>' + (q.kind === 'yil' ? '' : c.year + ' · ') + esc(c.brand) + '</small><b>' + esc(c.model) + '</b></div>';
   const answers = q.typed
-    ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${q.num ? 'decimal' : 'text'}" placeholder="${q.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
+    ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${q.num || q.ph ? 'decimal' : 'text'}" placeholder="${q.ph || (q.num ? 'Sayı yaz…' : 'Yaz…')}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
     : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}${o.s ? ` <small>${o.s}</small>` : ''}</button>`).join('');
-  st.innerHTML = `<div class="qcard${single ? '' : ' vs'}">${pic}${who}<div class="qq">${esc(q.q)}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div><div class="qver">sürüm ${BUILD}</div></div>`;
+  st.innerHTML = `<div class="qcard${single ? '' : ' vs'}">${pic}${who}<div class="qq">${esc(q.q)}</div>${q.kind === 'price' ? '<p class="hint">Sıfırları yazmana gerek yok: 53.750.000 için 53750 yeter.</p>' : ''}<div class="qa">${answers}</div><div class="qfb" id="qfb"></div><div class="qver">sürüm ${BUILD}</div></div>`;
   const finish = (good, picked) => {
     q.done = true; q.good = good; if (good) Q.right++; else Q.wrong++;
     $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
