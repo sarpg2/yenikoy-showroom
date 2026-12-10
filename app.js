@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:55';
+const BUILD = '12-10 13:03';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -25,6 +25,7 @@ const TR_I = new Set(['kırmızı', 'sarı', 'zırhlı', 'yarı', 'siyahı', 'ar
 const fixI = s => typeof s !== 'string' ? s : s.replace(/[A-Za-zÇĞİÖŞÜçğıöşüÂâ]+/g, w =>
   !w.includes('ı') || /[çğöşü]/i.test(w) || TR_I.has(w.toLocaleLowerCase('tr')) ? w : w.replace(/ı/g, 'i').replace(/^İns/, 'Ins'));
 CARS.forEach(c => ['brand', 'model', 'extra', 'color', 'interior'].forEach(k => { if (c[k]) c[k] = fixI(c[k]); }));
+CARS.forEach(c => { if (c.brand === 'Mg') c.brand = 'MG'; if (c.brand === 'KIA') c.brand = 'Kia'; });
 // Aston Martin bölgesi 4 slot: 3 üstte, 4.sü DBX S'in altında (sol alt)
 ZONES.forEach(z => { if (z.id === 'orta' && z.slots.length === 21) z.slots.splice(7, 1); }); // orta sıranın en solu yok
 ZONES.forEach(z => { if (z.id === 'sag') while (z.slots.length < 4) z.slots.push(null); });
