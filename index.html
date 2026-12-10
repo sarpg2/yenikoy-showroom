@@ -69,10 +69,13 @@
   </section>
 
   <section id="price" class="view">
-    <div class="pbar">
-      <div class="chips" id="ploc"><button data-l="show" class="on">İstanbul Showroom</button><button data-l="izm">İzmir Showroom</button></div>
-      <div class="chips" id="pdir"><button data-d="1" class="on">Ucuzdan pahalıya</button><button data-d="-1">Pahalıdan ucuza</button></div>
-      <label class="pbud">Bütçe <input id="pbud" type="text" inputmode="decimal" placeholder="örn. 10" autocomplete="off"> milyon TL</label>
+    <div class="pr-head">
+      <div class="pr-seg" id="ploc"><button data-l="show" class="on">İstanbul</button><button data-l="izm">İzmir</button></div>
+      <button class="pr-sort" id="psort" type="button"></button>
+    </div>
+    <div class="pr-budget">
+      <div class="pr-chips" id="pchips"></div>
+      <label class="pr-custom"><input id="pbud" type="text" inputmode="decimal" placeholder="Bütçe" autocomplete="off" aria-label="Bütçe, milyon TL"><span>mn TL</span></label>
     </div>
     <div id="pout"></div>
   </section>

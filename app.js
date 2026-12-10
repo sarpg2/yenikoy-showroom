@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:12';
+const BUILD = '12-10 11:16';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -142,7 +142,9 @@ const HALL = [[9, 20, 0], [23, 20, 0], [37, 20, 0], [51, 20, 0], [65, 20, 0], [7
   [6.3, 80, 0], [16.8, 80, 0], [39.5, 80, 0], [50, 80, 0], [72.7, 80, 0], [83.2, 80, 0], [93.7, 80, 0]];
 const DESK_DEF = [[28.2, 80, 0], [61.4, 80, 0]]; // resepsiyon masaları: [x%, y%, açı] — sürükleyerek taşınır
 let deskRot = store.get('deskrot3', []);
-const desks = DESK_DEF.map((d, i) => [d[0], d[1], +deskRot[i] || 0]); // konum sabit, açı kayıtlı
+const desks = DESK_DEF.map((d, i) => [d[0], d[1], +deskRot[i] || 0]); // açı kayıtlı
+let deskOrd = store.get('deskord', [0, 1]); // hangi masa hangi yerde
+const swapDesks = () => { deskOrd = [deskOrd[1], deskOrd[0]]; store.set('deskord', deskOrd); renderPlan(); };
 // Showroom'daki çalışma masası, kuş bakışı: sade meşe masa, önünde karşılıklı iki berjer ve ortada sehpa
 const deskSVG = (i) => {
   // 1. masada laptop, 2. masada beyaz all-in-one (2. masada ayrıca sağda bir laptop)
@@ -169,7 +171,21 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 // Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
-const deskHTML = i => `<div class="desk" data-i="${i}" title="Çalışma masası" style="transform:rotate(${desks[i][2] || 0}deg)">${deskSVG(i)}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div></div>`;
+const deskHTML = i => `<div class="desk" data-i="${i}" title="Çalışma masası" style="transform:rotate(${desks[i][2] || 0}deg)">${deskSVG(i)}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button><button data-swap="1" title="Diğer masayla yer değiştir">⇄</button></div></div>`;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.hrows .desk'); if (!el || e.target.closest('.drot') || e.button > 0) return;
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY, base = el.style.transform, home = el.closest('.deskcell');
+  const other = [...el.closest('.hrows').querySelectorAll('.deskcell')].find(c => c !== home);
+  const over = ev => { const r = other.getBoundingClientRect(), pad = 24; return ev.clientX > r.left - pad && ev.clientX < r.right + pad && ev.clientY > r.top - pad && ev.clientY < r.bottom + pad; };
+  const move = ev => { el.classList.add('moving'); el.style.transform = `translate(${ev.clientX - x0}px,${ev.clientY - y0}px) ${base}`; other.classList.toggle('drop', over(ev)); };
+  const end = ev => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end);
+    el.classList.remove('moving'); el.style.transform = base; other.classList.remove('drop');
+    if (ev.type === 'pointerup' && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8 && over(ev)) swapDesks();
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+});
 // orta bölge satırları: ön sıra 7 slot, orta sıra 6 slot (en sol yok), arka sıra 7 slot + 2 sabit masa
 const HROWS = [{ name: 'Ön sıra', cells: [0, 1, 2, 3, 4, 5, 6] }, { name: 'Orta sıra', cells: [7, 8, 9, 10, 11, 12] }, { name: 'Arka sıra · çalışma masaları', cells: [13, 14, 'd0', 15, 16, 'd1', 17, 18, 19] }];
 function renderPlan() {
@@ -189,7 +205,7 @@ function renderPlan() {
       HROWS.forEach((row, ri) => {
         const l = document.createElement('div'); l.className = 'hrow-lbl'; l.textContent = row.name; box.appendChild(l);
         const r = document.createElement('div'); r.className = 'hrow r' + ri;
-        row.cells.forEach(c => { if (typeof c === 'string') { const d = document.createElement('div'); d.className = 'deskcell'; d.innerHTML = deskHTML(+c.slice(1)); r.appendChild(d); } else r.appendChild(mk(zl.slots[c], c)); });
+        row.cells.forEach(c => { if (typeof c === 'string') { const d = document.createElement('div'); d.className = 'deskcell'; d.innerHTML = deskHTML(deskOrd[+c.slice(1)]); r.appendChild(d); } else r.appendChild(mk(zl.slots[c], c)); });
         box.appendChild(r);
       });
     } else { const wrap = $('.slots', el); zl.slots.forEach((id, si) => wrap.appendChild(mk(id, si))); }
@@ -207,6 +223,7 @@ function tile(c) {
 // resepsiyon masaları sabit; sadece döndürülür (↺ ↻, 15°)
 document.addEventListener('click', e => {
   const b = e.target.closest('.desk .drot button'); if (!b) return;
+  if (b.dataset.swap) { swapDesks(); return; }
   const el = b.closest('.desk'), i = +el.dataset.i, d = +b.dataset.d;
   desks[i][2] = d === 0 ? 0 : (((desks[i][2] || 0) + d) % 360 + 360) % 360;
   deskRot[i] = desks[i][2]; store.set('deskrot3', deskRot);
@@ -423,26 +440,37 @@ $('#q').oninput = renderList; $('#sort').onchange = renderList;
 $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; [...$('#chips').children].forEach(x => x.classList.toggle('on', x === b)); renderList(); };
 
 // ---------- fiyat: showroom'daki arabalar ucuzdan pahalıya / tersi ----------
-let pLoc = 'show', pDir = 1;
+let pLoc = 'show', pDir = 1, pMax = 0; // pMax: milyon TL, 0 = hepsi
 const notCar = c => /city coco|trakt|ce ?04/i.test(title(c)); // scooter, motosiklet, oyuncak traktör
+const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 function renderPrice() {
   const all = CARS.filter(c => (pLoc === 'show' ? isShow(c) : isIzm(c)) && !notCar(c));
-  const mil = parseFloat($('#pbud').value.replace(',', '.'));
-  const max = mil > 0 ? mil * 1e6 : Infinity;
-  const priced = all.filter(c => c.priceNum > 0 && c.priceNum <= max).sort((x, y) => (x.priceNum - y.priceNum) * pDir);
-  const none = max === Infinity ? all.filter(c => !c.priceNum) : [];
-  const list = [...priced, ...none];
-  const lo = pDir > 0 ? priced[0] : priced[priced.length - 1], hi = pDir > 0 ? priced[priced.length - 1] : priced[0];
-  const row = (c, n) => `<button class="prow" data-id="${c.id}"><i>${n || '–'}</i><span class="pim">${imgTag(photoOf(c))}</span><span class="pnm"><b>${esc(title(c))}</b><small>${c.year}${c.km ? ' · ' + esc(c.km) : ''}${okTxt(c.color) ? ' · ' + esc(c.color) : ''}${kStatus(c) ? ' · Konsinye' : ''}</small></span><span class="ppr">${money(c)}</span></button>`;
-  const top = (lbl, c) => c ? `<button class="ptop" data-id="${c.id}"><small>${lbl}</small><b>${esc(title(c))}</b><span>${money(c)}</span></button>` : '';
-  $('#pout').innerHTML = (priced.length > 1 ? `<div class="ptops">${top('En ucuz', lo)}${top('En pahalı', hi)}</div>` : '')
-    + `<div class="count">${priced.length} araç${max === Infinity ? (none.length ? ' · ' + none.length + ' araçta fiyat yok' : '') : ' bütçeye uyuyor'} · panel verisi ${esc(window.DATA_DATE || '')}</div>`
-    + (list.length ? '<div class="plist">' + list.map((c, i) => row(c, c.priceNum ? i + 1 : 0)).join('') + '</div>' : '<p class="hint">Bu bütçeye uyan araç yok.</p>');
+  const withPrice = all.filter(c => c.priceNum > 0).sort((x, y) => x.priceNum - y.priceNum);
+  const lo = withPrice[0], hi = withPrice[withPrice.length - 1];
+  // hazır bütçe düğmeleri o showroom'daki fiyat aralığına göre
+  let steps = [1, 2, 3, 5, 7.5, 10, 15, 20, 30, 40, 50, 60, 75, 100, 150].filter(v => lo && v * 1e6 >= lo.priceNum && v * 1e6 < hi.priceNum);
+  while (steps.length > 5) { let k = 1, gap = Infinity; for (let i = 1; i < steps.length - 1; i++) { const g = steps[i + 1] / steps[i - 1]; if (g < gap) { gap = g; k = i; } } steps.splice(k, 1); }
+  $('#pchips').innerHTML = [0, ...steps].map(v => `<button type="button" data-m="${v}" class="${v === pMax ? 'on' : ''}">${v ? String(v).replace('.', ',') + ' mn altı' : 'Hepsi'}</button>`).join('');
+  const max = pMax > 0 ? pMax * 1e6 : Infinity;
+  const priced = withPrice.filter(c => c.priceNum <= max);
+  if (pDir < 0) priced.reverse();
+  const list = [...priced, ...(max === Infinity ? all.filter(c => !c.priceNum) : [])];
+  $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan pahalıya' : 'Pahalıdan ucuza') + '<span aria-hidden="true">⇅</span>';
+  const card = c => {
+    const tag = withPrice.length > 1 && c === lo ? 'En ucuz' : withPrice.length > 1 && c === hi ? 'En pahalı' : '';
+    const meta = [c.year, c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · ');
+    return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}${tag ? `<em>${tag}</em>` : ''}</span><span class="pr-tx"><strong${c.priceNum ? '' : ' class="none"'}>${c.priceNum ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}${kStatus(c) ? ' · Konsinye' : ''}</small></span></button>`;
+  };
+  const range = priced.length ? `${mn(Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum))} – ${mn(Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum))} milyon TL` : '';
+  $('#pout').innerHTML = `<p class="pr-sum">${priced.length} araç${range ? ' · ' + range : ''}</p>`
+    + (list.length ? '<div class="pr-grid">' + list.map(card).join('') + '</div>' : '<p class="pr-empty">Bu bütçede araç yok. En ucuzu ' + (lo ? mn(lo.priceNum) + ' milyon TL.' : 'bilinmiyor.') + '</p>')
+    + `<p class="pr-sum">Fiyatlar panelden, ${esc(window.DATA_DATE || '')}</p>`;
   $('#pout').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id, list.map(c => c.id)); };
 }
-const pPick = (box, attr, set) => $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset[attr]); [...$(box).children].forEach(x => x.classList.toggle('on', x === b)); renderPrice(); };
-pPick('#ploc', 'l', v => pLoc = v); pPick('#pdir', 'd', v => pDir = +v);
-$('#pbud').oninput = renderPrice;
+$('#ploc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pLoc = b.dataset.l; pMax = 0; $('#pbud').value = ''; [...$('#ploc').children].forEach(x => x.classList.toggle('on', x === b)); renderPrice(); };
+$('#psort').onclick = () => { pDir = -pDir; renderPrice(); };
+$('#pchips').onclick = e => { const b = e.target.closest('button'); if (!b) return; pMax = +b.dataset.m; $('#pbud').value = ''; renderPrice(); };
+$('#pbud').oninput = () => { const v = parseFloat($('#pbud').value.replace(',', '.')); pMax = v > 0 ? v : 0; renderPrice(); };
 
 // ---------- test: genel özellik soruları (yazmalı / çoktan seçmeli) ----------
 let Q = null;
