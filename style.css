@@ -464,3 +464,4 @@ body.locked .top,body.locked main{display:none}
 .brand svg.mark{width:36px;height:36px;flex:none;background:none;border:0;border-radius:0;box-shadow:none;padding:0}
 .brand svg.mark::before,.brand svg.mark::after{content:none}
 #gate img.mark{width:64px;height:64px;border:0;background:none;box-shadow:none;padding:0}
+.brand svg.wave{display:block;width:100%;max-width:200px;height:12px;margin:1px 0 3px}
