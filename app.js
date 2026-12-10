@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 11:21';
+const BUILD = '12-10 11:23';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -171,7 +171,7 @@ function findSlot(id) { for (let z = 0; z < layout.length; z++) { const i = layo
 // Showroom'daki gerçek yerler: sıra etiketleri (orta bölge 3 sıra x 7) ve işaretler.
 const SIRALAR = ['ÖN SIRA · giriş kapısı & resepsiyon tarafı', 'ORTA SIRA', 'ARKA SIRA · cam cepheli arka duvar'];
 const MARK = { orta: { top: 'Giriş kapısı · Resepsiyon', bottom: 'Arka duvar' } };
-const deskHTML = i => `<div class="desk" data-i="${i}" title="Çalışma masası" style="transform:rotate(${desks[i][2] || 0}deg)">${deskSVG(i)}<div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button><button data-swap="1" title="Diğer masayla yer değiştir">⇄</button></div></div>`;
+const deskHTML = i => `<div class="desk" data-i="${i}" title="Çalışma masası"><div class="dart" style="transform:rotate(${desks[i][2] || 0}deg)">${deskSVG(i)}</div><div class="drot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button><button data-d="180" class="flip" title="Tam ters çevir">180°</button><button data-swap="1" title="Diğer masayla yer değiştir">⇄</button></div></div>`;
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest('.hrows .desk'); if (!el || e.target.closest('.drot') || e.button > 0) return;
   e.preventDefault();
@@ -227,7 +227,7 @@ document.addEventListener('click', e => {
   const el = b.closest('.desk'), i = +el.dataset.i, d = +b.dataset.d;
   desks[i][2] = d === 0 ? 0 : (((desks[i][2] || 0) + d) % 360 + 360) % 360;
   deskRot[i] = desks[i][2]; store.set('deskrot3', deskRot);
-  el.style.transform = `rotate(${desks[i][2]}deg)`;
+  el.querySelector('.dart').style.transform = `rotate(${desks[i][2]}deg)`;
 });
 
 $('#floor').addEventListener('click', e => {
@@ -522,7 +522,7 @@ function renderPrice() {
   };
   const SHOW = 60;
   $('#pout').innerHTML = `<p class="pr-sum"><span>${hits.length} araç${priced.length > 1 ? ` · ${mn(lo)} – ${mn(hi)} milyon TL` : ''} · panel ${esc(window.DATA_DATE || '')}</span>${any ? '<button type="button" id="pclear">Temizle</button>' : ''}</p>`
-    + (list.length ? '<div class="pr-grid">' + list.slice(0, SHOW).map(card).join('') + '</div>' : `<p class="pr-empty">${pSrc === 'plan' && !plan.size ? 'Planda araç yok.' : 'Bu seçime uyan araç yok.' + (pSrc === 'plan' ? ' "Tüm panel"e bak.' : '')}</p>`)
+    + (list.length ? '<div class="pr-grid">' + list.slice(0, SHOW).map(card).join('') + '</div>' : `<p class="pr-empty">${pSrc === 'plan' && !plan.size ? 'Planda araç yok.' : 'Bu seçime uyan araç yok.' + (pSrc === 'plan' ? ' "Bütün Araçlar"a bak.' : '')}</p>`)
     + (list.length > SHOW ? `<button type="button" class="pr-more" id="pmore">Kalan ${list.length - SHOW} aracı göster</button>` : '');
   const more = $('#pmore'); if (more) more.onclick = () => { $('.pr-grid').insertAdjacentHTML('beforeend', list.slice(SHOW).map(card).join('')); more.remove(); };
   const clr = $('#pclear'); if (clr) clr.onclick = () => { Object.assign(pf, { body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };

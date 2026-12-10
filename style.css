@@ -418,3 +418,5 @@ body.locked .top,body.locked main{display:none}
 .pr-more{display:block;margin:20px auto;min-height:44px;padding:0 22px;border:1px solid var(--line)!important;border-radius:999px}
 @media (max-width:560px){#pfilters{gap:6px}#pfilters .pr-chips{flex-wrap:nowrap;overflow-x:auto}}
 @media (max-width:560px){#price .pr-head{flex-wrap:wrap}#price .pr-seg{width:100%}#price .pr-seg button{flex:1}#price .pr-sort{margin-left:auto}}
+.desk .dart{width:100%;height:100%;transition:transform .2s ease-out}.desk .dart svg{width:100%;height:100%;display:block}
+.desk .drot button.flip,.hrows .desk .drot button.flip{width:auto;padding:0 4px}
