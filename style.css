@@ -517,3 +517,6 @@ body.locked .top,body.locked main{display:none}
 .face .pic.many .gnav.next{right:8px}
 .face .pic.many .gcount{position:absolute;right:8px;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(12,13,15,.72);color:#fff;font-size:12px;font-variant-numeric:tabular-nums;z-index:3}
 .face .pic.many.is3d .gnav,.face .pic.many.is3d .gcount{display:none}
+#price .pr-actions .pr-sort[data-dir="up"]{background:#1e7f4f;border-color:#1e7f4f!important;color:#fff}
+#price .pr-actions .pr-sort[data-dir="down"]{background:#2a62b5;border-color:#2a62b5!important;color:#fff}
+#price .pr-actions .pr-sort[data-dir] span{color:#fff}

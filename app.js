@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:06';
+const BUILD = '12-10 12:08';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -553,6 +553,7 @@ function renderPrice() {
   const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
   const any = f.body || f.st || f.or || f.max || f.min || $('#pq').value;
+  $('#psort').dataset.dir = pDir > 0 ? 'up' : 'down';
   $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan' : 'Pahalıdan') + '<span aria-hidden="true">⇅</span>';
   const card = c => {
     const meta = [c.year, c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · ');
