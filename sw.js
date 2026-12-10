@@ -1,4 +1,4 @@
-const V='yk-v1796893966940';const A=['./','index.html','style.css','app.js','data.enc.js','gate.js','specs.js','icon.svg'];
+const V='yk-v1796894119094';const A=['./','index.html','style.css','app.js','data.enc.js','gate.js','specs.js','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{const c=r.clone();caches.open(V).then(ch=>ch.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
