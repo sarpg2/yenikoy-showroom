@@ -371,3 +371,5 @@ body.locked .top,body.locked main{display:none}
 .brand:hover,.brand:focus-visible{background:rgba(255,255,255,.06);outline:0}
 .newver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:999px;background:#e8c25a;color:#1a1405;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .newver button{padding:7px 14px;border-radius:999px;border:0;background:#1a1405;color:#e8c25a;font-weight:700;cursor:pointer}
+.opt small{opacity:.55;font-size:12px;margin-left:6px}
+.qcard.vs .qq{margin-top:8px;font-size:19px}

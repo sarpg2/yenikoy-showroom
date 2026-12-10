@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-09 16:19';
+const BUILD = '12-10 10:59';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -10,6 +10,16 @@ if (location.protocol.startsWith('http') && true) {
 }
 const $ = (s, r = document) => r.querySelector(s);
 const byId = Object.fromEntries(CARS.map(c => [c.id, c]));
+CARS.forEach(c => {
+  const s = window.specFor && window.specFor(c); if (!s) return;
+  c.spec = s;
+  if (s.hp) c.hp = s.hp;
+  if (s.nm) c.torque = s.nm;
+  if (s.z) c.accel = String(s.z).replace('.', ',') + ' sn';
+  if (s.v) c.top = s.v;
+  if (s.sanz) c.gearbox = s.sanz;
+  if (s.cek) c.drive = s.cek;
+});
 // Aston Martin bölgesi 4 slot: 3 üstte, 4.sü DBX S'in altında (sol alt)
 ZONES.forEach(z => { if (z.id === 'orta' && z.slots.length === 21) z.slots.splice(7, 1); }); // orta sıranın en solu yok
 ZONES.forEach(z => { if (z.id === 'sag') while (z.slots.length < 4) z.slots.push(null); });
@@ -409,44 +419,103 @@ const qAll = (s, r = document) => [...r.querySelectorAll(s)];
 const fold = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
 const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, k) => k); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
 const shuf = arr => arr.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-// panelde aynı bilgi farklı yazılmış (Otomatik / ZF 8 ileri / 4X4 / 4x4 (AWD)…): sorularda tek biçime çevrilir
-const FUELS = ['Benzin', 'Dizel', 'Elektrik', 'Hibrit'];
-const DRIVES = ['Arkadan itiş (RWD)', 'Dört çeker (AWD / 4x4)', 'Önden çekiş (FWD)'];
-const GEARCATS = ['Otomatik', 'Manuel', 'Yarı otomatik', 'Sürekli değişken (CVT)'];
+// Sorular doğrulanmış veriden (specs.js) ve panelin kesin bilgilerinden (geliş yolu, renk, yıl) üretilir.
 const okTxt = v => v && !/seç/i.test(v);
-const gearCat = c => { const g = c.gearbox; if (!okTxt(g)) return null; const t = g.toLocaleLowerCase('tr'); if (/manuel/.test(t)) return 'Manuel'; if (/yarı|yari/.test(t)) return 'Yarı otomatik'; return 'Otomatik'; };
-const gearSpec = c => { const g = c.gearbox; return okTxt(g) && /\d ileri|tronic|dct|mct|f1/i.test(g) && !/^f1 \/ otomatik$/i.test(g.trim()) ? g : null; };
-const fuelCat = c => { const f = c.fuel; if (!okTxt(f)) return null; const t = f.toLocaleLowerCase('tr'); if (/hybrid|hibrit|\//.test(t)) return 'Hibrit'; if (/elektrik/.test(t)) return 'Elektrik'; if (/dizel/.test(t)) return 'Dizel'; if (/benzin/.test(t)) return 'Benzin'; return null; };
-const driveCat = c => { const d = c.drive; if (!okTxt(d)) return null; const t = d.toLocaleLowerCase('tr'); if (/rwd|arkadan/.test(t)) return DRIVES[0]; if (/awd|4x4/.test(t)) return DRIVES[1]; if (/önden|fwd|4x2 \(/.test(t)) return DRIVES[2]; return null; };
+const COUNTRY = { astonmartin: 'İngiltere', rollsroyce: 'İngiltere', bentley: 'İngiltere', morgan: 'İngiltere', landrover: 'İngiltere', ferrari: 'İtalya', lamborghini: 'İtalya', maserati: 'İtalya', mercedesbenz: 'Almanya', mercedes: 'Almanya', porsche: 'Almanya', audi: 'Almanya', bmw: 'Almanya', volkswagen: 'Almanya', ford: 'Amerika', volvo: 'İsveç', skoda: 'Çekya', hongqi: 'Çin' };
+const trNum = v => String(v).replace('.', ',');
+const spec = c => c.spec || {};
 const KINDS = {
-  origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null, list: ORIGINS },
-  hp: { q: 'Motor gücü kaç beygir (HP)?', get: c => c.hp || null, num: true, fmt: v => v + ' HP' },
-  torque: { q: 'Torku kaç Nm?', get: c => c.torque || null, num: true, fmt: v => v + ' Nm' },
-  gearcat: { q: 'Şanzıman türü nedir?', get: gearCat, list: GEARCATS, text: true },
-  gearbox: { q: 'Şanzımanı nedir?', get: gearSpec, text: true },
-  fuel: { q: 'Yakıt türü nedir?', get: fuelCat, list: FUELS },
-  drive: { q: 'Çekiş tipi nedir?', get: driveCat, list: DRIVES }
+  origin: { q: 'Bu araç hangi yoldan geldi?', get: c => c.origin ? originOf(c) : null, list: () => ORIGINS },
+  hp: { q: 'Motor gücü kaç beygir (HP)?', get: c => spec(c).hp || null, num: true, tol: .05, step: v => v > 400 ? 35 : 20, fmt: v => v + ' HP' },
+  torque: { q: 'Torku kaç Nm?', get: c => spec(c).nm || null, num: true, tol: .05, step: v => v > 400 ? 50 : 30, fmt: v => v + ' Nm' },
+  accel: { q: '0–100 km/s kaç saniye?', get: c => spec(c).z || null, num: true, abs: .3, step: v => v > 6 ? 1.1 : .5, fmt: v => trNum(v) + ' sn' },
+  vmax: { q: 'Son hızı kaç km/s?', get: c => spec(c).v || null, num: true, tol: .03, step: v => v > 260 ? 15 : 20, fmt: v => v + ' km/s' },
+  motor: { q: 'Motor yapısı hangisi?', get: c => spec(c).motor || null, list: () => ['V12', 'V8', 'V6', 'Sıralı 6 silindir', '4 silindir', '3 silindir', 'Boxer 6 silindir'] },
+  litre: { q: 'Motor hacmi kaç litre?', get: c => spec(c).litre ? trNum(spec(c).litre.toFixed(spec(c).litre === 6.75 ? 2 : 1)) + ' L' : null, list: () => ['1,5 L', '2,0 L', '2,9 L', '3,0 L', '3,9 L', '4,0 L', '4,4 L', '5,2 L', '6,0 L', '6,5 L', '6,75 L'] },
+  sanz: { q: 'Şanzımanı hangisi?', get: c => spec(c).sanz || null, list: () => ['6 ileri otomatik', '7 ileri çift kavrama', '8 ileri otomatik', '8 ileri çift kavrama', '9 ileri otomatik'] },
+  drive: { q: 'Çekiş tipi nedir?', get: c => spec(c).cek || null, list: () => ['Arkadan itiş (RWD)', 'Dört çeker (AWD / 4x4)', 'Önden çekiş (FWD)'] },
+  fuel: { q: 'Yakıt türü nedir?', get: c => spec(c).yakit || null, list: () => ['Benzin', 'Dizel', 'Elektrik', 'Hibrit'] },
+  kasa: { q: 'Kasa tipi nedir?', get: c => spec(c).kasa || null, list: () => ['SUV', 'Sedan', 'Coupe', 'Cabrio / Roadster', 'Hatchback', 'Station wagon'] },
+  ulke: { q: 'Bu marka hangi ülkenin?', get: c => COUNTRY[fold(c.brand)] || null, list: () => ['İngiltere', 'Almanya', 'İtalya', 'İsveç', 'Amerika', 'Çekya', 'Çin', 'Fransa'], text: true },
+  renk: { q: 'Bu aracın rengi (panelde yazan) hangisi?', get: c => okTxt(c.color) ? c.color.trim().toLocaleUpperCase('tr') : null, list: () => [...new Set(CARS.filter(x => isShow(x) && okTxt(x.color)).map(x => x.color.trim().toLocaleUpperCase('tr')))] },
+  yil: { q: 'Model yılı kaç?', get: c => c.year ? String(c.year) : null, list: c => [1, 2, 3, -1, -2, -3].map(d => c.year + d).filter(y => y <= 2027).map(String) }
 };
-function pool(kind) { const set = new Set(); CARS.forEach(c => { const v = KINDS[kind].get(c); if (v) set.add(v); }); return [...set]; }
-function makeQ(c) {
-  const ok = Object.keys(KINDS).filter(k => KINDS[k].get(c));
-  if (!ok.length) return null;
-  const kind = shuf(ok.flatMap(k => (k === 'fuel' || k === 'drive' || k === 'gearcat') ? [k] : [k, k]))[0], K = KINDS[kind], ans = K.get(c);
-  const typed = (K.num || K.text) && Math.random() < .5;
+const CMP = {
+  cmpHp: { q: 'Hangisi daha güçlü (beygir)?', k: 'hp', unit: ' HP', min: 25 },
+  cmpNm: { q: 'Hangisinin torku daha yüksek?', k: 'nm', unit: ' Nm', min: 40 },
+  cmpZ: { q: 'Hangisi 0–100\'e daha hızlı çıkar?', k: 'z', unit: ' sn', min: .3, low: true },
+  cmpV: { q: 'Hangisinin son hızı daha yüksek?', k: 'v', unit: ' km/s', min: 10 }
+};
+const WHICH = [
+  { id: 'v12', q: 'Hangisinde V12 motor var?', test: s => s.motor === 'V12', known: s => !!s.motor || s.yakit === 'Elektrik' },
+  { id: 'v8', q: 'Hangisinde V8 motor var?', test: s => s.motor === 'V8', known: s => !!s.motor || s.yakit === 'Elektrik' },
+  { id: 'ev', q: 'Hangisi tam elektrikli?', test: s => s.yakit === 'Elektrik', known: s => !!s.yakit },
+  { id: 'dsl', q: 'Hangisi dizel?', test: s => s.yakit === 'Dizel', known: s => !!s.yakit },
+  { id: 'awd', q: 'Hangisi dört çeker?', test: s => s.cek && s.cek.startsWith('Dört'), known: s => !!s.cek },
+  { id: 'rwd', q: 'Hangisi arkadan itişli?', test: s => s.cek && s.cek.startsWith('Arkadan'), known: s => !!s.cek }
+];
+const name = c => `${c.brand} ${c.model}`;
+const sample = arr => arr[Math.floor(Math.random() * arr.length)];
+function single(c, kind) {
+  const K = KINDS[kind], ans = K.get(c);
+  if (ans == null) return null;
+  const typed = (K.num || K.text) && Math.random() < .4;
   let opts = null;
   if (!typed) {
     if (K.num) {
-      const set = new Set([ans]), step = ans > 400 ? 25 : 10; let g = 0;
-      while (set.size < 4 && g++ < 80) { const d = (Math.floor(Math.random() * 6) - 3) * step * (1 + Math.floor(Math.random() * 2)); const v = Math.max(step, Math.round((ans + d) / 5) * 5); if (Math.abs(v - ans) > ans * .04) set.add(v); }
+      const set = new Set([ans]), step = K.step(ans), dec = kind === 'accel'; let g = 0;
+      while (set.size < 4 && g++ < 80) {
+        let v = ans + sample([-3, -2, -1, 1, 2, 3]) * step;
+        v = dec ? Math.round(v * 10) / 10 : Math.round(v / 5) * 5;
+        if (v > 0 && Math.abs(v - ans) >= step * .8 && [...set].every(x => Math.abs(x - v) >= step * .6)) set.add(v);
+      }
       opts = shuf([...set]).map(v => ({ v, t: K.fmt(v) }));
     } else {
-      const src = K.list || pool(kind);
-      const others = shuf(src.filter(x => x !== ans)).slice(0, 3);
+      const others = shuf(K.list(c).filter(x => x !== ans)).slice(0, 3);
+      if (!others.length) return null;
       opts = shuf([ans, ...others]).map(v => ({ v, t: v }));
-      if (opts.length < 2) return null;
     }
   }
-  return { id: c.id, kind, ans, typed, opts, show: K.num ? K.fmt(ans) : ans };
+  return { id: c.id, kind, type: kind, q: K.q, ans, typed, opts, num: !!K.num, show: K.num ? K.fmt(ans) : ans, label: name(c) };
+}
+function compare(a, b, kind) {
+  const C = CMP[kind], x = spec(a)[C.k], y = spec(b)[C.k];
+  if (!x || !y || Math.abs(x - y) < C.min || name(a) === name(b)) return null;
+  const win = (C.low ? x < y : x > y) ? a : b, lose = win === a ? b : a;
+  return { id: a.id, id2: b.id, kind, type: 'cmp', q: C.q, ans: win.id, typed: false, opts: shuf([a, b]).map(c => ({ v: c.id, t: name(c), s: c.year })), show: `${name(win)} (${trNum(spec(win)[C.k])}${C.unit} · diğeri ${trNum(spec(lose)[C.k])}${C.unit})`, label: `${name(a)} / ${name(b)}` };
+}
+function whichOne(W, cars) {
+  const known = cars.filter(c => c.spec && W.known(c.spec));
+  const yes = known.filter(c => W.test(c.spec)), no = known.filter(c => !W.test(c.spec));
+  if (!yes.length || no.length < 3) return null;
+  const right = sample(yes);
+  const others = []; for (const c of shuf(no)) { if (others.length < 3 && name(c) !== name(right) && !others.some(o => name(o) === name(c))) others.push(c); }
+  if (others.length < 3) return null;
+  return { id: right.id, kind: 'which-' + W.id, type: 'which', q: W.q, ans: right.id, typed: false, opts: shuf([right, ...others]).map(c => ({ v: c.id, t: name(c), s: c.year })), show: name(right), label: W.q };
+}
+// Tur oluşturma: en az sorulmuş sorular öne alınır, böylece havuz bitmeden aynı soru dönmez
+function buildRound(ids, n = 10) {
+  const seen = store.get('seen1', {}), uniq = new Set();
+  const cars = ids.map(id => byId[id]).filter(c => c && !/city coco|trakt/i.test(name(c)) && !uniq.has(name(c)) && uniq.add(name(c)));
+  const pool = [];
+  const add = (key, make, group, car) => pool.push({ key, make, group, car, w: (seen[key] || 0) + Math.random() * .9 });
+  cars.forEach(c => Object.keys(KINDS).forEach(k => { if (KINDS[k].get(c) != null) add(k + '|' + name(c), () => single(c, k), k, name(c)); }));
+  cars.forEach((a, i) => cars.slice(i + 1).forEach(b => { const k = sample(Object.keys(CMP)); if (compare(a, b, k)) add(k + '|' + name(a) + '|' + name(b), () => compare(a, b, k), 'cmp'); }));
+  WHICH.forEach(W => { if (whichOne(W, cars)) add('w|' + W.id, () => whichOne(W, cars), 'which'); });
+  pool.sort((a, b) => a.w - b.w);
+  const out = [], used = new Set(), per = {}, grp = {};
+  const perCar = Math.max(1, Math.ceil(n / Math.max(1, cars.length)));
+  for (const strict of [true, false]) for (const p of pool) {
+    if (out.length >= n) break;
+    if (used.has(p.key)) continue;
+    const lim = p.group === 'cmp' ? 2 : p.group === 'which' ? 2 : ['origin', 'ulke', 'renk', 'yil'].includes(p.group) ? 1 : 2;
+    if (strict && ((p.car && (per[p.car] || 0) >= perCar) || (grp[p.group] || 0) >= lim)) continue;
+    const q = p.make(); if (!q) continue;
+    used.add(p.key); out.push(q); if (p.car) per[p.car] = (per[p.car] || 0) + 1; grp[p.group] = (grp[p.group] || 0) + 1;
+    seen[p.key] = (seen[p.key] || 0) + 1;
+  }
+  store.set('seen1', seen);
+  return shuf(out);
 }
 // ---------- isim + sıralama tablosu ----------
 // LB_URL: ortak sıralama için bir JSON deposu adresi (GET ile okur, PUT ile yazar). Boşsa sıralama sadece bu cihazda tutulur.
@@ -508,14 +577,13 @@ async function showBoard(back) {
 }
 
 function newQuiz() {
-  const ids = planOrder(); // test sadece plandaki araçlardan
-  const qs = []; shuf(ids).forEach(id => { if (qs.length < 10) { const q = makeQ(byId[id]); if (q) qs.push(q); } });
+  const qs = buildRound(planOrder()); // test sadece plandaki araçlardan
   if (!qs.length) { quizHome(); return; }
   Q = { qs, i: 0, right: 0, wrong: 0 };
   drawQuiz();
 }
 function checkTyped(q, raw) {
-  if (q.kind === 'hp' || q.kind === 'torque') { const n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.]/g, '')); return !isNaN(n) && Math.abs(n - q.ans) <= q.ans * .05; }
+  if (q.num) { const K = KINDS[q.kind], n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.]/g, '')); return !isNaN(n) && Math.abs(n - q.ans) <= (K.abs || q.ans * K.tol) + 1e-9; }
   const t = fold(raw), a = fold(q.ans); if (!t) return false;
   return t === a || lev(t, a) <= Math.max(1, Math.floor(a.length * .25)) || (t.length >= 4 && a.includes(t) && t.length >= a.length * .6);
 }
@@ -528,19 +596,20 @@ function drawQuiz() {
     recordResult();
     const tot = Q.qs.length, p = tot ? Math.round(Q.right / tot * 100) : 0, C = 2 * Math.PI * 52;
     const msg = p >= 80 ? 'Harika, araçları çok iyi biliyorsun!' : p >= 50 ? 'Fena değil, bir tur daha?' : 'Biraz daha çalışalım.';
-    const rows = Q.qs.map(q => { const c = byId[q.id]; return '<li class="' + (q.good ? 'ok' : 'no') + '"><span class="mk">' + (q.good ? '✓' : '✗') + '</span><span class="nm">' + esc(c.brand + ' ' + c.model) + '</span><span class="an">' + esc(q.show) + '</span></li>'; }).join('');
+    const rows = Q.qs.map(q => { return '<li class="' + (q.good ? 'ok' : 'no') + '"><span class="mk">' + (q.good ? '✓' : '✗') + '</span><span class="nm">' + esc(q.label) + '</span><span class="an">' + esc(q.show) + '</span></li>'; }).join('');
     st.innerHTML = '<div class="qcard result"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" style="--to:' + (C * (1 - p / 100)).toFixed(1) + '"/></svg><div class="num"><b>' + Q.right + '</b><small>/ ' + tot + '</small></div></div><div class="qq">%' + p + ' doğru</div><p class="hint" id="rrank">' + msg + '</p><ul class="rl">' + rows + '</ul></div>';
     bt.innerHTML = '<button class="go" id="again">Yeniden başla</button><button class="alt" id="qlb">Sıralama</button>';
     $('#again').onclick = newQuiz; $('#qlb').onclick = () => showBoard(drawQuiz);
     lbFetch().then(all => { const arr = Object.entries(all).filter(([, v]) => v && v.g).map(([n, v]) => ({ n, b: v.b || 0, acc: v.n ? v.r / v.n : 0, g: v.g || 0 })).sort((x, y) => y.b - x.b || y.acc - x.acc || y.g - x.g); const i = me ? arr.findIndex(r => r.n === me.name) : -1; const el = $('#rrank'); if (el && i >= 0) el.textContent = msg + ' Sıralamada ' + (i + 1) + '. sıradasın.'; });
     return;
   }
-  const q = Q.qs[Q.i], c = byId[q.id], K = KINDS[q.kind];
-  const pic = c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c);
+  const q = Q.qs[Q.i], c = byId[q.id], single = q.type !== 'cmp' && q.type !== 'which';
+  const pic = !single ? '' : '<div class="qpic">' + (c.cutout ? '<div class="pic">' + imgTag(cutoutSrc(c)) + '</div>' : silHTML(c)) + '</div>';
+  const who = !single ? '' : '<div class="qcar"><small>' + (q.kind === 'yil' ? '' : c.year + ' · ') + esc(c.brand) + '</small><b>' + esc(c.model) + '</b></div>';
   const answers = q.typed
-    ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${K.num ? 'numeric' : 'text'}" placeholder="${K.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
-    : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('');
-  st.innerHTML = `<div class="qcard"><div class="qpic">${pic}</div><div class="qcar"><small>${c.year} · ${esc(c.brand)}</small><b>${esc(c.model)}</b></div><div class="qq">${K.q}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div><div class="qver">sürüm ${BUILD}</div></div>`;
+    ? `<form id="qform" class="qform" autocomplete="off"><input id="qin" type="text" enterkeyhint="done" inputmode="${q.num ? 'decimal' : 'text'}" placeholder="${q.num ? 'Sayı yaz…' : 'Yaz…'}" autocomplete="off" autocapitalize="off"><button type="submit" class="go" id="qok">Kontrol et</button></form>`
+    : q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.t)}${o.s ? ` <small>${o.s}</small>` : ''}</button>`).join('');
+  st.innerHTML = `<div class="qcard${single ? '' : ' vs'}">${pic}${who}<div class="qq">${esc(q.q)}</div><div class="qa">${answers}</div><div class="qfb" id="qfb"></div><div class="qver">sürüm ${BUILD}</div></div>`;
   const finish = (good, picked) => {
     q.done = true; q.good = good; if (good) Q.right++; else Q.wrong++;
     $('#qscore').textContent = `Doğru ${Q.right} · Yanlış ${Q.wrong}`;
@@ -559,7 +628,8 @@ function drawQuiz() {
       if (!v) { const fb = $('#qfb'); fb.textContent = 'Önce cevabı yaz, sonra Enter.'; fb.className = 'qfb bad'; return; }
       try { finish(checkTyped(q, v)); } catch (err) { const fb = $('#qfb'); if (fb) { fb.textContent = 'Hata: ' + (err && err.message); fb.className = 'qfb bad'; } }
     };
-    $('#qform').addEventListener('submit', e => { e.preventDefault(); go(); }); // Enter / telefondaki Git tuşu / buton: hepsi önce kontrol eder setTimeout(() => $('#qin') && $('#qin').focus(), 50);
+    $('#qform').addEventListener('submit', e => { e.preventDefault(); go(); }); // Enter / telefondaki Git tuşu / buton: hepsi önce kontrol eder
+    setTimeout(() => $('#qin') && $('#qin').focus(), 50);
   } else qAll('.opt', st).forEach(b => b.onclick = () => { if (q.done) return; finish(q.opts[+b.dataset.k].v === q.ans, b); });
 }
 
