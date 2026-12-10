@@ -461,3 +461,6 @@ body.locked .top,body.locked main{display:none}
 #price .pr-actions .pr-sort{background:var(--ac);border-color:var(--ac)!important;color:var(--bg);font-weight:600}
 #price .pr-actions .pr-sort span{color:var(--bg)}
 #price .pr-actions .pr-sort:hover{filter:brightness(1.08)}
+.brand svg.mark{width:36px;height:36px;flex:none;background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+.brand svg.mark::before,.brand svg.mark::after{content:none}
+#gate img.mark{width:64px;height:64px;border:0;background:none;box-shadow:none;padding:0}

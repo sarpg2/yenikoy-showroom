@@ -4,7 +4,7 @@
   const KEY = 'yk-showroom-pw';
   const el = document.createElement('div');
   el.id = 'gate';
-  el.innerHTML = `<form><div class="mark"></div><h1>Yeniköy Showroom</h1><p>Devam etmek için parolayı gir.</p>
+  el.innerHTML = `<form><img class="mark" src="icon.svg" alt=""><h1>Yeniköy Showroom</h1><p>Devam etmek için parolayı gir.</p>
     <input type="password" id="gpw" placeholder="Parola" autocomplete="current-password" autofocus>
     <label><input type="checkbox" id="grem" checked> Bu cihazda hatırla</label>
     <button type="submit">Aç</button><div id="gerr" role="alert"></div></form>`;
