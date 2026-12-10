@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12101208">
-<link rel="stylesheet" href="style.css?v=12101208">
+<link rel="icon" href="icon.svg?v=12101212">
+<link rel="stylesheet" href="style.css?v=12101212">
 </head>
 <body>
 <header class="top">
@@ -83,6 +83,14 @@
     </div>
     <input class="pr-search" id="pq" type="search" enterkeyhint="search" placeholder="Yaz: sedan 5m · dizel suv 10m · bmw kons" autocomplete="off" aria-label="Araç ara">
     <div id="pfilters">
+      <div class="pf-group pf-wide pf-brand" id="pbrandbox">
+        <h3>Marka</h3>
+        <button type="button" class="pb-btn" id="pbrandbtn" aria-expanded="false" aria-controls="pbrandpop"><span id="pbrandlbl">Tüm markalar</span><span aria-hidden="true">▾</span></button>
+        <div class="pb-pop" id="pbrandpop" hidden>
+          <input type="search" id="pbq" placeholder="Marka ara" aria-label="Marka ara" autocomplete="off" enterkeyhint="done">
+          <div class="pb-list" id="pbrandlist"></div>
+        </div>
+      </div>
       <div class="pf-group pf-wide"><h3>Kasa tipi</h3><div class="pf-tiles" id="pbody"></div></div>
       <div class="pf-group"><h3>Araç durumu</h3><div class="pf-seg" id="pst"></div></div>
       <div class="pf-group"><h3>İthalat durumu</h3><div class="pf-seg" id="por"></div></div>
@@ -111,8 +119,8 @@
   <div class="ovfoot"><button id="ovPlan">Plana ekle</button></div>
 </div>
 
-<script src="specs.js?v=12101208"></script>
+<script src="specs.js?v=12101212"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12101208"></script>
+<script src="gate.js?v=12101212"></script>
 </body>
 </html>

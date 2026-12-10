@@ -520,3 +520,18 @@ body.locked .top,body.locked main{display:none}
 #price .pr-actions .pr-sort[data-dir="up"]{background:#1e7f4f;border-color:#1e7f4f!important;color:#fff}
 #price .pr-actions .pr-sort[data-dir="down"]{background:#2a62b5;border-color:#2a62b5!important;color:#fff}
 #price .pr-actions .pr-sort[data-dir] span{color:#fff}
+.pf-brand{position:relative}
+.pb-btn{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:240px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--s1);font-size:15px}
+.pb-btn.on{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+.pb-pop{position:absolute;top:100%;left:0;margin-top:6px;width:min(320px,100%);padding:8px;border:1px solid #3a3e46;border-radius:12px;background:var(--s1);box-shadow:0 12px 28px rgba(0,0,0,.55);z-index:30}
+.pb-pop[hidden]{display:none}
+.pb-pop input{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;font-size:16px}
+.pb-list{max-height:min(300px,45vh);margin-top:6px;overflow-y:auto;overscroll-behavior:contain}
+.pb-list button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:0 12px;border-radius:8px;text-align:left;font-size:14px}
+.pb-list button[hidden]{display:none}
+.pb-list button:hover{background:#23262c}
+.pb-list button.on{background:var(--ac);color:var(--bg);font-weight:600}
+.pb-list button i{font-style:normal;font-size:12px;opacity:.6}
+.pb-none{padding:10px 12px;font-size:13px;opacity:.6}
+.pb-none[hidden]{display:none}
+@media (max-width:560px){.pb-btn{width:100%}.pb-pop{width:100%}}

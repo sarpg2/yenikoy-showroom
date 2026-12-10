@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 12:08';
+const BUILD = '12-10 12:12';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -504,7 +504,8 @@ const importOf = c => /Yeniköy|Özel/i.test(c.origin || '') ? 'ithal' : /Distri
 const BODIES = ['Sedan', 'SUV', 'Coupe', 'Cabrio', 'Hatchback', 'Station', 'Pickup', 'Ticari'];
 const BUDGETS = [3, 5, 10, 20, 40, 75];
 let pSrc = store.get('psrc', 'all'), pDir = 1;
-const pf = { body: '', st: '', or: '', max: 0 }; // düğmelerle seçilenler
+const pf = { brand: '', body: '', st: '', or: '', max: 0 };
+const brandKey = c => trl(c.brand).trim(); // düğmelerle seçilenler
 
 function parseQuery(raw) {
   let s = ' ' + trl(raw) + ' ';
@@ -529,10 +530,10 @@ const hay = c => trl([c.brand, c.model, c.extra, c.color, c.year, c.loc].join(' 
 const hasPrice = c => c.priceNum >= 100000;
 function renderPrice() {
   const typed = parseQuery($('#pq').value);
-  const f = { body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
+  const f = { brand: pf.brand, body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
   const plan = new Set(planOrder());
   const src = CARS.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
-  const match = (c, skip) => (skip === 'body' || !f.body ? (bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
+  const match = (c, skip) => (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
     && (skip === 'st' || !f.st || c.status === f.st) && (skip === 'or' || !f.or || importOf(c) === f.or)
     && (!f.fuel || fuelOf(c) === f.fuel) && (!f.cond || String(c.cond).startsWith(f.cond))
     && (skip === 'max' || ((!f.max || (hasPrice(c) && c.priceNum <= f.max * 1e6)) && (!f.min || c.priceNum >= f.min * 1e6)))
@@ -544,6 +545,15 @@ function renderPrice() {
   // düğmeler: yanında o seçimde kaç araç çıkacağı yazar
   const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
   const count = (skip, test) => src.filter(c => match(c, skip) && test(c)).length;
+  // marka listesi: diğer filtrelere uyan markalar, adetleriyle
+  const names = new Map(CARS.map(c => [brandKey(c), String(c.brand).trim()])), nBrand = new Map();
+  src.forEach(c => { if (match(c, 'brand')) nBrand.set(brandKey(c), (nBrand.get(brandKey(c)) || 0) + 1); });
+  if (f.brand && !nBrand.has(f.brand)) nBrand.set(f.brand, 0);
+  $('#pbrandlist').innerHTML = chip('brand', '', 'Tüm markalar', null) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
+    .map(k => chip('brand', esc(k), esc(names.get(k)), nBrand.get(k))).join('') + '<p class="pb-none" hidden>Böyle bir marka yok.</p>';
+  $('#pbrandlbl').textContent = f.brand ? names.get(f.brand) || f.brand : 'Tüm markalar';
+  $('#pbrandbtn').classList.toggle('on', !!f.brand);
+  searchBrands();
   $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
   $('#pst').innerHTML = chip('st', '', 'Hepsi', null) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
   $('#por').innerHTML = chip('or', '', 'Hepsi', null) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
@@ -552,7 +562,7 @@ function renderPrice() {
   const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-  const any = f.body || f.st || f.or || f.max || f.min || $('#pq').value;
+  const any = f.brand || f.body || f.st || f.or || f.max || f.min || $('#pq').value;
   $('#psort').dataset.dir = pDir > 0 ? 'up' : 'down';
   $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan' : 'Pahalıdan') + '<span aria-hidden="true">⇅</span>';
   const card = c => {
@@ -571,7 +581,7 @@ function renderPrice() {
 }
 $('#psrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pSrc = b.dataset.l; store.set('psrc', pSrc); renderPrice(); };
 $('#psort').onclick = () => { pDir = -pDir; renderPrice(); };
-$('#preset').onclick = () => { Object.assign(pf, { body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
+$('#preset').onclick = () => { Object.assign(pf, { brand: '', body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
 $('#pfilters').onclick = e => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   const g = b.dataset.g, v = g === 'max' ? +b.dataset.v : b.dataset.v;
@@ -583,8 +593,26 @@ $('#pfilters').onclick = e => {
     $('#pq').value = [...t.words, t.fuel || '', t.cond === '0 KM' ? 'sıfır' : t.cond ? '2. el' : ''].filter(Boolean).join(' ');
   }
   pf[g] = was ? (g === 'max' ? 0 : '') : v;
+  if (g === 'brand') openBrands(false);
   renderPrice();
 };
+// marka açılır listesi
+function searchBrands() {
+  const q = trl($('#pbq').value).trim(); let shown = 0;
+  $('#pbrandlist').querySelectorAll('button').forEach(b => { const hit = !q || (b.dataset.v && trl(b.textContent).includes(q)); b.hidden = !hit; if (hit) shown++; });
+  const none = $('#pbrandlist .pb-none'); if (none) none.hidden = shown > 0;
+}
+function openBrands(on) {
+  $('#pbrandpop').hidden = !on; $('#pbrandbtn').setAttribute('aria-expanded', String(on));
+  if (!on) return;
+  $('#pbq').value = ''; searchBrands(); $('#pbrandlist').scrollTop = 0;
+  if (matchMedia('(pointer:fine)').matches) $('#pbq').focus(); // telefonda klavye listeyi kapatmasın
+}
+$('#pbrandbtn').onclick = () => openBrands($('#pbrandpop').hidden);
+$('#pbq').oninput = searchBrands;
+$('#pbq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#pbrandlist').querySelector('button[data-v]:not([data-v=""]):not([hidden])'); if (b) b.click(); } };
+document.addEventListener('click', e => { if (!$('#pbrandpop').hidden && !e.composedPath().includes($('#pbrandbox'))) openBrands(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pbrandpop').hidden) openBrands(false); });
 let pqT; $('#pq').oninput = () => { clearTimeout(pqT); pqT = setTimeout(renderPrice, 150); };
 $('#pq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); renderPrice(); e.target.blur(); } };
 
