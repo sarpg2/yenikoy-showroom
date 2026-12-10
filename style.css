@@ -510,3 +510,4 @@ body.locked .top,body.locked main{display:none}
   #plan.angles .hrows .desk .drot button{width:26px;height:26px;font-size:12px;border-radius:6px}
   #plan.angles .hrows .desk .drot button.flip{width:40px}
 }
+#price .pr-actions .pr-reset,#price .pr-actions .pr-reset:disabled,#price .pr-actions .pr-reset:not(:disabled):hover{background:#c6101d;border-color:#c6101d!important;color:#fff}
