@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 14:08';
+const BUILD = '12-11 14:14';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -605,21 +605,21 @@ function renderPrice() {
   const list = [...priced, ...hits.filter(c => !hasPrice(c))];
 
   // düğmeler: yanında o seçimde kaç araç çıkacağı yazar
-  const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
+  const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && val !== '' && val !== 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
   const count = (skip, test) => src.filter(c => match(c, skip) && test(c)).length;
   // marka listesi: diğer filtrelere uyan markalar, adetleriyle
   const names = new Map(CARS.map(c => [brandKey(c), String(c.brand).trim()])), nBrand = new Map();
   src.forEach(c => { if (match(c, 'brand')) nBrand.set(brandKey(c), (nBrand.get(brandKey(c)) || 0) + 1); });
   if (f.brand && !nBrand.has(f.brand)) nBrand.set(f.brand, 0);
-  $('#pbrandlist').innerHTML = chip('brand', '', 'Tüm markalar', null) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
+  $('#pbrandlist').innerHTML = chip('brand', '', 'Tüm markalar', count('brand', () => true)) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
     .map(k => chip('brand', esc(k), esc(names.get(k)), nBrand.get(k))).join('') + '<p class="pb-none" hidden>Böyle bir marka yok.</p>';
   $('#pbrandlbl').textContent = f.brand ? names.get(f.brand) || f.brand : 'Tüm markalar';
   $('#pbrandbtn').classList.toggle('on', !!f.brand);
   searchBrands();
   $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
-  $('#pst').innerHTML = chip('st', '', 'Hepsi', null) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
-  $('#por').innerHTML = chip('or', '', 'Hepsi', null) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
-  $('#pmax').innerHTML = chip('max', 0, 'Hepsi', null) + BUDGETS.map(v => chip('max', v, v, null)).join('');
+  $('#pst').innerHTML = chip('st', '', 'Hepsi', count('st', () => true)) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
+  $('#por').innerHTML = chip('or', '', 'Hepsi', count('or', () => true)) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
+  $('#pmax').innerHTML = chip('max', 0, 'Hepsi', count('max', () => true)) + BUDGETS.map(v => chip('max', v, v, null)).join('');
 
   const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
