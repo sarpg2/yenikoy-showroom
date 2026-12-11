@@ -39,7 +39,7 @@
 
   let acc = read(ACC, null);
   let meta = read(META, { t: {}, s: {} }); // t: anahtarın son değişme zamanı, s: son bilinen değeri
-  let pending = null, busy = false, lastOk = 0, failed = false;
+  let pending = null, busy = false, signing = false, lastOk = 0, failed = false;
   const saveMeta = () => write(META, meta);
 
   // Her hesabın rastgele bir veri anahtarı vardır. Bu anahtar iki kez kilitlenip depoya konur:
@@ -91,7 +91,7 @@
   const localDoc = () => Object.fromEntries(KEYS.filter(k => val(k) != null).map(k => [k, [meta.t[k] || 0, val(k)]]));
 
   async function cycle() {
-    if (!acc || busy) return;
+    if (!acc || busy || signing) return;
     busy = true;
     try {
       detect();
@@ -185,7 +185,7 @@
       const r = await admin('list');
       if (!r.ok) throw new Error(r.err);
       adminData = r;
-    } catch { msg.textContent = 'Liste alınamadı.'; return; }
+    } catch (e) { msg.textContent = 'Liste alınamadı (' + (e.message || 'bağlantı') + ').'; return; }
     msg.textContent = note || '';
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     const button = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = fn; return b; };
@@ -196,11 +196,13 @@
     };
     const others = adminData.users.filter(x => x.u !== acc.u);
     if (!others.length) list.appendChild(el('p', '', 'Senden başka kayıtlı kullanıcı yok.'));
+    dlg.querySelector('h2').textContent = 'Kullanıcılar (' + others.length + ')';
     const mine = (adminData.users.find(x => x.u === acc.u) || { devs: [] }).devs.map(d => d.d).concat(dev);
     for (const x of others) {
       const card = el('div', 'acc-user' + (x.ban ? ' off' : ''));
-      const name = x.name || 'İsimsiz (uygulamayı henüz açmadı)';
+      const name = x.name || 'Adı henüz gelmedi';
       card.appendChild(el('h3', '', name + (x.ban ? ' · engelli' : '')));
+      if (!x.name) card.appendChild(el('p', '', 'Güncellemeden önce açılmış hesap. Sahibi uygulamayı bir kez açınca adı ve cihazı burada görünür.'));
       for (const d of x.devs.filter(d => !mine.includes(d.d))) {
         const row = el('div', 'acc-dev');
         row.appendChild(el('span', '', (d.ad || 'Cihaz') + ' · ' + new Date(d.t).toLocaleDateString('tr-TR') + (d.ban ? ' · engelli' : '')));
@@ -312,6 +314,7 @@
     const before = acc;
     err.textContent = 'Bekle…';
     all.forEach(b => { b.disabled = true; });
+    signing = true;
     try {
       if (view === 'pw') {
         const r = await post({ op: 'rekey', u: acc.u, id: acc.id, w1: await wrap(user, f.p.value, PW, acc.key) });
@@ -349,6 +352,7 @@
       if (!r.ok) throw new Error(r.err);
       merge(await unseal(r.data));
       write(ACC, acc); saveMeta(); btn.classList.add('on');
+      signing = false;
       await cycle();
       if (window.YK) { location.reload(); return; }
       enter();
@@ -357,7 +361,7 @@
       if (e.message === 'ban') lock();
       err.textContent = { ban: 'Bu cihaz engellendi.', engel: 'Bu kullanıcı engellendi.', sifre: view === 'forgot' ? 'Kurtarma kodu yanlış.' : 'Şifre yanlış.', yok: 'Böyle bir kullanıcı yok.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
       all.forEach(b => { b.disabled = false; });
-    }
+    } finally { signing = false; }
   }
   // ilk girişte hesaptaki veri geçerlidir; bu cihazdaki kayıtlı showroomlar kaybolmaz, birleştirilir
   function merge(doc) {
