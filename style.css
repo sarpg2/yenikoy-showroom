@@ -778,3 +778,21 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .pb-list button i{min-width:32px;padding:3px 8px;border-radius:999px;background:rgba(128,128,128,.18);text-align:center;font-variant-numeric:tabular-nums;opacity:.85}
 .pb-list button.on i{background:rgba(0,0,0,.14);opacity:1}
 .pb-list button:disabled .pbl{opacity:.5}
+
+/* distribütör marka kısayolları */
+.pb-row{display:flex;flex-wrap:wrap;gap:8px}
+.pb-anchor{position:relative}
+.pb-anchor .pb-pop{width:min(340px,calc(100vw - 32px))}
+.pb-quick{display:flex;flex-wrap:wrap;gap:8px}
+.pb-quick button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--s1);font-size:14px;white-space:nowrap}
+.pb-quick button.on{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+.pb-quick button:disabled{opacity:.45}
+.pb-quick .pbl{width:46px;height:34px}
+.pb-quick .pbn{flex:none;overflow:visible}
+.pb-quick i{font-style:normal;font-size:12px;opacity:.6;font-variant-numeric:tabular-nums}
+@media (max-width:560px){
+  .pb-anchor,.pb-quick{width:100%}
+  .pb-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pb-quick button{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:12.5px}
+  .pb-quick i{display:none}
+}

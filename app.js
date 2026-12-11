@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:08';
+const BUILD = '12-11 17:11';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -679,6 +679,11 @@ function renderPrice() {
   const allIcon = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>';
   $('#pbrandlist').innerHTML = chip('brand', '', row(allIcon, 'Tüm markalar'), count('brand', () => true)) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
     .map(k => chip('brand', esc(k), row(logoHTML(sample.get(k)), esc(names.get(k))), nBrand.get(k))).join('') + '<p class="pb-none" hidden>Böyle bir marka yok.</p>';
+  // distribütörü olduğumuz markalar: tek dokunuşla seç, tekrar dokununca bırak
+  $('#pquick').innerHTML = ['Aston Martin', 'Morgan', 'Hongqi'].map(n => {
+    const k = brandKey({ brand: n });
+    return chip('brand', k, row(logoHTML({ brand: n }), n), nBrand.get(k) || 0);
+  }).join('');
   $('#pbrandlbl').textContent = f.brand ? names.get(f.brand) || f.brand : 'Tüm markalar';
   $('#pbrandbtn').classList.toggle('on', !!f.brand);
   searchBrands();
