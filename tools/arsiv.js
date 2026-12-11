@@ -1,6 +1,6 @@
 // Panelin arşiv listesini çekip arsiv.json'a yazar (GitHub Actions, gecede bir; Claude/token harcamaz).
 // Gerekli: PANEL_USER, PANEL_PASS. Dosya, eşitleme deposundaki açık anahtarla kilitlenir:
-// arşivi yalnız onaylı kullanıcı hesabı açabilir. Plaka, şase ve kişi bilgisi alınmaz.
+// arşivi yalnız onaylı kullanıcı hesabı açabilir. Şase ve kişi bilgisi alınmaz.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const P = require('./parse.js');
 const oturum = require('./oturum.js');
@@ -47,10 +47,10 @@ async function login() {
 const BRAND = { 'mercedes - benz': 'Mercedes-Benz', 'rolls royce': 'Rolls-Royce', 'land rover': 'Land Rover', 'aston martin': 'Aston Martin', 'alfa romeo': 'Alfa Romeo' };
 const pretty = s => String(s || '').split(' ').map(w => (/\d/.test(w) || w.length <= 3 || w !== w.toLocaleUpperCase('tr') ? w : w[0] + w.slice(1).toLocaleLowerCase('tr'))).join(' ').trim();
 const IMG = 'https://yenikoymotors.com/img/araclar/';
-// sıra: no, yıl, marka, model, renk, km, fiyat, euro mu, konsinye mi, giriş tarihi, küçük resim, 0 km mi
+// sıra: no, yıl, marka, model, renk, km, fiyat, euro mu, konsinye mi, giriş tarihi, küçük resim, 0 km mi, plaka
 const compact = r => [r.no, r.yil, BRAND[r.marka.toLowerCase()] || pretty(r.marka), pretty(r.modelFull.replace(/^diğer model\s*/i, '')),
   pretty(r.durumRenk.split(' / ').slice(1).join(' / ')), r.km, r.fiyat >= 100000 ? r.fiyat : 0, r.pb === 'EUR' ? 1 : 0,
-  /kons/i.test(r.stok) ? 1 : 0, r.giris, r.img.startsWith(IMG) ? r.img.slice(IMG.length) : '', /^(0 KM|SIFIR)/.test(r.durumRenk) ? 1 : 0];
+  /kons/i.test(r.stok) ? 1 : 0, r.giris, r.img.startsWith(IMG) ? r.img.slice(IMG.length) : '', /^(0 KM|SIFIR)/.test(r.durumRenk) ? 1 : 0, r.plaka || ''];
 
 
 (async () => {

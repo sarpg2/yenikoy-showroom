@@ -155,15 +155,26 @@ async function fileBox(rows, prev) {
     try { const f = parseFiles(await html(url).catch(() => html(url))); if (f.length) map[id] = f; } catch { failed++; }
   });
   if (failed > 5) { console.log(failed + ' araçta dosya listesi alınamadı, eski liste korunuyor'); return prev; }
+  console.log(Object.keys(map).length + ' araçta yüklü dosya');
+  return lock(map, pub, prev);
+}
+function lock(map, pub, prev) {
   const plain = JSON.stringify(Object.fromEntries(Object.keys(map).sort().map(k => [k, map[k]])));
   const h = crypto.createHash('sha256').update(pub + plain).digest('hex');
-  console.log(Object.keys(map).length + ' araçta yüklü dosya');
   if (prev && prev.h === h) return prev;
   const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ct = Buffer.concat([c.update(plain, 'utf8'), c.final(), c.getAuthTag()]);
   const rsa = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
   const k = crypto.publicEncrypt({ key: rsa, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
   return { h, k: k.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64') };
+}
+// plakalar: showroom parolası yetmez, onaylı hesap gerekir
+async function plateBox(rows, prev) {
+  const map = Object.fromEntries(rows.filter(r => r.plaka).map(r => [r.id, r.plaka]));
+  console.log(Object.keys(map).length + ' araçta plaka');
+  if (!Object.keys(map).length) return prev;
+  const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
+  return pub ? lock(map, pub, prev) : prev;
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const it = items[i++]; await fn(it); } })); }
 
@@ -214,7 +225,9 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   console.log(CARS.filter(c => c.sah).length + ' araçta sahibinden linki');
   let FILES = prevData.FILES;
   if (!OFFLINE) try { FILES = await fileBox(rows, prevData.FILES); } catch (e) { console.log('Dosya listesi alınamadı:', e.message); }
-  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE, FILES };
+  let PLATES = prevData.PLATES;
+  if (!OFFLINE) try { PLATES = await plateBox(rows, prevData.PLATES); } catch (e) { console.log('Plakalar alınamadı:', e.message); }
+  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE, FILES, PLATES };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
   if (strip(next) === strip(prevData)) { console.log('Değişiklik yok.'); return; }
   next.DATA_DATE = today;

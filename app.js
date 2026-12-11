@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:42';
+const BUILD = '12-11 17:47';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -320,7 +320,7 @@ function paletteList() {
   const q = pal.q.trim().toLocaleLowerCase('tr'), p = placed();
   return CARS.filter(c => (!pal.hidePlaced || !p.has(c.id)) &&
     (pal.f === 'all' || (pal.f === 'show' && isShow(c)) || (pal.f === 'izm' && isIzm(c)) || (pal.f === 'stok' && c.status === 'STOK') || (pal.f === 'kons' && kStatus(c))) &&
-    (!q || [c.brand, c.model, c.color, c.year, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q)));
+    (!q || plateHit(c, q) || [c.brand, c.model, c.color, c.year, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q)));
 }
 function renderPalette() {
   const list = paletteList(), box = $('#palGrid');
@@ -614,13 +614,21 @@ ovStage.addEventListener('touchend', e => {
   if (!e.touches.length && !zoomed() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (onPic && stepPhoto ? stepPhoto : step)(dx < 0 ? 1 : -1); // fotoğrafın üstünde kaydırınca fotoğraf değişir
 });
 
+// ---------- plaka ile arama ----------
+// plakalar yalnız onaylı hesapta açılır; "34 abc 123", "34abc123" ya da "abc123" yazılabilir
+function plateKey(s) { return String(s || '').toLocaleUpperCase('tr').split('İ').join('I').replace(/[^A-Z0-9]/g, ''); }
+function plateHit(c, raw) { const k = plateKey(raw); return k.length >= 3 && /[0-9]/.test(k) && /[A-Z]/.test(k) && !!c.plate && c.plate.includes(k); }
+function plateShow(p) { return String(p).replace(/^([0-9]{2})([A-Z]+)([0-9]+)$/, '$1 $2 $3'); }
+if (window.PLATES && window.ykFiles) window.ykFiles(window.PLATES)
+  .then(m => { if (m) CARS.forEach(c => { if (m[c.panelId]) c.plate = m[c.panelId]; }); }).catch(() => {});
+
 // ---------- liste ----------
 let filt = 'all';
 function renderList() {
   const q = $('#q').value.trim().toLocaleLowerCase('tr'), p = placed();
   let a = [...CARS];
   if (filt === 'show') a = a.filter(isShow); else if (filt === 'izm') a = a.filter(isIzm); else if (filt !== 'all') a = a.filter(c => c.status === filt);
-  if (q) a = a.filter(c => [c.brand, c.model, c.color, c.interior, c.engine, c.gearbox, c.year, c.origin, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q));
+  if (q) a = a.filter(c => plateHit(c, q) || [c.brand, c.model, c.color, c.interior, c.engine, c.gearbox, c.year, c.origin, c.loc, c.no].join(' ').toLocaleLowerCase('tr').includes(q));
   const s = $('#sort').value;
   if (s === 'plan') { const o = planOrder(); a.sort((x, y) => (o.indexOf(x.id) < 0 ? 999 : o.indexOf(x.id)) - (o.indexOf(y.id) < 0 ? 999 : o.indexOf(y.id))); }
   if (s === 'brand') a.sort((x, y) => title(x).localeCompare(title(y), 'tr'));
@@ -696,10 +704,10 @@ function loadArchive() {
     const box = await r.json(), list = window.ykFiles && await window.ykFiles(box);
     if (!list) throw new Error('Arşiv açılamadı. Hesabına giriş yapıp tekrar dene.');
     archDate = box.date || '';
-    ARCH = list.map(([no, year, brand, model, color, km, priceNum, eur, kons, entry, img, zero]) => ({
+    ARCH = list.map(([no, year, brand, model, color, km, priceNum, eur, kons, entry, img, zero, plate]) => ({
       no, year, brand, model, color, priceNum, entry, extra: '', loc: '', cur: eur ? 'EUR' : 'TL',
       km: km.toLocaleString('tr-TR') + ' KM', status: kons ? 'KONSİNYE' : 'STOK', cond: zero ? '0 KM' : '2. EL',
-      photo: img ? 'https://yenikoymotors.com/img/araclar/' + img : '',
+      photo: img ? 'https://yenikoymotors.com/img/araclar/' + img : '', plate: plate || '',
     }));
   })().catch(e => { archMsg = e.message && !/fetch|JSON/i.test(e.message) ? e.message : 'Arşiv indirilemedi. Bağlantını kontrol et.'; })
     .finally(() => { archLoad = null; if (pSrc === 'arsiv') renderPrice(false); });
@@ -709,13 +717,13 @@ function renderPrice(retry) {
   if (ar && retry !== false) loadArchive();
   const all = ar ? ARCH || [] : CARS;
   $('#price').classList.toggle('arsiv', ar);
-  $('#pq').placeholder = ar ? 'Arşivde ara: model, yıl, renk' : 'Yaz: sedan 5m · dizel suv 10m · bmw kons';
+  $('#pq').placeholder = ar ? 'Arşivde ara: model, yıl, plaka' : 'Yaz: sedan 5m · bmw kons · plaka';
   const typed = parseQuery($('#pq').value);
   const f = { brand: pf.brand, body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
   if (ar) Object.assign(f, { body: '', or: '', max: 0, min: 0, fuel: '' }); // arşivde bu bilgiler yok
   const plan = new Set(planOrder());
   const src = all.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
-  const match = (c, skip) => (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (ar || bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
+  const match = (c, skip) => plateHit(c, $('#pq').value) || (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (ar || bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
     && (skip === 'st' || !f.st || c.status === f.st) && (skip === 'or' || !f.or || importOf(c) === f.or)
     && (!f.fuel || fuelOf(c) === f.fuel) && (!f.cond || String(c.cond).startsWith(f.cond))
     && (skip === 'max' || ((!f.max || (hasPrice(c) && c.priceNum <= f.max * 1e6)) && (!f.min || c.priceNum >= f.min * 1e6)))
@@ -759,12 +767,12 @@ function renderPrice(retry) {
   const card = c => {
     const meta = [c.year, c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · ');
     const where = [c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', pSrc === 'plan' ? '' : (c.loc || '').replace(/^.*?([^-]+\/.*)$/, '$1').trim()].filter(Boolean).join(' · ');
-    return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(where)}</small></span></button>`;
+    return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(where)}</small>${plateHit(c, $('#pq').value) ? `<small><b>${esc(plateShow(c.plate))}</b></small>` : ''}</span></button>`;
   };
   const archCard = c => {
     const meta = [c.year, c.km, okTxt(c.color) ? c.color : ''].filter(Boolean).join(' · ');
     const when = [c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', c.entry ? 'giriş ' + c.entry : ''].filter(Boolean).join(' · ');
-    return `<div class="pr-card arch"><span class="pr-ph">${imgTag(c.photo)}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(when)}</small></span></div>`;
+    return `<div class="pr-card arch"><span class="pr-ph">${imgTag(c.photo)}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(when)}</small>${c.plate ? `<small>${esc(plateShow(c.plate))}</small>` : ''}</span></div>`;
   };
   if (ar) {
     const key = JSON.stringify([f, $('#pq').value]);

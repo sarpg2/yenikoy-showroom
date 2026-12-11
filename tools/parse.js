@@ -21,8 +21,9 @@
       const kmIn = tr.querySelector('[data-field="km"] input');
       const side = clean([...tr.querySelectorAll('td')].find(td => /Giriş T\./.test(td.textContent))?.textContent || '');
       const img = tr.querySelector('img')?.getAttribute('src') || '';
+      const plaka = ((txt.match(/Plaka\s*:\s*(.*?)\s*(?:Şase|$)/) || [])[1] || '').toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/[^A-Z0-9]/g, '');
       rows.push({
-        id, no: bs[0] || '', yil: +yil || 0, marka, modelFull, durumRenk: clean(dc),
+        plaka: plaka.length >= 5 && plaka.length <= 10 ? plaka : '', id, no: bs[0] || '', yil: +yil || 0, marka, modelFull, durumRenk: clean(dc),
         loc, fiyat: +(priceIn && priceIn.value) || 0, pb: /€/.test(priceTx?.textContent || '') ? 'EUR' : 'TL',
         km: +(kmIn && kmIn.value) || 0,
         giris: (side.match(/Giriş T\.\s*([\d.]+)/) || [])[1] || '',

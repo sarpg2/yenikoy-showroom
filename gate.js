@@ -25,7 +25,7 @@
   }
   async function start(d) {
     await window.ykUser; // kullanıcı oturumu olmadan uygulama yüklenmez
-    window.CARS = d.CARS; window.ZONES = d.ZONES; window.DATA_DATE = d.DATA_DATE; window.FILES = d.FILES;
+    window.CARS = d.CARS; window.ZONES = d.ZONES; window.DATA_DATE = d.DATA_DATE; window.FILES = d.FILES; window.PLATES = d.PLATES;
     el.remove(); document.body.classList.remove('locked');
     const s = document.createElement('script'); s.src = 'app.js?v=' + Date.now(); document.body.appendChild(s);
   }
