@@ -756,3 +756,7 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 @media (max-width: 420px) { #btnBell:not([hidden]) ~ #btnUser, #btnBell:not([hidden]), #btnBell:not([hidden]) ~ #btnTheme { width: 34px; height: 34px; } #btnBell:not([hidden]) ~ #btnReset { padding-left: 9px; padding-right: 9px; font-size: 12px; } }
 
 #btnBell svg { width: 19px; height: 19px; }
+
+.acc-pwrow { display: flex; position: relative; }
+.acc-box .acc-pwrow input { flex: 1; width: 100%; min-width: 0; padding-right: 76px; }
+.acc-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 38px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--ac); }

@@ -350,6 +350,13 @@
     }[view];
     if (view === 'me') dlg.querySelector('h2').textContent = acc.user;
     if (view === 'code') dlg.querySelector('.acc-code').textContent = shownCode;
+    // şifre alanında "Göster": otomatik doldurulan yanlış şifre görülebilsin
+    for (const i of dlg.querySelectorAll('input[type="password"]')) {
+      const row = document.createElement('div'); row.className = 'acc-pwrow';
+      const eye = document.createElement('button'); eye.type = 'button'; eye.className = 'acc-eye'; eye.textContent = 'Göster';
+      eye.onclick = () => { const on = i.type === 'password'; i.type = on ? 'text' : 'password'; eye.textContent = on ? 'Gizle' : 'Göster'; };
+      i.before(row); row.append(i, eye);
+    }
     dlg.hidden = false;
     status();
     const f = dlg.querySelector('form');
