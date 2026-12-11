@@ -26,11 +26,25 @@
   let pending = null, busy = false, lastOk = 0, failed = false;
   const saveMeta = () => write(META, meta);
 
-  async function derive(user, pass) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('yk-sync:' + user), iterations: 300000, hash: 'SHA-256' }, base, 512);
-    return { user, key: b64(bits.slice(0, 32)), id: await sha(bits.slice(32)), u: await sha('yk-user:' + user) };
+  // Her hesabın rastgele bir veri anahtarı vardır. Bu anahtar iki kez kilitlenip depoya konur:
+  // biri şifreyle, biri kurtarma koduyla. "Şifremi unuttum" kodla açıp yeni şifreyle yeniden kilitler.
+  async function lockKey(user, secret, tag) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode(tag + user), iterations: 300000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
+  async function wrap(user, secret, tag, key) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return b64(iv) + '.' + b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lockKey(user, secret, tag), unb64(key)));
+  }
+  async function unwrap(user, secret, tag, box) {
+    const [iv, ct] = box.split('.');
+    try { return b64(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await lockKey(user, secret, tag), unb64(ct))); }
+    catch { throw new Error('yok'); }
+  }
+  const PW = 'yk-sync:', REC = 'yk-rec:';
+  const account = async (user, key) => ({ user, key, id: await sha('yk-id:' + key), u: await sha('yk-user:' + user) });
+  const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(12))].map((n, i) => (i && i % 4 === 0 ? '-' : '') + A[n % 32]).join(''); };
+  const cleanCode = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const aes = use => crypto.subtle.importKey('raw', unb64(acc.key), 'AES-GCM', false, [use]);
   async function seal(doc) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -41,7 +55,8 @@
     const [iv, ct] = s.split('.');
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await aes('decrypt'), unb64(ct))));
   }
-  const get = async () => (await fetch(URL_ + '?id=' + acc.id + '&_=' + Date.now(), { cache: 'no-store' })).json();
+  const ask = async q => (await fetch(URL_ + '?' + q + '&_=' + Date.now(), { cache: 'no-store' })).json();
+  const get = () => ask('id=' + acc.id);
   // text/plain: tarayıcı ön istek göndermez (Apps Script bunu karşılayamıyor)
   const post = async body => (await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })).json();
 
@@ -126,51 +141,86 @@
     el.textContent = failed ? 'Şu an eşitlenemiyor, internet gelince tekrar denenecek.' : lastOk ? 'Son eşitleme: ' + new Date(lastOk).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : 'Eşitleniyor…';
   };
   const close = () => { dlg.hidden = true; apply(); };
-  function open() {
-    dlg.innerHTML = acc
-      ? `<div class="acc-box" role="dialog" aria-label="Kullanıcı"><button type="button" class="acc-x" aria-label="Kapat">×</button>
-          <h2></h2><p>Bu kullanıcıyla girilen bütün cihazlar aynı planı ve kayıtları görür.</p><p class="acc-st"></p>
-          <button type="button" class="acc-main" data-a="now">Şimdi eşitle</button><button type="button" data-a="out">Çıkış yap</button></div>`
-      : `<form class="acc-box" role="dialog" aria-label="Kullanıcı girişi"><button type="button" class="acc-x" aria-label="Kapat">×</button>
-          <h2>Giriş yap</h2><p>Aynı kullanıcıyla girdiğin cihazlar aynı planı ve kayıtları görür.</p>
-          <input name="u" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24">
-          <input name="p" type="password" placeholder="Şifre (en az 6 karakter)" autocomplete="current-password" required minlength="6">
-          <p class="acc-err" role="alert"></p>
-          <button class="acc-main" value="in">Giriş yap</button><button value="new">Yeni kullanıcı oluştur</button></form>`;
-    if (acc) dlg.querySelector('h2').textContent = acc.user;
+  const X = '<button type="button" class="acc-x" aria-label="Kapat">×</button>';
+  const field = (name, type, ph, extra) => `<input name="${name}" type="${type}" placeholder="${ph}" autocapitalize="none" spellcheck="false" required ${extra || ''}>`;
+  const USER = () => field('u', 'text', 'Kullanıcı adı', 'autocomplete="username" minlength="3" maxlength="24"');
+  const NEWPW = ph => field('p', 'password', ph, 'autocomplete="new-password" minlength="6"');
+  function open(view) {
+    view = view || (acc ? 'me' : 'in');
+    dlg.innerHTML = {
+      me: `<div class="acc-box" role="dialog" aria-label="Kullanıcı">${X}<h2></h2>
+          <p>Bu kullanıcıyla girilen bütün cihazlar aynı planı ve kayıtları görür.</p><p class="acc-st"></p>
+          <button type="button" class="acc-main" data-a="now">Şimdi eşitle</button><button type="button" data-a="v-pw">Şifre değiştir</button><button type="button" data-a="out">Çıkış yap</button></div>`,
+      in: `<form class="acc-box" aria-label="Giriş">${X}<h2>Giriş yap</h2><p>Aynı kullanıcıyla girdiğin cihazlar aynı planı ve kayıtları görür.</p>
+          ${USER()}${field('p', 'password', 'Şifre', 'autocomplete="current-password" minlength="6"')}<p class="acc-err" role="alert"></p>
+          <button class="acc-main" value="in">Giriş yap</button><button type="button" data-a="v-new">Yeni kullanıcı oluştur</button><button type="button" class="acc-link" data-a="v-forgot">Şifremi unuttum</button></form>`,
+      new: `<form class="acc-box" aria-label="Yeni kullanıcı">${X}<h2>Yeni kullanıcı</h2><p>Kullanıcı adını ve şifreni kendin belirle. Şifre en az 6 karakter.</p>
+          ${USER()}${NEWPW('Şifre')}<p class="acc-err" role="alert"></p>
+          <button class="acc-main" value="new">Kullanıcı oluştur</button><button type="button" class="acc-link" data-a="v-in">Hesabım var, giriş yap</button></form>`,
+      forgot: `<form class="acc-box" aria-label="Şifremi unuttum">${X}<h2>Şifremi unuttum</h2><p>Hesabı açarken verilen kurtarma kodunu yaz ve yeni şifre belirle.</p>
+          ${USER()}${field('c', 'text', 'Kurtarma kodu (XXXX-XXXX-XXXX)', 'autocomplete="off"')}${NEWPW('Yeni şifre')}<p class="acc-err" role="alert"></p>
+          <button class="acc-main" value="forgot">Şifreyi yenile</button><button type="button" class="acc-link" data-a="v-in">Geri dön</button></form>`,
+      pw: `<form class="acc-box" aria-label="Şifre değiştir">${X}<h2>Şifre değiştir</h2><p>Diğer cihazlarda açık oturumlar açık kalır.</p>
+          ${NEWPW('Yeni şifre')}<p class="acc-err" role="alert"></p>
+          <button class="acc-main" value="pw">Kaydet</button><button type="button" class="acc-link" data-a="v-me">Vazgeç</button></form>`,
+      code: `<div class="acc-box" role="dialog" aria-label="Kurtarma kodu">${X}<h2>Kurtarma kodun</h2><p>Şifreni unutursan bununla yenilersin. Ekran görüntüsü al ya da bir yere yaz: bir daha gösterilmez.</p>
+          <output class="acc-code"></output><button type="button" data-a="copy">Kopyala</button><button type="button" class="acc-main" data-a="v-me">Kaydettim</button></div>`,
+    }[view];
+    if (view === 'me') dlg.querySelector('h2').textContent = acc.user;
+    if (view === 'code') dlg.querySelector('.acc-code').textContent = shownCode;
     dlg.hidden = false;
     status();
     const f = dlg.querySelector('form');
-    if (f) f.onsubmit = e => { e.preventDefault(); sign(f, e.submitter && e.submitter.value === 'new'); };
+    if (f) f.onsubmit = e => { e.preventDefault(); sign(f, view); };
   }
-  async function sign(f, create) {
+  let shownCode = '';
+  async function sign(f, view) {
     const err = f.querySelector('.acc-err'), all = f.querySelectorAll('.acc-box > button:not(.acc-x)');
-    const user = f.u.value.trim().toLocaleLowerCase('tr');
-    err.textContent = create ? 'Oluşturuluyor…' : 'Giriş yapılıyor…';
+    const user = f.u ? f.u.value.trim().toLocaleLowerCase('tr') : acc.user;
+    const before = acc;
+    err.textContent = 'Bekle…';
     all.forEach(b => { b.disabled = true; });
     try {
-      const next = await derive(user, f.p.value);
-      acc = next;
-      if (create) {
+      if (view === 'pw') {
+        const r = await post({ op: 'rekey', u: acc.u, id: acc.id, w1: await wrap(user, f.p.value, PW, acc.key) });
+        if (!r.ok) throw new Error(r.err);
+        open('me');
+        dlg.querySelector('.acc-st').textContent = 'Şifren değişti.';
+        return;
+      }
+      if (view === 'new') {
+        const key = b64(crypto.getRandomValues(new Uint8Array(32))), code = newCode();
+        const next = await account(user, key);
+        acc = next;
         const now = Date.now();
         meta = { t: {}, s: {} };
         KEYS.forEach(k => { if (val(k) != null) { meta.t[k] = now; meta.s[k] = val(k); } });
-        const r = await post({ op: 'create', u: next.u, id: next.id, data: await seal(localDoc()) });
+        const r = await post({ op: 'create', u: next.u, id: next.id, data: await seal(localDoc()), w1: await wrap(user, f.p.value, PW, key), w2: await wrap(user, cleanCode(code), REC, key) });
         if (!r.ok) throw new Error(r.err);
-      } else {
-        const r = await get();
-        if (!r.ok) throw new Error(r.err);
-        merge(await unseal(r.data));
+        write(ACC, acc); saveMeta(); btn.classList.add('on'); lastOk = Date.now();
+        shownCode = code;
+        open('code');
+        return;
       }
-      write(ACC, acc); saveMeta();
-      btn.classList.add('on');
-      if (!create && window.YK) { await cycle(); location.reload(); return; }
-      lastOk = Date.now();
+      const box = await ask('u=' + await sha('yk-user:' + user));
+      if (!box.ok) throw new Error(box.err);
+      const key = view === 'forgot' ? await unwrap(user, cleanCode(f.c.value), REC, box.w2) : await unwrap(user, f.p.value, PW, box.w1);
+      const next = await account(user, key);
+      if (view === 'forgot') {
+        const w = await post({ op: 'rekey', u: next.u, id: next.id, w1: await wrap(user, f.p.value, PW, key) });
+        if (!w.ok) throw new Error(w.err);
+      }
+      acc = next;
+      const r = await get();
+      if (!r.ok) throw new Error(r.err);
+      merge(await unseal(r.data));
+      write(ACC, acc); saveMeta(); btn.classList.add('on');
       await cycle();
-      open();
+      if (window.YK) { location.reload(); return; }
+      open('me');
     } catch (e) {
-      acc = null;
-      err.textContent = { yok: 'Kullanıcı adı ya da şifre yanlış.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
+      acc = before;
+      err.textContent = { yok: view === 'forgot' ? 'Kullanıcı adı ya da kurtarma kodu yanlış.' : 'Kullanıcı adı ya da şifre yanlış.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
       all.forEach(b => { b.disabled = false; });
     }
   }
@@ -189,11 +239,13 @@
     theme();
   }
 
-  btn.addEventListener('click', open);
+  btn.addEventListener('click', () => open());
   btn.classList.toggle('on', !!acc);
   dlg.addEventListener('click', e => {
     if (e.target === dlg || e.target.closest('.acc-x')) return close();
     const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a.startsWith('v-')) return open(a.dataset.a.slice(2));
+    if (a.dataset.a === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(shownCode).then(() => { a.textContent = 'Kopyalandı'; }, () => {}); return; }
     if (a.dataset.a === 'now') { lastOk = 0; status(); cycle(); }
     if (a.dataset.a === 'out') { acc = null; pending = null; localStorage.removeItem(ACC); localStorage.removeItem(META); btn.classList.remove('on'); close(); }
   });

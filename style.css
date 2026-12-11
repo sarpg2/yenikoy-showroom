@@ -669,3 +669,5 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
   #floor .tile .blogo{width:28px;height:20px;border-radius:5px;top:4px}
   #floor .tile .rot{top:28px}
 }
+.acc-box>button.acc-link{border:0;min-height:36px;font-weight:500;color:var(--mu);text-decoration:underline;text-underline-offset:3px}
+.acc-code{display:block;padding:14px 8px;border-radius:12px;border:1px dashed var(--line);background:var(--bg);text-align:center;font-size:20px;font-weight:700;letter-spacing:.06em;font-family:ui-monospace,Consolas,monospace;user-select:all;-webkit-user-select:all}
