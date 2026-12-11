@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-10 13:03';
+const BUILD = '12-11 13:58';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -37,6 +37,18 @@ const store = {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const fmt = n => n.toLocaleString('tr-TR');
 const money = c => c.priceNum ? fmt(c.priceNum) + ' ' + (c.cur === 'EUR' ? '€' : c.cur || 'TL') : 'Fiyat yok';
+const hoverPrice = c => c.priceNum >= 100000 ? money(c) : 'Fiyat yok'; // panelde 1.000 TL gibi yer tutucular var
+// marka logoları: açık logo seti (github.com/filippofilip95/car-logos-dataset), yüklenemezse kutu gizlenir
+const logoHTML = c => {
+  const k = String(c.brand || '').toLocaleLowerCase('en').replace(/ı/g, 'i').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '').replace('ds-automobiles', 'ds');
+  return `<span class="blogo"><img src="https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/${k}.png" alt="${esc(c.brand)}" loading="lazy" draggable="false" onerror="this.parentNode.style.visibility='hidden'"></span>`;
+};
+// sahibinden araması: marka + modelin ilk iki kelimesi (tam model adı sonuç vermeyecek kadar uzun oluyor)
+const sahURL = c => {
+  const words = [...new Set(String(c.model || '').split(' ').filter(w => w && w !== '-'))].slice(0, 2);
+  const q = encodeURIComponent([c.brand, ...words].join(' '));
+  return `https://www.sahibinden.com/kelime-ile-arama?query_text_mf=${q}&query_text=${q}`;
+};
 const kStatus = c => c.status === 'KONSİNYE';
 const title = c => `${c.brand} ${c.model}`;
 const isShow = c => c.loc === 'İstanbul / Showroom';
@@ -236,7 +248,7 @@ function renderPlan() {
 }
 function tile(c) {
   const t = document.createElement('div'); t.className = 'tile'; t.dataset.id = c.id;
-  t.innerHTML = `<span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
+  t.innerHTML = `${logoHTML(c)}<span class="tprice">${hoverPrice(c)}</span><span class="dot ${kStatus(c) ? 'k' : ''}"></span>${c.cutout ? `<div class="pic">${imgTag(cutoutSrc(c))}</div>` : silHTML(c)}<div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div><div class="rot"><button data-d="-15" title="Sola çevir">↺</button><button data-d="0" title="Düzelt">⟂</button><button data-d="15" title="Sağa çevir">↻</button></div>`;
   return t;
 }
 
@@ -267,7 +279,7 @@ function paletteList() {
 function renderPalette() {
   const list = paletteList(), box = $('#palGrid');
   $('#palCount').textContent = `${list.length} araç`;
-  box.innerHTML = list.slice(0, pal.n).map(c => `<div class="pcard" data-id="${c.id}"><span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div></div>`).join('') || '<div class="empty">Bu filtrede araç yok.</div>';
+  box.innerHTML = list.slice(0, pal.n).map(c => `<div class="pcard" data-id="${c.id}"><span class="tprice">${hoverPrice(c)}</span><span class="dot ${kStatus(c) ? 'k' : ''}"></span><div class="pic">${imgTag(photoOf(c))}</div><div class="cap"><b>${esc(c.model)}</b><i>${c.year} · ${esc(c.brand)}</i></div></div>`).join('') || '<div class="empty">Bu filtrede araç yok.</div>';
   $('#palMore').hidden = list.length <= pal.n; $('#palMore').textContent = `Daha fazla göster (${list.length - pal.n})`;
 }
 $('#palQ').oninput = e => { pal.q = e.target.value; pal.n = 60; renderPalette(); };
@@ -412,6 +424,7 @@ function showCard(back) {
   const inPlan = !!findSlot(c.id);
   const b = $('#ovPlan'); b.textContent = inPlan ? 'Plandan çıkar' : 'Plana ekle'; b.classList.toggle('out', inPlan);
   const f = $('#flip'); if (back) f.classList.add('back');
+  $('#ovSah').href = sahURL(c);
   const photos = photosOf(c), pic = $('.face.fr .pic', f);
   stepPhoto = null;
   if (photos.length > 1) {
