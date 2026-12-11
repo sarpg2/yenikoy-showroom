@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:14';
+const BUILD = '12-11 17:24';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -580,6 +580,16 @@ function openFiles(c) {
   });
 }
 $('#ovFiles').onclick = () => openFiles(byId[ovList[ovIdx]]);
+// müşteriye gönder: yalnız herkese açık bilgiler. Kime gideceğini kullanıcı seçer.
+$('#ovSend').onclick = () => {
+  const c = byId[ovList[ovIdx]]; if (!c) return;
+  const link = c.web || c.sah || photosOf(c).find(u => /^https/.test(u)) || '';
+  const text = ['Yeniköy Motors', [c.year, c.brand, c.model].filter(Boolean).join(' '),
+    [c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · '),
+    hasPrice(c) ? 'Fiyat: ' + money(c) : '', link].filter(Boolean).join('\n');
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch(() => {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+};
 const step = d => { ovIdx = (ovIdx + d + ovList.length) % ovList.length; showCard(false); };
 $('#ovPrev').onclick = () => step(-1); $('#ovNext').onclick = () => step(1); $('#ovClose').onclick = closeCard;
 $('#ovPlan').onclick = () => togglePlan(ovList[ovIdx]);
@@ -675,29 +685,54 @@ function parseQuery(raw) {
 const hay = c => trl([c.brand, c.model, c.extra, c.color, c.year, c.loc].join(' ')) + (/mercedes/i.test(c.brand) ? ' mercedes benz merso' : '') + (/range rover/i.test(c.model) ? ' range' : '');
 
 const hasPrice = c => c.priceNum >= 100000;
-function renderPrice() {
+// arşiv: gece çekilen arsiv.json, sekme ilk açıldığında indirilir; yalnız onaylı hesap açabilir
+let ARCH = null, archDate = '', archMsg = '', archLoad = null, archShow = 60;
+function loadArchive() {
+  if (ARCH || archLoad) return;
+  archMsg = 'Arşiv yükleniyor…';
+  archLoad = (async () => {
+    const r = await fetch('arsiv.json', { cache: 'no-cache' });
+    if (r.status === 404) throw new Error('Arşiv henüz çekilmedi. Gece güncellemesinden sonra burada olacak.');
+    const box = await r.json(), list = window.ykFiles && await window.ykFiles(box);
+    if (!list) throw new Error('Arşiv açılamadı. Hesabına giriş yapıp tekrar dene.');
+    archDate = box.date || '';
+    ARCH = list.map(([no, year, brand, model, color, km, priceNum, eur, kons, entry, img, zero]) => ({
+      no, year, brand, model, color, priceNum, entry, extra: '', loc: '', cur: eur ? 'EUR' : 'TL',
+      km: km.toLocaleString('tr-TR') + ' KM', status: kons ? 'KONSİNYE' : 'STOK', cond: zero ? '0 KM' : '2. EL',
+      photo: img ? 'https://yenikoymotors.com/img/araclar/' + img : '',
+    }));
+  })().catch(e => { archMsg = e.message && !/fetch|JSON/i.test(e.message) ? e.message : 'Arşiv indirilemedi. Bağlantını kontrol et.'; })
+    .finally(() => { archLoad = null; if (pSrc === 'arsiv') renderPrice(false); });
+}
+function renderPrice(retry) {
+  const ar = pSrc === 'arsiv';
+  if (ar && retry !== false) loadArchive();
+  const all = ar ? ARCH || [] : CARS;
+  $('#price').classList.toggle('arsiv', ar);
+  $('#pq').placeholder = ar ? 'Arşivde ara: model, yıl, renk' : 'Yaz: sedan 5m · dizel suv 10m · bmw kons';
   const typed = parseQuery($('#pq').value);
   const f = { brand: pf.brand, body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
+  if (ar) Object.assign(f, { body: '', or: '', max: 0, min: 0, fuel: '' }); // arşivde bu bilgiler yok
   const plan = new Set(planOrder());
-  const src = CARS.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
-  const match = (c, skip) => (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
+  const src = all.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
+  const match = (c, skip) => (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (ar || bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
     && (skip === 'st' || !f.st || c.status === f.st) && (skip === 'or' || !f.or || importOf(c) === f.or)
     && (!f.fuel || fuelOf(c) === f.fuel) && (!f.cond || String(c.cond).startsWith(f.cond))
     && (skip === 'max' || ((!f.max || (hasPrice(c) && c.priceNum <= f.max * 1e6)) && (!f.min || c.priceNum >= f.min * 1e6)))
-    && typed.words.every(w => w === 'range' ? /range rover/i.test(c.model) : hay(c).includes(w));
+    && typed.words.every(w => w === 'range' ? /range rover/i.test(c.model) : (c._h || (ar ? c._h = hay(c) : hay(c))).includes(w));
   const hits = src.filter(c => match(c));
   const priced = hits.filter(hasPrice).sort((x, y) => (x.priceNum - y.priceNum) * pDir);
-  const list = [...priced, ...hits.filter(c => !hasPrice(c))];
+  const list = ar ? hits : [...priced, ...hits.filter(c => !hasPrice(c))]; // arşiv panelin sırasıyla (yeniden eskiye)
 
   // düğmeler: yanında o seçimde kaç araç çıkacağı yazar
   const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && val !== '' && val !== 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;
   const count = (skip, test) => src.filter(c => match(c, skip) && test(c)).length;
   // marka listesi: diğer filtrelere uyan markalar, adetleriyle
-  const names = new Map(CARS.map(c => [brandKey(c), String(c.brand).trim()])), nBrand = new Map();
+  const names = new Map([...CARS, ...(ar ? all : [])].map(c => [brandKey(c), String(c.brand).trim()])), nBrand = new Map();
   src.forEach(c => { if (match(c, 'brand')) nBrand.set(brandKey(c), (nBrand.get(brandKey(c)) || 0) + 1); });
   if (f.brand && !nBrand.has(f.brand)) nBrand.set(f.brand, 0);
   // satır: logo yuvası + ad + adet (logo yüklenmezse yuva boş kalır, adlar kaymaz)
-  const sample = new Map(CARS.map(c => [brandKey(c), c]));
+  const sample = new Map([...(ar ? all : []), ...CARS].map(c => [brandKey(c), c]));
   const row = (logo, name) => `<span class="pbl" aria-hidden="true">${logo}</span><span class="pbn">${name}</span>`;
   const allIcon = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>';
   $('#pbrandlist').innerHTML = chip('brand', '', row(allIcon, 'Tüm markalar'), count('brand', () => true)) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
@@ -726,6 +761,23 @@ function renderPrice() {
     const where = [c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', pSrc === 'plan' ? '' : (c.loc || '').replace(/^.*?([^-]+\/.*)$/, '$1').trim()].filter(Boolean).join(' · ');
     return `<button class="pr-card" data-id="${c.id}"><span class="pr-ph">${imgTag(photoOf(c))}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(where)}</small></span></button>`;
   };
+  const archCard = c => {
+    const meta = [c.year, c.km, okTxt(c.color) ? c.color : ''].filter(Boolean).join(' · ');
+    const when = [c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', c.entry ? 'giriş ' + c.entry : ''].filter(Boolean).join(' · ');
+    return `<div class="pr-card arch"><span class="pr-ph">${imgTag(c.photo)}</span><span class="pr-tx"><strong${hasPrice(c) ? '' : ' class="none"'}>${hasPrice(c) ? money(c) : 'Fiyat yok'}</strong><b>${esc(title(c))}</b><small>${esc(meta)}</small><small>${esc(when)}</small></span></div>`;
+  };
+  if (ar) {
+    const key = JSON.stringify([f, $('#pq').value]);
+    if (key !== renderPrice.key) { renderPrice.key = key; archShow = 60; }
+    $('#pout').innerHTML = !ARCH ? `<p class="pr-empty">${esc(archMsg)}</p>`
+      : `<p class="pr-sum"><span>${hits.length.toLocaleString('tr-TR')} araç · arşiv ${esc(archDate)}</span></p>`
+        + (hits.length ? '<div class="pr-grid">' + hits.slice(0, archShow).map(archCard).join('') + '</div>' : '<p class="pr-empty">Bu seçime uyan araç yok.</p>')
+        + (hits.length > archShow ? '<button type="button" class="pr-more" id="pmore">Daha fazla göster</button>' : '');
+    const m = $('#pmore'); if (m) m.onclick = () => { $('.pr-grid').insertAdjacentHTML('beforeend', hits.slice(archShow, archShow + 60).map(archCard).join('')); archShow += 60; if (archShow >= hits.length) m.remove(); };
+    $('#preset').disabled = !any;
+    [...$('#psrc').children].forEach(x => x.classList.toggle('on', x.dataset.l === pSrc));
+    return;
+  }
   const SHOW = 60;
   $('#pout').innerHTML = `<p class="pr-sum"><span>${hits.length} araç${priced.length > 1 ? ` · ${mn(lo)} – ${mn(hi)} milyon TL` : ''} · panel ${esc(window.DATA_DATE || '')}</span></p>`
     + (list.length ? '<div class="pr-grid">' + list.slice(0, SHOW).map(card).join('') + '</div>' : `<p class="pr-empty">${pSrc === 'plan' && !plan.size ? 'Planda araç yok.' : 'Bu seçime uyan araç yok.' + (pSrc === 'plan' ? ' "Bütün Araçlar"a bak.' : '')}</p>`)

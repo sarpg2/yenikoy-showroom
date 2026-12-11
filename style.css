@@ -803,3 +803,11 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .fthumb.bad::after,.fpic.bad::after{content:'Açılamadı';position:absolute;top:50%;left:0;right:0;text-align:center;transform:translateY(-50%);font-size:13px;opacity:.7}
 .fthumb.bad img,.fpic.bad img{visibility:hidden}
 @keyframes fspin{to{transform:rotate(360deg)}}
+
+/* arşiv: yalnız marka, araç durumu ve arama */
+#price.arsiv #psort,#price.arsiv #pfilters .pf-group:not(.pf-brand):not(:has(#pst)){display:none}
+.pr-card.arch{cursor:default}
+/* müşteriye gönder: üst çubukta, kapatın yanında */
+.ovbar .ovsend{width:auto;display:flex;align-items:center;gap:8px;margin-left:auto;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700}
+.ovbar .ovsend svg{width:18px;height:18px;flex:none}
+.ovbar .ovsend + .x{margin-left:0}

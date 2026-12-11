@@ -112,6 +112,7 @@ function build(row, det, prev, pub) {
   applyPub(c, pub);
   const ilanNo = row.sah !== undefined ? row.sah : (prev && prev.sahNo) || '';
   if (ilanNo.length >= 8) { c.sahNo = ilanNo; c.sah = 'https://www.sahibinden.com/kelime-ile-arama?query_text=' + ilanNo; } // panelin kendi açtığı adres
+  const web = (pub && pub.__url) || (prev && prev.web); if (web) c.web = web; // aracın sitedeki sayfası (müşteriye gönderilir)
   c.photos = (pub && pub.__imgs) || (prev && prev.photos) || null; // sitedeki tüm fotoğraflar
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');

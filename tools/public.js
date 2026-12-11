@@ -33,7 +33,7 @@ async function fetchPublic(log = console.log) {
   }
   log(`Açık sitede ${Object.keys(urls).length} araç sayfası bulundu`);
   const out = {};
-  await pool(Object.entries(urls), 6, async ([id, u]) => { const h = await get(u), sp = parseSpecs(h), imgs = parseImgs(h, id); if (imgs.length) sp.__imgs = imgs; if (Object.keys(sp).length) out[id] = sp; });
+  await pool(Object.entries(urls), 6, async ([id, u]) => { const h = await get(u), sp = parseSpecs(h), imgs = parseImgs(h, id); if (imgs.length) { sp.__imgs = imgs; sp.__url = u; } if (Object.keys(sp).length) out[id] = sp; });
   log(`${Object.keys(out).length} aracın özellikleri okundu`);
   return out;
 }

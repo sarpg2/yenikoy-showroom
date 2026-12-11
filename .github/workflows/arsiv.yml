@@ -1,0 +1,44 @@
+name: Panel arşivi
+
+on:
+  schedule:
+    - cron: '41 0 * * *'   # her gece 03:41 (İstanbul)
+  push:
+    paths: ['tools/arsiv.trigger']   # elle hemen çalıştırmak için bu dosya değiştirilir
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arsiv
+  cancel-in-progress: false
+
+jobs:
+  arsiv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Bağımlılıklar
+        run: npm install --prefix tools --no-audit --no-fund
+      - name: Arşivi çek ve şifrele
+        env:
+          PANEL_USER: ${{ secrets.PANEL_USER }}
+          PANEL_PASS: ${{ secrets.PANEL_PASS }}
+        run: node tools/arsiv.js
+      - name: Değişiklik varsa yayınla
+        run: |
+          if [ -n "$(git status --porcelain arsiv.json)" ]; then
+            git config user.name "showroom-sync"
+            git config user.email "showroom-sync@users.noreply.github.com"
+            git add arsiv.json
+            git commit -m "Panel arşivi $(date -u +%F)"
+            git pull --rebase
+            git push
+          else
+            echo "Değişiklik yok."
+          fi

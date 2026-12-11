@@ -182,7 +182,9 @@
     const rsa = await privKey(); if (!rsa) return null;
     try {
       const aesKey = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(RSA, rsa, unb64(box.k)), 'AES-GCM', false, ['decrypt']);
-      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, aesKey, unb64(box.ct))));
+      const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, aesKey, unb64(box.ct));
+      // büyük listeler (arşiv) sıkıştırılmış gelir
+      return JSON.parse(box.z ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf));
     } catch { localStorage.removeItem(FKEY); return null; }
   };
   // yöneticiye: onay bekleyen sayısı kişi simgesinde görünür
