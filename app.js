@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:11';
+const BUILD = '12-11 17:14';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -506,17 +506,40 @@ const FOLDER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
 let fileMap = null, fileLoad = null;
 const loadFiles = () => fileLoad || (fileLoad = Promise.resolve(window.ykFiles ? window.ykFiles(window.FILES) : null)
   .catch(() => null).then(m => { fileMap = m; if (!m) fileLoad = null; return m; }));
+if (window.FILES) setTimeout(loadFiles, 100); // liste kart açılmadan hazır olsun
+// kartta biraz kalınırsa o aracın evrak resimleri önden iner (panel yavaş, tuşa basınca hazır olsun)
+const warmed = new Map();
+let warmT = 0;
+function warmFiles(c) {
+  clearTimeout(warmT);
+  if (navigator.connection && navigator.connection.saveData) return;
+  warmT = setTimeout(() => {
+    if (ov.hidden || byId[ovList[ovIdx]] !== c) return;
+    for (const [, , p] of (fileMap && fileMap[c.panelId]) || []) {
+      if (!isPic(p) || warmed.has(p)) continue;
+      const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = fileURL(p); warmed.set(p, img);
+      img.onerror = () => warmed.delete(p);
+    }
+  }, 800);
+}
 function setFiles(c) {
   const b = $('#ovFiles');
   const paint = () => {
-    if (!fileMap) { b.hidden = true; return; }
+    if (!fileMap) { // liste yoldayken tuş yerinde durur
+      b.hidden = !(window.FILES && fileLoad); b.disabled = true;
+      b.setAttribute('aria-label', 'Dosyalar yükleniyor');
+      b.innerHTML = FOLDER + '<span class="lbl">Dosyalar</span><b class="wait">…</b>';
+      return;
+    }
+    warmFiles(c);
     const n = (fileMap[c.panelId] || []).length;
     b.hidden = false; b.disabled = !n; b.dataset.id = c.id;
     b.setAttribute('aria-label', n ? 'Yüklü dosyalar (' + n + ')' : 'Yüklü dosya yok');
     b.innerHTML = FOLDER + '<span class="lbl">Dosyalar</span><b>' + n + '</b>';
   };
+  const pending = fileMap ? null : loadFiles();
   paint();
-  if (!fileMap) loadFiles().then(() => { if (byId[ovList[ovIdx]] === c) paint(); });
+  if (pending) pending.then(() => { if (byId[ovList[ovIdx]] === c) paint(); });
 }
 const fileURL = p => PANEL + encodeURI(p);
 const isPic = p => /\.(jpe?g|png|webp|gif)$/i.test(p);
@@ -526,7 +549,7 @@ function openFiles(c) {
   box.innerHTML = `<div class="fsheet" role="dialog" aria-modal="true" aria-label="Yüklü dosyalar">
     <header><div><h2>Yüklü dosyalar</h2><p>${esc(c.brand + ' ' + c.model)} · ${files.length} dosya</p></div><button type="button" class="fx" aria-label="Kapat">×</button></header>
     <div class="fgrid">${files.map(([cat, title, p], i) => `<button type="button" class="fcard" style="--i:${i}" data-i="${i}">
-      <span class="fthumb">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<em>${esc((p.split('.').pop() || '').toUpperCase())}</em>`}</span>
+      <span class="fthumb">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('bad')">` : `<em>${esc((p.split('.').pop() || '').toUpperCase())}</em>`}</span>
       <b>${esc(cat || 'Dosya')}</b><small>${esc(title && title !== cat ? title : '')}</small></button>`).join('')}</div></div>`;
   document.body.appendChild(box);
   let view = null, at = 0;
@@ -535,7 +558,7 @@ function openFiles(c) {
     const [cat, , p] = files[at];
     if (!view) { view = document.createElement('div'); view.className = 'fview'; box.appendChild(view); }
     view.innerHTML = `<header><b>${esc(cat || 'Dosya')}</b><span>${at + 1} / ${files.length}</span><a href="${esc(fileURL(p))}" target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a><button type="button" class="fback" aria-label="Geri">×</button></header>
-      <div class="fpic">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="${esc(cat)}" referrerpolicy="no-referrer">` : '<p>Bu dosyayı "Yeni sekmede aç" ile görüntüle.</p>'}</div>
+      <div class="fpic">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="${esc(cat)}" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('bad')">` : '<p>Bu dosyayı "Yeni sekmede aç" ile görüntüle.</p>'}</div>
       ${files.length > 1 ? '<button type="button" class="fnav prev" aria-label="Önceki">‹</button><button type="button" class="fnav next" aria-label="Sonraki">›</button>' : ''}`;
   };
   const back = () => { if (view) { view.remove(); view = null; return; } close(); };

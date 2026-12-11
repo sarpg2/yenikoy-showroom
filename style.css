@@ -796,3 +796,10 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
   .pb-quick button{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:12.5px}
   .pb-quick i{display:none}
 }
+
+/* evrak resmi inerken dönen halka; inmezse yazı */
+.fthumb:has(img),.fpic:has(img){position:relative}
+.fthumb:has(img):not(.ok):not(.bad)::after,.fpic:has(img):not(.ok):not(.bad)::after{content:'';position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid rgba(128,128,128,.3);border-top-color:var(--ac);border-radius:50%;animation:fspin .8s linear infinite;pointer-events:none}
+.fthumb.bad::after,.fpic.bad::after{content:'Açılamadı';position:absolute;top:50%;left:0;right:0;text-align:center;transform:translateY(-50%);font-size:13px;opacity:.7}
+.fthumb.bad img,.fpic.bad img{visibility:hidden}
+@keyframes fspin{to{transform:rotate(360deg)}}
