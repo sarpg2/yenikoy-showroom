@@ -61,6 +61,19 @@
     if (!ok && await refreshData()) ok = await tryAll(); // tarayıcıda eski veri dosyası kalmış olabilir
     if (!ok) { err.textContent = 'Showroom parolası yanlış. Hesap şifreni değil, showroom parolasını yaz.'; form.querySelector('#gpw').select(); }
   };
-  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
-  if (saved) attempt(saved, false).then(async ok => { if (!ok && await refreshData()) ok = await attempt(saved, false); if (!ok) { try { localStorage.removeItem(KEY); } catch {} } });
+  // kayıtlı parola varsa onunla; yoksa onaylı hesaptan gelen parolayla açılır. İkisi de olmazsa form kalır.
+  const tryOpen = async (pw, remember) => (await attempt(pw, remember)) || (await refreshData() && await attempt(pw, remember));
+  (async () => {
+    let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+    if (saved) {
+      if (await tryOpen(saved, false)) return;
+      try { localStorage.removeItem(KEY); } catch {}
+    }
+    if (!window.ykPass) return;
+    el.classList.add('wait');
+    await window.ykUser;
+    const pw = await window.ykPass().catch(() => null);
+    if (pw && await tryOpen(pw, true)) return;
+    el.classList.remove('wait');
+  })();
 })();

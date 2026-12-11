@@ -159,16 +159,28 @@
     const k = await crypto.subtle.generateKey({ ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
     await admin('fkey', { pub: b64(await crypto.subtle.exportKey('spki', k.publicKey)), priv: b64(await crypto.subtle.exportKey('pkcs8', k.privateKey)) });
   }
-  window.ykFiles = async box => {
-    if (!acc || !box) return null;
+  // depo bu anahtarı yalnız onaylı hesaba verir
+  async function privKey() {
+    if (!acc) return null;
     let priv = localStorage.getItem(FKEY);
     if (!priv) {
       const r = await post({ op: 'fkey', u: acc.u, id: acc.id });
       if (!r.ok || !r.priv) return null;
       priv = r.priv; localStorage.setItem(FKEY, priv);
     }
+    return crypto.subtle.importKey('pkcs8', unb64(priv), RSA, false, ['decrypt']);
+  }
+  // onaylı hesaba showroom parolası sorulmaz: kilitli kopyası anahtar.json'dadır
+  window.ykPass = async () => {
+    const rsa = await privKey(); if (!rsa) return null;
+    const { k } = await (await fetch('anahtar.json?t=' + Date.now(), { cache: 'no-store' })).json();
+    try { return new TextDecoder().decode(await crypto.subtle.decrypt(RSA, rsa, unb64(k))); }
+    catch { localStorage.removeItem(FKEY); return null; }
+  };
+  window.ykFiles = async box => {
+    if (!box) return null;
+    const rsa = await privKey(); if (!rsa) return null;
     try {
-      const rsa = await crypto.subtle.importKey('pkcs8', unb64(priv), RSA, false, ['decrypt']);
       const aesKey = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(RSA, rsa, unb64(box.k)), 'AES-GCM', false, ['decrypt']);
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, aesKey, unb64(box.ct))));
     } catch { localStorage.removeItem(FKEY); return null; }
