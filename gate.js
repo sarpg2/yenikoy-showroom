@@ -4,8 +4,8 @@
   const KEY = 'yk-showroom-pw';
   const el = document.createElement('div');
   el.id = 'gate';
-  el.innerHTML = `<form><img class="mark" src="icon.svg" alt=""><h1>Yeniköy Showroom</h1><p>Devam etmek için parolayı gir.</p>
-    <div class="gpwrow"><input type="password" id="gpw" placeholder="Parola" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus><button type="button" id="gshow" aria-pressed="false">Göster</button></div>
+  el.innerHTML = `<form><img class="mark" src="icon.svg" alt=""><h1>Yeniköy Showroom</h1><p>Bu, hesap şifren değil. <b>Showroom parolasını</b> yaz (bu cihazda bir kez sorulur).</p>
+    <div class="gpwrow"><input type="password" id="gpw" placeholder="Showroom parolası" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus><button type="button" id="gshow" aria-pressed="false">Göster</button></div>
     <label><input type="checkbox" id="grem" checked> Bu cihazda hatırla</label>
     <button type="submit">Aç</button><div id="gerr" role="alert"></div></form>`;
   document.body.appendChild(el);
@@ -59,7 +59,7 @@
     const tryAll = async () => { for (const p of tries) if (await attempt(p, remember)) return true; return false; };
     let ok = await tryAll();
     if (!ok && await refreshData()) ok = await tryAll(); // tarayıcıda eski veri dosyası kalmış olabilir
-    if (!ok) { err.textContent = 'Parola yanlış.'; form.querySelector('#gpw').select(); }
+    if (!ok) { err.textContent = 'Showroom parolası yanlış. Hesap şifreni değil, showroom parolasını yaz.'; form.querySelector('#gpw').select(); }
   };
   let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
   if (saved) attempt(saved, false).then(async ok => { if (!ok && await refreshData()) ok = await attempt(saved, false); if (!ok) { try { localStorage.removeItem(KEY); } catch {} } });
