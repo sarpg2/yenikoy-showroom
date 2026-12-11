@@ -150,6 +150,7 @@ async function fileBox(rows, prev) {
   if (!pub) { console.log('Dosya anahtarı henüz yok (yönetici uygulamayı bir kez açmalı)'); return prev; }
   const map = {}; let failed = 0;
   await pool(rows.map(r => r.id), 2, async id => {
+    if (failed > 5) return; // oturum düştüyse paneli boşuna yorma
     const url = '/admin/arac-islemleri/dosyalist?aracid=' + id + '&embed=1';
     try { const f = parseFiles(await html(url).catch(() => html(url))); if (f.length) map[id] = f; } catch { failed++; }
   });
