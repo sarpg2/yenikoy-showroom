@@ -664,3 +664,8 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .acc-box>button:disabled{opacity:.5}
 .acc-box>.acc-x{position:absolute;top:10px;right:10px;width:40px;height:40px;font-size:22px;color:var(--mu)}
 .acc-box .acc-err{min-height:18px;color:var(--wa)}
+/* telefonda logo etiketi küçük */
+@media (max-width:760px){
+  #floor .tile .blogo{width:28px;height:20px;border-radius:5px;top:4px}
+  #floor .tile .rot{top:28px}
+}
