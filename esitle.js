@@ -198,6 +198,7 @@
     if (Date.now() - countAt < 30000) return;
     countAt = Date.now();
     const r = await admin('list');
+    if (r.ok) adminData = r; // çana basınca liste hazır olsun
     if (r.ok) setWaiting(r.users.filter(x => x.bekliyor).length);
   }
 
@@ -229,19 +230,26 @@
     dlg.innerHTML = '<div class="acc-box acc-wide" role="dialog" aria-label="Kullanıcılar">' + X + '<h2>Kullanıcılar</h2><p class="acc-err" role="status"></p><div class="acc-list"></div><button type="button" class="acc-link" data-a="v-me">Geri dön</button></div>';
     dlg.hidden = false;
     const msg = dlg.querySelector('.acc-err'), list = dlg.querySelector('.acc-list');
-    msg.textContent = 'Yükleniyor…';
+    if (adminData) drawAdmin(msg, list, note);
+    else msg.textContent = 'Yükleniyor…';
+    adminKey().catch(() => {});
+    const seen = JSON.stringify(adminData);
     try {
-      await adminKey();
       const r = await admin('list');
       if (!r.ok) throw new Error(r.err);
       adminData = r;
-    } catch (e) { msg.textContent = 'Liste alınamadı (' + (e.message || 'bağlantı') + ').'; return; }
+    } catch (e) { if (!adminData) msg.textContent = 'Liste alınamadı (' + (e.message || 'bağlantı') + ').'; return; }
+    // pencere kapanmadıysa, bir şey değiştiyse ve şifre yazılmıyorsa yeniden çiz
+    if (list.isConnected && !dlg.hidden && JSON.stringify(adminData) !== seen && !list.querySelector('form')) drawAdmin(msg, list, note);
+  }
+  function drawAdmin(msg, list, note) {
+    list.textContent = '';
     msg.textContent = note || '';
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     const button = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = fn; return b; };
     const run = (act, more, done) => async () => {
       msg.textContent = 'Bekle…';
-      try { const r = await admin(act, more); if (!r.ok) throw 0; await showAdmin(done); }
+      try { const r = await admin(act, more); if (!r.ok) throw 0; patch(act, more); showAdmin(done); }
       catch { msg.textContent = 'İşlem yapılamadı.'; }
     };
     const all = adminData.users.filter(x => x.u !== acc.u).sort((a, b) => b.bekliyor - a.bekliyor);
@@ -286,6 +294,14 @@
       card.appendChild(acts);
       list.appendChild(card);
     }
+  }
+  function patch(act, more) {
+    if (!adminData) return;
+    const x = adminData.users.find(u => u.u === more.t);
+    if (act === 'delete') adminData.users = adminData.users.filter(u => u !== x);
+    else if (act === 'approve' && x) x.bekliyor = false;
+    else if (x && (act === 'ban' || act === 'unban')) x.ban = act === 'ban';
+    else if (act === 'banDev' || act === 'unbanDev') adminData.users.forEach(u => u.devs.forEach(d => { if (d.d === more.d) d.ban = act === 'banDev'; }));
   }
   async function resetPw(x, pw, msg) {
     msg.textContent = 'Bekle…';
