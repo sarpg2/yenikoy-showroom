@@ -12,10 +12,11 @@ permissions:
 
 concurrency:
   group: arsiv
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   arsiv:
+    if: false   # geçici: çalışan arşiv çekimini durdurmak için
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
