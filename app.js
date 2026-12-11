@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 14:15';
+const BUILD = '12-11 14:54';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -45,6 +45,9 @@ const LOGO_WHITE = ['audi', 'citroen', 'cupra', 'maserati', 'nissan', 'opel', 'r
 // Kartın sahibinden tuşu: aracın kendi ilanı açılır; ilanı olmayan araçta tuş gridir.
 // Panelden henüz hiç link gelmediyse marka + model araması açılır (herkesi "ilanda değil" göstermemek için).
 function setSah(c) {
+  const d = $('#ovDan'); // paneldeki yetkili irtibat
+  d.hidden = !c.dan;
+  d.textContent = c.dan ? 'Danışman: ' + (/yetkili/i.test(c.dan) ? 'Yeniköy Motors' : c.dan) : '';
   const b = $('#ovSah'), haveLinks = CARS.some(x => x.sah), off = haveLinks && !c.sah;
   b.classList.toggle('off', off);
   b.textContent = off ? 'Sahibinden’de ilan yok' : 'Sahibinden ilanı ↗';

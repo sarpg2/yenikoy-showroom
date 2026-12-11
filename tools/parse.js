@@ -50,6 +50,8 @@
       dis: g('disrenkid'), ic: g('icrenkid'), menzil: g('menzil'),
     };
   }
-  const api = { parseList, parseEdit, lastPage, clean };
+  // yetkili irtibat (danışman) listesi: filtre kutusundaki seçenekler
+  const parseReps = doc => [...(doc.querySelector('select[name="yetkiliid"]')?.options || [])].map(o => ({ v: o.value, name: clean(o.textContent) })).filter(o => +o.v > 0);
+  const api = { parseReps, parseList, parseEdit, lastPage, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PanelParse = api;
 })(typeof self !== 'undefined' ? self : this);

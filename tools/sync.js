@@ -128,13 +128,13 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   const prevData = decryptFile();
   if (!prevData) throw new Error('Mevcut data.enc.js okunamadı (parola yanlış mı?)');
   const prevBy = Object.fromEntries(prevData.CARS.map(c => [c.panelId, c]));
-  let rows, pages = 0;
+  let rows, pages = 0, repList = [];
   if (OFFLINE) rows = JSON.parse(fs.readFileSync(OFFLINE, 'utf8'));
   else {
     await login();
     console.log('Panel girişi tamam');
     const first = await html('/admin/arac-islemleri');
-    pages = P.lastPage(first); rows = P.parseList(first);
+    pages = P.lastPage(first); rows = P.parseList(first); repList = P.parseReps(first);
     for (let p = 2; p <= pages; p++) rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p)));
   }
   const seen = new Set(); rows = rows.filter(r => !seen.has(r.id) && seen.add(r.id));
@@ -154,6 +154,20 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
+// danışman: listeyi her yetkili irtibata göre süzerek hangi aracın kimde olduğunu bul
+  let reps = null;
+  if (repList.length) try {
+    const found = {};
+    for (const r of repList) for (let p = 1; p <= 20; p++) {
+      const ids = P.parseList(await html('/admin/arac-islemleri?Page=' + p + '&yetkiliid=' + r.v)).map(x => x.id);
+      const fresh = ids.filter(id => found[id] === undefined);
+      fresh.forEach(id => { found[id] = r.name; });
+      if (ids.length < 50 || !fresh.length) break;
+    }
+    if (Object.keys(found).length) reps = found;
+  } catch (e) { console.log('Danışman bilgisi alınamadı:', e.message); }
+  CARS.forEach(c => { const d = reps ? reps[c.panelId] : prevBy[c.panelId] && prevBy[c.panelId].dan; if (d) c.dan = d; });
+  console.log(CARS.filter(c => c.dan).length + ' araçta danışman');
   console.log(CARS.filter(c => c.sah).length + ' araçta sahibinden linki');
   const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
