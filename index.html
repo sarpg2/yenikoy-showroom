@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12111618">
+<link rel="icon" href="icon.svg?v=12111626">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12111618">
+<link rel="stylesheet" href="style.css?v=12111626">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -57,7 +57,7 @@
     <button data-tab="quiz">Test</button>
   </nav>
   <div class="tools">
-    <button id="btnUser" type="button" hidden aria-label="Kullanıcı girişi" title="Kullanıcı girişi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/></svg></button>
+    <button type="button" id="btnBell" class="" aria-label="Üyelik istekleri" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 14 6 9"/><path d="M10 19.500a2.200 2.200 0 0 0 4 0"/></svg></button><button id="btnUser" type="button" hidden aria-label="Kullanıcı girişi" title="Kullanıcı girişi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/></svg></button>
     <button id="btnTheme" type="button" aria-label="Açık / koyu tema" title="Açık / koyu tema"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>
     <button id="btnReset" title="Plandaki tüm araçları kaldır">Sıfırla</button>
   </div>
@@ -155,13 +155,13 @@
     <button id="ovClose" aria-label="Kapat" class="x">×</button>
   </div>
   <div class="stage" id="ovStage"></div>
-  <div class="ovfoot"><button id="ovPlan">Plana ekle</button><a id="ovSah" class="ovsah" target="_blank" rel="noopener noreferrer">Sahibinden ilanları ↗</a></div>
+  <div class="ovfoot"><button id="ovFiles" type="button" class="ovfiles" hidden></button><button id="ovPlan">Plana ekle</button><a id="ovSah" class="ovsah" target="_blank" rel="noopener noreferrer">Sahibinden ilanları ↗</a></div>
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12111618"></script>
-<script src="specs.js?v=12111618"></script>
+<script src="esitle.js?v=12111626"></script>
+<script src="specs.js?v=12111626"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12111618"></script>
+<script src="gate.js?v=12111626"></script>
 </body>
 </html>

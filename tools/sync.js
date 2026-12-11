@@ -122,6 +122,37 @@ function build(row, det, prev, pub) {
 }
 
 const today = new Date().toISOString().slice(0, 10);
+
+// ---------- araç dosyaları ----------
+// Panelin "Yüklü Dosyalar" listesi. Eşitleme deposundaki açık anahtarla kilitlenir:
+// showroom parolası yetmez, listeyi yalnız onaylı kullanıcı hesabı açabilir.
+const STORE = 'https://script.google.com/macros/s/AKfycbx4Kq3uvpS1odeSizqxONxpGj5utarDa9sVH8yWFNThBIZGgX-wsBJk0nPbQ1WLpGjs/exec';
+function parseFiles(doc) {
+  return [...doc.querySelectorAll('table tbody tr')].map(tr => {
+    const a = tr.querySelector('a[href^="/pdf/"]');
+    const text = i => (tr.children[i] ? tr.children[i].textContent.replace(/\s+/g, ' ').trim() : '');
+    return a ? [text(1), text(2), a.getAttribute('href')] : null;
+  }).filter(Boolean);
+}
+async function fileBox(rows, prev) {
+  const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
+  if (!pub) { console.log('Dosya anahtarı henüz yok (yönetici uygulamayı bir kez açmalı)'); return prev; }
+  const map = {}; let failed = 0;
+  await pool(rows.map(r => r.id), 4, async id => {
+    const url = '/admin/arac-islemleri/dosyalist?aracid=' + id + '&embed=1';
+    try { const f = parseFiles(await html(url).catch(() => html(url))); if (f.length) map[id] = f; } catch { failed++; }
+  });
+  if (failed > 5) { console.log(failed + ' araçta dosya listesi alınamadı, eski liste korunuyor'); return prev; }
+  const plain = JSON.stringify(Object.fromEntries(Object.keys(map).sort().map(k => [k, map[k]])));
+  const h = crypto.createHash('sha256').update(pub + plain).digest('hex');
+  console.log(Object.keys(map).length + ' araçta yüklü dosya');
+  if (prev && prev.h === h) return prev;
+  const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(plain, 'utf8'), c.final(), c.getAuthTag()]);
+  const rsa = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
+  const k = crypto.publicEncrypt({ key: rsa, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
+  return { h, k: k.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64') };
+}
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const it = items[i++]; await fn(it); } })); }
 
 (async () => {
@@ -169,7 +200,9 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   CARS.forEach(c => { const d = reps ? reps[c.panelId] : prevBy[c.panelId] && prevBy[c.panelId].dan; if (d) c.dan = d; });
   console.log(CARS.filter(c => c.dan).length + ' araçta danışman');
   console.log(CARS.filter(c => c.sah).length + ' araçta sahibinden linki');
-  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE };
+  let FILES = prevData.FILES;
+  if (!OFFLINE) try { FILES = await fileBox(rows, prevData.FILES); } catch (e) { console.log('Dosya listesi alınamadı:', e.message); }
+  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE, FILES };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
   if (strip(next) === strip(prevData)) { console.log('Değişiklik yok.'); return; }
   next.DATA_DATE = today;

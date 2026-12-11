@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 16:18';
+const BUILD = '12-11 16:26';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -471,6 +471,7 @@ function showCard(back) {
   const b = $('#ovPlan'); b.textContent = inPlan ? 'Plandan çıkar' : 'Plana ekle'; b.classList.toggle('out', inPlan);
   const f = $('#flip'); if (back) f.classList.add('back');
   setSah(c);
+  setFiles(c);
   const photos = photosOf(c), pic = $('.face.fr .pic', f);
   stepPhoto = null;
   if (photos.length > 1) {
@@ -498,6 +499,64 @@ function showCard(back) {
   });
 }
 let stepPhoto = null; // açık karttaki fotoğraf geçişi
+
+// ---------- paneldeki yüklü dosyalar ----------
+const PANEL = 'https://panel.yenikoymotors.com';
+const FOLDER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.500 5h4.200l2 2.200h8.800A1.500 1.500 0 0 1 21 8.700V10"/><path class="lid" d="M3 18.500V10h18l-1.200 8.500A1.500 1.500 0 0 1 18.300 20H4.500A1.500 1.500 0 0 1 3 18.500Z"/></svg>';
+let fileMap = null, fileLoad = null;
+const loadFiles = () => fileLoad || (fileLoad = Promise.resolve(window.ykFiles ? window.ykFiles(window.FILES) : null)
+  .catch(() => null).then(m => { fileMap = m; if (!m) fileLoad = null; return m; }));
+function setFiles(c) {
+  const b = $('#ovFiles');
+  const paint = () => {
+    if (!fileMap) { b.hidden = true; return; }
+    const n = (fileMap[c.panelId] || []).length;
+    b.hidden = false; b.disabled = !n; b.dataset.id = c.id;
+    b.setAttribute('aria-label', n ? 'Yüklü dosyalar (' + n + ')' : 'Yüklü dosya yok');
+    b.innerHTML = FOLDER + '<span class="lbl">Dosyalar</span><b>' + n + '</b>';
+  };
+  paint();
+  if (!fileMap) loadFiles().then(() => { if (byId[ovList[ovIdx]] === c) paint(); });
+}
+const fileURL = p => PANEL + encodeURI(p);
+const isPic = p => /\.(jpe?g|png|webp|gif)$/i.test(p);
+function openFiles(c) {
+  const files = (fileMap && fileMap[c.panelId]) || []; if (!files.length) return;
+  const box = document.createElement('div'); box.className = 'files';
+  box.innerHTML = `<div class="fsheet" role="dialog" aria-modal="true" aria-label="Yüklü dosyalar">
+    <header><div><h2>Yüklü dosyalar</h2><p>${esc(c.brand + ' ' + c.model)} · ${files.length} dosya</p></div><button type="button" class="fx" aria-label="Kapat">×</button></header>
+    <div class="fgrid">${files.map(([cat, title, p], i) => `<button type="button" class="fcard" style="--i:${i}" data-i="${i}">
+      <span class="fthumb">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<em>${esc((p.split('.').pop() || '').toUpperCase())}</em>`}</span>
+      <b>${esc(cat || 'Dosya')}</b><small>${esc(title && title !== cat ? title : '')}</small></button>`).join('')}</div></div>`;
+  document.body.appendChild(box);
+  let view = null, at = 0;
+  const show = i => {
+    at = (i + files.length) % files.length;
+    const [cat, , p] = files[at];
+    if (!view) { view = document.createElement('div'); view.className = 'fview'; box.appendChild(view); }
+    view.innerHTML = `<header><b>${esc(cat || 'Dosya')}</b><span>${at + 1} / ${files.length}</span><a href="${esc(fileURL(p))}" target="_blank" rel="noopener noreferrer">Yeni sekmede aç ↗</a><button type="button" class="fback" aria-label="Geri">×</button></header>
+      <div class="fpic">${isPic(p) ? `<img src="${esc(fileURL(p))}" alt="${esc(cat)}" referrerpolicy="no-referrer">` : '<p>Bu dosyayı "Yeni sekmede aç" ile görüntüle.</p>'}</div>
+      ${files.length > 1 ? '<button type="button" class="fnav prev" aria-label="Önceki">‹</button><button type="button" class="fnav next" aria-label="Sonraki">›</button>' : ''}`;
+  };
+  const back = () => { if (view) { view.remove(); view = null; return; } close(); };
+  const close = () => { document.removeEventListener('keydown', key, true); box.classList.add('bye'); setTimeout(() => box.remove(), 240); };
+  const key = e => {
+    e.stopPropagation(); // alttaki araç kartı tepki vermesin
+    if (e.key === 'Escape') back();
+    else if (view && e.key === 'ArrowLeft') show(at - 1);
+    else if (view && e.key === 'ArrowRight') show(at + 1);
+  };
+  document.addEventListener('keydown', key, true);
+  box.addEventListener('click', e => {
+    const card = e.target.closest('.fcard'), pic = e.target.closest('.fpic img');
+    if (card) show(+card.dataset.i);
+    else if (e.target.closest('.fnav')) show(at + (e.target.closest('.next') ? 1 : -1));
+    else if (pic) pic.classList.toggle('zoom');
+    else if (e.target.closest('.fback')) back();
+    else if (e.target === box || e.target.closest('.fx')) close();
+  });
+}
+$('#ovFiles').onclick = () => openFiles(byId[ovList[ovIdx]]);
 const step = d => { ovIdx = (ovIdx + d + ovList.length) % ovList.length; showCard(false); };
 $('#ovPrev').onclick = () => step(-1); $('#ovNext').onclick = () => step(1); $('#ovClose').onclick = closeCard;
 $('#ovPlan').onclick = () => togglePlan(ovList[ovIdx]);

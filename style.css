@@ -696,3 +696,63 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .newver { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .newver[hidden] { display: none; }
 @media (max-width: 760px) { .newver::before { content: ''; position: absolute; top: 5px; left: 50%; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: var(--line); } }
+
+/* onay bekleyen kayıtlar */
+.acc-user.wait { border-color: var(--wa); }
+.acc-user.wait h3 { color: var(--wa); }
+.acc-box .acc-user button.ok { background: var(--tx); color: var(--bg); border-color: var(--tx); font-weight: 700; }
+#btnBell { position: relative; }
+#btnBell[hidden] { display: none; }
+#btnBell.ringing svg { transform-origin: 50% 10%; animation: bell-ring 1s ease; }
+@keyframes bell-ring { 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-7deg); } 75% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { #btnBell.ringing svg { animation: none; } }
+#btnBell[data-n]::after { content: attr(data-n); position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #c6101d; color: #fff; font: 700 11px/18px system-ui, sans-serif; }
+
+/* yüklü dosyalar */
+.ovfoot .ovfiles { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s2); color: var(--tx); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ovfoot .ovfiles[hidden] { display: none; }
+.ovfoot .ovfiles svg { width: 20px; height: 20px; }
+.ovfoot .ovfiles .lid { transform-origin: 12px 20px; transition: transform .22s ease; }
+.ovfoot .ovfiles:not(:disabled):hover .lid, .ovfoot .ovfiles:not(:disabled):active .lid { transform: skewX(-9deg) scaleY(.8); }
+.ovfoot .ovfiles b { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--tx); color: var(--bg); font-size: 11px; line-height: 20px; }
+.ovfoot .ovfiles:disabled { color: var(--mu); opacity: .55; cursor: default; }
+.ovfoot #ovPlan, .ovfoot .ovsah { grid-row: 1; }
+@media (max-width: 520px) { .ovfoot .ovfiles .lbl { display: none; } .ovfoot .ovfiles { padding: 0 11px; } .ovfoot { gap: 6px; } }
+.files { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.6); animation: f-fade .22s ease both; }
+.fsheet { width: min(760px, 100%); max-height: 88dvh; display: flex; flex-direction: column; background: var(--s1); color: var(--tx); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; animation: f-up .42s cubic-bezier(.2,.9,.25,1.08) both; }
+@media (min-width: 761px) { .files { align-items: center; } .fsheet { border-bottom: 1px solid var(--line); border-radius: 22px; max-height: 82vh; } }
+.fsheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 12px; }
+.fsheet h2 { margin: 0; font-size: 18px; }
+.fsheet p { margin: 3px 0 0; font-size: 13px; color: var(--mu); }
+.fx, .fback { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; color: inherit; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 4px 18px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; perspective: 900px; }
+.fcard { display: flex; flex-direction: column; gap: 3px; padding: 8px 8px 10px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--s2); color: var(--tx); animation: f-card .5s cubic-bezier(.2,.85,.25,1.1) both; animation-delay: calc(.1s + var(--i) * .06s); transition: transform .18s ease, border-color .18s ease; }
+.fcard:hover { transform: translateY(-3px); border-color: var(--mu); }
+.fthumb { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 5px; border-radius: 9px; overflow: hidden; background: #fff; }
+.fthumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.fthumb em { font-style: normal; font-weight: 800; color: #c6101d; }
+.fcard b { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.fcard small { font-size: 12px; color: var(--mu); overflow-wrap: anywhere; }
+.fview { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: #0b0b0d; color: #f2f2f2; animation: f-zoom .28s cubic-bezier(.2,.9,.3,1) both; }
+.fview header { display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px 16px; }
+.fview header b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fview header span { font-size: 12px; opacity: .7; white-space: nowrap; }
+.fview header a { color: inherit; font-size: 13px; white-space: nowrap; }
+.fpic { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
+.fpic img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+.fpic img.zoom { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
+.fpic p { margin: auto; font-size: 14px; }
+.fnav { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 24px; }
+.fnav.prev { left: 8px; } .fnav.next { right: 8px; }
+.files.bye { animation: f-fade .22s ease reverse both; }
+.files.bye .fsheet { animation: f-up .22s ease-in reverse both; }
+@keyframes f-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes f-up { from { transform: translateY(60%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes f-card { from { opacity: 0; transform: translateY(26px) rotateX(-35deg) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes f-zoom { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .files, .fsheet, .fcard, .fview { animation: none !important; } }
+
+#btnBell { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 999px; }
+@media (max-width: 420px) { #btnBell:not([hidden]) ~ #btnUser, #btnBell:not([hidden]), #btnBell:not([hidden]) ~ #btnTheme { width: 34px; height: 34px; } #btnBell:not([hidden]) ~ #btnReset { padding-left: 9px; padding-right: 9px; font-size: 12px; } }
+
+#btnBell svg { width: 19px; height: 19px; }

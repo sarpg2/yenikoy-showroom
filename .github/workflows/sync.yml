@@ -3,6 +3,8 @@ name: Panel senkronu
 on:
   schedule:
     - cron: '17 6-16/2 * * *'   # mesaide 2 saatte bir: 09:17 – 19:17 (İstanbul, UTC+3)
+  push:
+    paths: ['tools/sync.trigger']   # elle hemen çalıştırmak için bu dosya değiştirilir
   workflow_dispatch:
     inputs:
       full:
