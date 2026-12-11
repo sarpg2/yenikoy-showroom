@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 16:14';
+const BUILD = '12-11 16:18';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1031,6 +1031,33 @@ if (location.protocol.startsWith('http') && BUILD !== '__BUILD__') {
   };
   chk(); setInterval(chk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
 }
+
+// "Yenile" bildirimi aşağı kaydırılarak atılabilir (gizlenir, yenilenene kadar geri gelmez)
+let nvDrag = null;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.newver');
+  if (!b || e.target.closest('button')) return;
+  nvDrag = { b, y: e.clientY, t: Date.now(), d: 0 };
+  b.setPointerCapture(e.pointerId);
+  b.style.animation = 'none'; b.style.transition = 'none';
+});
+document.addEventListener('pointermove', e => {
+  if (!nvDrag) return;
+  nvDrag.d = Math.max(0, e.clientY - nvDrag.y);
+  nvDrag.b.style.translate = '0 ' + nvDrag.d + 'px';
+  nvDrag.b.style.opacity = String(Math.max(.25, 1 - nvDrag.d / 160));
+});
+const nvDrop = e => {
+  if (!nvDrag) return;
+  const { b, d, t } = nvDrag; nvDrag = null;
+  const away = e.type === 'pointerup' && (d > 56 || (d > 20 && d / (Date.now() - t) > .4));
+  b.style.transition = 'translate .2s ease-out, opacity .2s ease-out';
+  b.style.translate = away ? '0 160%' : '0 0';
+  b.style.opacity = away ? '0' : '1';
+  if (away) setTimeout(() => { b.hidden = true; }, 220);
+};
+document.addEventListener('pointerup', nvDrop);
+document.addEventListener('pointercancel', nvDrop);
 
 window.YK = { tile, silKind };
 })();

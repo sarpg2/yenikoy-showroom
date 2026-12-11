@@ -691,3 +691,8 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .acc.must .acc-box > .acc-x { display: none; }
 .acc.must .acc-box { margin: auto; }
 .acc-box .acc-err:not([role="status"]) { color: #e0453a; font-weight: 600; }
+
+/* yenile bildirimi: aşağı kaydırıp atılır */
+.newver { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.newver[hidden] { display: none; }
+@media (max-width: 760px) { .newver::before { content: ''; position: absolute; top: 5px; left: 50%; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: var(--line); } }
