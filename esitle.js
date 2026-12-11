@@ -1,7 +1,7 @@
 // Kullanıcı girişi ve cihazlar arası eşitleme.
 // Veriler cihazda kullanıcı adı + şifreden üretilen anahtarla şifrelenir; depoya sadece şifreli metin gider.
 (() => {
-  const SYNC_URL = ''; // Google Apps Script web uygulaması adresi; boşsa kullanıcı tuşu gizlidir
+  const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx4Kq3uvpS1odeSizqxONxpGj5utarDa9sVH8yWFNThBIZGgX-wsBJk0nPbQ1WLpGjs/exec'; // Google Apps Script web uygulaması adresi; boşsa kullanıcı tuşu gizlidir
   const local = /^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname);
   const URL_ = (local && localStorage.getItem('yk-sync-url')) || SYNC_URL;
   const btn = document.getElementById('btnUser');
