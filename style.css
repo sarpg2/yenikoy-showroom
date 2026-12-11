@@ -648,3 +648,19 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 @keyframes nv-in{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes nv-wave{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.newver,.newver .nv-id svg{animation:none}}
+/* kullanıcı girişi */
+#btnUser{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:1px solid var(--line);border-radius:999px}
+#btnUser[hidden]{display:none}
+#btnUser svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#btnUser.on{border-color:var(--ok);color:var(--ok)}
+.acc{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:calc(72px + env(safe-area-inset-top)) 16px 16px;background:rgba(0,0,0,.55);overflow:auto}
+.acc[hidden]{display:none}
+.acc-box{position:relative;display:flex;flex-direction:column;gap:10px;width:min(340px,100%);padding:22px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:var(--tx)}
+.acc-box h2{margin:0;font-size:19px;padding-right:36px;overflow-wrap:anywhere}
+.acc-box p{margin:0;font-size:13px;color:var(--mu)}
+.acc-box input{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:16px}
+.acc-box>button:not(.acc-x){min-height:46px;border-radius:12px;border:1px solid var(--line);font-weight:600}
+.acc-box>button.acc-main{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.acc-box>button:disabled{opacity:.5}
+.acc-box>.acc-x{position:absolute;top:10px;right:10px;width:40px;height:40px;font-size:22px;color:var(--mu)}
+.acc-box .acc-err{min-height:18px;color:var(--wa)}
