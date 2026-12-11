@@ -685,3 +685,9 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .acc-box .acc-pw input { flex: 1; min-width: 0; margin: 0; }
 .acc-block { position: fixed; inset: 0; z-index: 99999; background: #0d0d0f; color: #f2f2f2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; }
 .acc-block h2, .acc-block p { margin: 0; }
+
+/* oturum açılmadan görünen giriş ekranı */
+.acc.must { z-index: 9000; align-items: center; background: var(--bg); padding: 24px 16px; }
+.acc.must .acc-box > .acc-x { display: none; }
+.acc.must .acc-box { margin: auto; }
+.acc-box .acc-err:not([role="status"]) { color: #e0453a; font-weight: 600; }

@@ -7,6 +7,9 @@
   const btn = document.getElementById('btnUser');
   if (!URL_ || !btn || !window.crypto || !crypto.subtle) return;
   btn.hidden = false;
+  // oturum açılmadan uygulama başlamaz (gate.js bu sözü bekler)
+  let signedIn;
+  window.ykUser = new Promise(done => { signedIn = done; });
 
   // eşitlenen ayarlar: plan, açılar, masalar, kayıtlı showroomlar, test adı/skoru, kaynak seçimleri, tema
   const P = 'yk-showroom-v1';
@@ -52,7 +55,7 @@
   async function unwrap(user, secret, tag, box) {
     const [iv, ct] = box.split('.');
     try { return b64(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await lockKey(user, secret, tag), unb64(ct))); }
-    catch { throw new Error('yok'); }
+    catch { throw new Error('sifre'); }
   }
   const PW = 'yk-sync:', REC = 'yk-rec:';
   const account = async (user, key) => ({ user, key, id: await sha('yk-id:' + key), u: await sha('yk-user:' + user) });
@@ -94,6 +97,7 @@
       detect();
       const r = await get();
       if (r.err === 'ban' || r.err === 'engel') lock();
+      if (r.err === 'yok') { localStorage.removeItem(ACC); localStorage.removeItem(META); location.reload(); return; }
       if (!r.ok) throw new Error(r.err);
       if (isAdmin()) { localStorage.setItem(ADEV, '1'); await adminKey(); }
       if (r.eksik && Date.now() - helloAt > 600000) { helloAt = Date.now(); await hello(); }
@@ -267,7 +271,8 @@
     const el = dlg.querySelector('.acc-st'); if (!el) return;
     el.textContent = failed ? 'Şu an eşitlenemiyor, internet gelince tekrar denenecek.' : lastOk ? 'Son eşitleme: ' + new Date(lastOk).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : 'Eşitleniyor…';
   };
-  const close = () => { dlg.hidden = true; apply(); };
+  const close = () => { if (!acc) return; dlg.hidden = true; apply(); };
+  const enter = () => { dlg.classList.remove('must'); dlg.hidden = true; signedIn(); };
   const X = '<button type="button" class="acc-x" aria-label="Kapat">×</button>';
   const field = (name, type, ph, extra) => `<input name="${name}" type="${type}" placeholder="${ph}" autocapitalize="none" spellcheck="false" required ${extra || ''}>`;
   const USER = () => field('u', 'text', 'Kullanıcı adı', 'autocomplete="username" minlength="3" maxlength="24"');
@@ -279,7 +284,7 @@
           <p>Bu kullanıcıyla girilen bütün cihazlar aynı planı ve kayıtları görür.</p><p class="acc-st"></p>
           <button type="button" class="acc-main" data-a="now">Şimdi eşitle</button>${isAdmin() ? '<button type="button" data-a="admin">Kullanıcıları yönet</button>' : ''}<button type="button" data-a="v-pw">Şifre değiştir</button><button type="button" data-a="out">Çıkış yap</button></div>`,
       in: `<form class="acc-box" aria-label="Giriş">${X}<h2>Giriş yap</h2><p>Aynı kullanıcıyla girdiğin cihazlar aynı planı ve kayıtları görür.</p>
-          ${USER()}${field('p', 'password', 'Şifre', 'autocomplete="current-password" minlength="6"')}<p class="acc-err" role="alert"></p>
+          ${USER()}${field('p', 'password', 'Şifre', 'autocomplete="current-password"')}<p class="acc-err" role="alert"></p>
           <button class="acc-main" value="in">Giriş yap</button><button type="button" data-a="v-new">Yeni kullanıcı oluştur</button><button type="button" class="acc-link" data-a="v-forgot">Şifremi unuttum</button></form>`,
       new: `<form class="acc-box" aria-label="Yeni kullanıcı">${X}<h2>Yeni kullanıcı</h2><p>Kullanıcı adını ve şifreni kendin belirle. Şifre en az 6 karakter. Yönetici hesabını engelleyebilir, şifreni sıfırlayabilir ve kayıtlarını görebilir.</p>
           ${USER()}${NEWPW('Şifre')}<p class="acc-err" role="alert"></p>
@@ -346,11 +351,11 @@
       write(ACC, acc); saveMeta(); btn.classList.add('on');
       await cycle();
       if (window.YK) { location.reload(); return; }
-      open('me');
+      enter();
     } catch (e) {
       acc = before;
       if (e.message === 'ban') lock();
-      err.textContent = { ban: 'Bu cihaz engellendi.', engel: 'Bu kullanıcı engellendi.', yok: view === 'forgot' ? 'Kullanıcı adı ya da kurtarma kodu yanlış.' : 'Kullanıcı adı ya da şifre yanlış.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
+      err.textContent = { ban: 'Bu cihaz engellendi.', engel: 'Bu kullanıcı engellendi.', sifre: view === 'forgot' ? 'Kurtarma kodu yanlış.' : 'Şifre yanlış.', yok: 'Böyle bir kullanıcı yok.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
       all.forEach(b => { b.disabled = false; });
     }
   }
@@ -374,16 +379,18 @@
   dlg.addEventListener('click', e => {
     if (e.target === dlg || e.target.closest('.acc-x')) return close();
     const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'v-me' && dlg.classList.contains('must')) return enter();
     if (a.dataset.a.startsWith('v-')) return open(a.dataset.a.slice(2));
     if (a.dataset.a === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(shownCode).then(() => { a.textContent = 'Kopyalandı'; }, () => {}); return; }
     if (a.dataset.a === 'admin') return showAdmin();
     if (a.dataset.a === 'now') { lastOk = 0; status(); cycle(); }
-    if (a.dataset.a === 'out') { acc = null; pending = null; localStorage.removeItem(ACC); localStorage.removeItem(META); btn.classList.remove('on'); close(); }
+    if (a.dataset.a === 'out') { acc = null; pending = null; localStorage.removeItem(ACC); localStorage.removeItem(META); location.reload(); }
   });
 
   setInterval(() => { if (acc && !busy && detect()) setTimeout(cycle, 800); else apply(); }, 2000);
   setInterval(() => { if (!document.hidden) cycle(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (acc && !busy) { detect(); cycle(); } });
+  if (acc) signedIn(); else { dlg.classList.add('must'); open('in'); }
   if (localStorage.getItem(BAN)) block();
   checkBan();
   setInterval(() => { if (!document.hidden && localStorage.getItem(BAN)) checkBan(); }, 20000);

@@ -23,7 +23,8 @@
     try { return JSON.parse(await open(pw, e)); }
     catch (err) { if (!e.alt) throw err; return JSON.parse(await open(await open(pw, e.alt), e)); }
   }
-  function start(d) {
+  async function start(d) {
+    await window.ykUser; // kullanıcı oturumu olmadan uygulama yüklenmez
     window.CARS = d.CARS; window.ZONES = d.ZONES; window.DATA_DATE = d.DATA_DATE;
     el.remove(); document.body.classList.remove('locked');
     const s = document.createElement('script'); s.src = 'app.js?v=' + Date.now(); document.body.appendChild(s);
