@@ -2,10 +2,6 @@
 (function (root) {
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
 
-  // Aracın sahibinden ilan adresi (bağlantı ya da form alanı olarak)
-  const SAH = /(sahibinden[.]com[/]ilan[/]|shbd[.]io[/])/i;
-  const sahLink = el => [...el.querySelectorAll('a[href], input, textarea')].map(e => (e.getAttribute('href') || e.value || '').trim()).find(v => SAH.test(v)) || '';
-
   // Stok listesi sayfası -> satır dizisi
   function parseList(doc) {
     const rows = [];
@@ -34,7 +30,8 @@
         stok: (side.match(/Stok D\.:\s*(\S+)/) || [])[1] || '',
         img: /resimsiz/.test(img) ? '' : img,
         url: a ? a.getAttribute('href') : '',
-        sah: sahLink(tr),
+        // paneldeki 'sahibinden ilan no' alanı (boşsa araç ilanda değil)
+        sah: (tr.querySelector('[data-field="sahibinden_no"] input')?.value || '').replace(/[^0-9]/g, ''),
       });
     });
     return rows;
@@ -50,7 +47,7 @@
     return {
       aciklama: g('ModelAciklama'), durum: g('durumid'), yakit: g('yakitid'), cc: g('motorhacmi'), hp: g('motorgucu'),
       tork: g('tork'), hiz: g('hizlanma'), mhiz: g('mhiz'), cekis: g('cekisid'), vites: g('vitesid'),
-      dis: g('disrenkid'), ic: g('icrenkid'), menzil: g('menzil'), sah: sahLink(doc),
+      dis: g('disrenkid'), ic: g('icrenkid'), menzil: g('menzil'),
     };
   }
   const api = { parseList, parseEdit, lastPage, clean };

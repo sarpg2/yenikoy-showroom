@@ -110,8 +110,8 @@ function build(row, det, prev, pub) {
     if (prev.photo && prev.photo.startsWith('photo/')) c.photo = prev.photo;
   }
   applyPub(c, pub);
-  const sah = row.sah || (det && det.sah) || (prev && prev.sah) || '';
-  if (sah) c.sah = /^http/i.test(sah) ? sah : 'https://' + sah.replace(/^[/]+/, '');
+  const ilanNo = row.sah !== undefined ? row.sah : (prev && prev.sahNo) || '';
+  if (ilanNo.length >= 8) { c.sahNo = ilanNo; c.sah = 'https://www.sahibinden.com/kelime-ile-arama?query_text=' + ilanNo; } // panelin kendi açtığı adres
   c.photos = (pub && pub.__imgs) || (prev && prev.photos) || null; // sitedeki tüm fotoğraflar
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
