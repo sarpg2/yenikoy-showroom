@@ -43,6 +43,7 @@ async function req(url, opt = {}, tries = 4) {
     try {
       const r = await fetch(BASE + url, { redirect: 'manual', ...opt, headers: { Cookie: cookie, 'User-Agent': 'Mozilla/5.0 showroom-sync', ...(opt.headers || {}) } });
       const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+      if (sc.length && !girildi) sc.forEach(c => { const p = c.split(';').map(x => x.trim()); console.log('::notice::oturum çerezi ' + p[0].split('=')[0] + ' | ' + (p.slice(1).filter(x => /^(expires|max-age)=/i.test(x)).join(' ') || 'bitiş tarihi yok (sunucu belirliyor)')); });
       if (sc.length) { const jar = Object.fromEntries(cookie.split('; ').filter(Boolean).map(x => x.split(/=(.*)/s).slice(0, 2))); sc.forEach(c => { const [kv] = c.split(';'); const [k, v] = kv.split(/=(.*)/s); jar[k] = v; }); cookie = Object.entries(jar).map(([k, v]) => k + '=' + v).join('; '); }
       return r;
     } catch (e) { if (i === tries) throw e; await sleep(1500 * i); }
@@ -54,9 +55,9 @@ async function login() {
   const alive = async () => { const t = await (await req('/admin/arac-islemleri')).text(); return !/Kurumsal Giriş/.test(t) && /Stok Listesi/.test(t); };
   process.on('exit', () => { if (girildi) oturum.save(cookie, PANEL_PASS); });
   cookie = oturum.load(PANEL_PASS);
-  if (cookie && await alive()) { girildi = true; console.log('Kayıtlı panel oturumu kullanıldı'); return; }
+  if (cookie && await alive()) { girildi = true; console.log('::notice::Kayıtlı panel oturumu kullanıldı, yeniden giriş yapılmadı'); return; }
   cookie = '';
-  console.log('Panele yeniden giriş yapılıyor');
+  console.log('::notice::Panele yeniden giriş yapılıyor');
   await req('/admin/giris');
   const body = new URLSearchParams({ username: PANEL_USER, password: PANEL_PASS, remember: 'true' });
   const r = await req('/AdminKullanici/Giris', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
