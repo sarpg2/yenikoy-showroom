@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 16:44';
+const BUILD = '12-11 17:08';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -673,8 +673,12 @@ function renderPrice() {
   const names = new Map(CARS.map(c => [brandKey(c), String(c.brand).trim()])), nBrand = new Map();
   src.forEach(c => { if (match(c, 'brand')) nBrand.set(brandKey(c), (nBrand.get(brandKey(c)) || 0) + 1); });
   if (f.brand && !nBrand.has(f.brand)) nBrand.set(f.brand, 0);
-  $('#pbrandlist').innerHTML = chip('brand', '', 'Tüm markalar', count('brand', () => true)) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
-    .map(k => chip('brand', esc(k), esc(names.get(k)), nBrand.get(k))).join('') + '<p class="pb-none" hidden>Böyle bir marka yok.</p>';
+  // satır: logo yuvası + ad + adet (logo yüklenmezse yuva boş kalır, adlar kaymaz)
+  const sample = new Map(CARS.map(c => [brandKey(c), c]));
+  const row = (logo, name) => `<span class="pbl" aria-hidden="true">${logo}</span><span class="pbn">${name}</span>`;
+  const allIcon = '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>';
+  $('#pbrandlist').innerHTML = chip('brand', '', row(allIcon, 'Tüm markalar'), count('brand', () => true)) + [...nBrand.keys()].filter(Boolean).sort((a, b) => names.get(a).localeCompare(names.get(b), 'tr'))
+    .map(k => chip('brand', esc(k), row(logoHTML(sample.get(k)), esc(names.get(k))), nBrand.get(k))).join('') + '<p class="pb-none" hidden>Böyle bir marka yok.</p>';
   $('#pbrandlbl').textContent = f.brand ? names.get(f.brand) || f.brand : 'Tüm markalar';
   $('#pbrandbtn').classList.toggle('on', !!f.brand);
   searchBrands();
