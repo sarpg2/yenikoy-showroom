@@ -206,6 +206,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
+  console.log('::notice::Açık siteden ' + Object.keys(pubAll).length + ' araç sayfası okundu');
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
 // danışman: listeyi her yetkili irtibata göre süzerek hangi aracın kimde olduğunu bul
