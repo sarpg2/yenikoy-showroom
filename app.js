@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 14:54';
+const BUILD = '12-11 15:31';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1020,7 +1020,8 @@ if (location.protocol.startsWith('http') && BUILD !== '__BUILD__') {
   let shown = false, dataTag = '';
   const bar = text => { if (shown) return; shown = true;
     const b = document.createElement('div'); b.className = 'newver';
-    b.innerHTML = `<span>${text}</span><button>Yenile</button>`;
+    b.setAttribute('role', 'status'); // başlıktaki kırmızı dalga ile
+    b.innerHTML = `<div class="nv-id"><b>Yeniköy Motors</b><svg class="wave" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#e0121f" d="M0 21C22 19 40 2 70 2C100 2 118 16 148 16C170 16 188 12 200 3C190 18 172 23 146 23C112 23 100 10 70 10C46 10 28 21 0 21Z"/></svg></div><span>${text}</span><button>Yenile</button>`;
     b.querySelector('button').onclick = () => { Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).finally(() => location.reload()); };
     document.body.appendChild(b);
   };

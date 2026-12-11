@@ -638,3 +638,13 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 :root[data-theme="light"] #btnTheme .moon{opacity:1;transform:none}
 .ovfoot .ovsah.off,:root[data-theme="light"] .ovfoot .ovsah.off{background:var(--s2);color:var(--mu);border:1px solid var(--line);cursor:default}
 .ovdan{width:min(440px,100%);margin:6px auto 0;padding:0 6px;text-align:right;font-size:12px;color:var(--mu)}
+/* güncelleme bildirimi: marka adı + kırmızı dalga */
+.newver{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id btn" "txt btn";align-items:center;column-gap:20px;width:min(340px,calc(100vw - 24px));padding:14px 14px 14px 18px;border-radius:16px;background:var(--s1);color:var(--tx);border:1px solid var(--line);font-weight:500;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:nv-in .45s cubic-bezier(.2,.9,.3,1.15) both}
+.newver .nv-id{grid-area:id}
+.newver .nv-id b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.newver .nv-id svg{display:block;width:100%;max-width:170px;height:11px;margin:1px 0 5px;animation:nv-wave .8s .25s cubic-bezier(.4,0,.2,1) both}
+.newver span{grid-area:txt;font-size:13.5px}
+.newver button{grid-area:btn;min-height:44px;padding:0 18px;background:#c6101d;color:#fff}
+@keyframes nv-in{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes nv-wave{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.newver,.newver .nv-id svg{animation:none}}
