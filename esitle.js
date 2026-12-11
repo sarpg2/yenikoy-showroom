@@ -21,6 +21,19 @@
   const hexOf = u => [...new Uint8Array(u)].map(c => c.toString(16).padStart(2, '0')).join('');
   const sha = async s => hexOf(await crypto.subtle.digest('SHA-256', typeof s === 'string' ? new TextEncoder().encode(s) : s));
 
+  // yönetici bu kullanıcıdır; cihaz kimliği eşitlenmez, engelleme bununla yapılır
+  const ADMIN = 'sarpguleray', DEV = 'yk-dev', BAN = 'yk-banned', ADEV = 'yk-admin-dev';
+  let dev = localStorage.getItem(DEV);
+  if (!dev) { dev = [...crypto.getRandomValues(new Uint8Array(12))].map(c => (c % 36).toString(36)).join(''); localStorage.setItem(DEV, dev); }
+  const devName = () => {
+    const a = navigator.userAgent;
+    const os = /iPhone/.test(a) ? 'iPhone' : /iPad/.test(a) ? 'iPad' : /Android/.test(a) ? 'Android' : /Windows/.test(a) ? 'Windows' : /Mac/.test(a) ? 'Mac' : 'Cihaz';
+    const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    return os + ' · ' + (app ? 'uygulama' : /Edg/.test(a) ? 'Edge' : /CriOS|Chrome/.test(a) ? 'Chrome' : /Safari/.test(a) ? 'Safari' : 'tarayıcı');
+  };
+  const isAdmin = () => !!acc && acc.user === ADMIN;
+  let helloAt = 0, keyDone = false;
+
   let acc = read(ACC, null);
   let meta = read(META, { t: {}, s: {} }); // t: anahtarın son değişme zamanı, s: son bilinen değeri
   let pending = null, busy = false, lastOk = 0, failed = false;
@@ -56,9 +69,9 @@
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await aes('decrypt'), unb64(ct))));
   }
   const ask = async q => (await fetch(URL_ + '?' + q + '&_=' + Date.now(), { cache: 'no-store' })).json();
-  const get = () => ask('id=' + acc.id);
+  const get = () => ask('id=' + acc.id + '&u=' + acc.u + '&dev=' + dev);
   // text/plain: tarayıcı ön istek göndermez (Apps Script bunu karşılayamıyor)
-  const post = async body => (await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })).json();
+  const post = async body => (await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ dev, ...body }) })).json();
 
   // bu cihazda değişen ayarları işaretle
   function detect() {
@@ -80,7 +93,10 @@
     try {
       detect();
       const r = await get();
+      if (r.err === 'ban' || r.err === 'engel') lock();
       if (!r.ok) throw new Error(r.err);
+      if (isAdmin()) { localStorage.setItem(ADEV, '1'); await adminKey(); }
+      if (r.eksik && Date.now() - helloAt > 600000) { helloAt = Date.now(); await hello(); }
       const doc = await unseal(r.data);
       let push = false;
       const incoming = {};
@@ -94,7 +110,7 @@
       if (push) {
         const out = localDoc();
         Object.assign(out, incoming);
-        const w = await post({ id: acc.id, data: await seal(out) });
+        const w = await post({ op: 'save', u: acc.u, id: acc.id, data: await seal(out) });
         if (!w.ok) throw new Error(w.err);
       }
       pending = Object.keys(incoming).length ? incoming : null;
@@ -103,6 +119,117 @@
     busy = false;
     apply();
     status();
+  }
+
+  // ---------- yönetici ve engel ----------
+  const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
+  // yöneticinin anahtar çifti bir kez üretilir; gizli anahtar yöneticinin veri anahtarıyla kilitli durur
+  async function adminKey() {
+    if (keyDone) return;
+    const r = await ask('pub=1&dev=' + dev);
+    if (r.ok && !r.pub) {
+      const k = await crypto.subtle.generateKey({ ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
+      const priv = await seal(b64(await crypto.subtle.exportKey('pkcs8', k.privateKey)));
+      const w = await admin('key', { pub: b64(await crypto.subtle.exportKey('spki', k.publicKey)), priv });
+      if (!w.ok) return;
+      helloAt = 0;
+    }
+    keyDone = !!r.ok;
+  }
+  // kullanıcı adını, cihazı ve yöneticinin şifre sıfırlayabilmesi için veri anahtarının kilitli kopyasını yollar
+  async function hello() {
+    const body = { op: 'hello', u: acc.u, id: acc.id, name: acc.user, ad: devName() };
+    const r = await ask('pub=1&dev=' + dev);
+    if (r.ok && r.pub) {
+      const pub = await crypto.subtle.importKey('spki', unb64(r.pub), RSA, false, ['encrypt']);
+      body.esc = b64(await crypto.subtle.encrypt(RSA, pub, unb64(acc.key)));
+    }
+    await post(body);
+  }
+  const admin = (act, more) => post({ op: 'admin', act, u: acc.u, id: acc.id, ...more });
+
+  // engellenen cihazda uygulama kapanır ve kayıtlı showroom şifresi silinir
+  function lock() {
+    if (localStorage.getItem(ADEV)) return;
+    localStorage.setItem(BAN, (acc && acc.u) || localStorage.getItem(BAN) || '1');
+    localStorage.removeItem('yk-showroom-pw');
+    block();
+  }
+  function block() {
+    if (document.querySelector('.acc-block')) return;
+    const d = document.createElement('div'); d.className = 'acc-block';
+    d.innerHTML = '<h2>Erişim kapatıldı</h2><p>Bu cihazın erişimi yönetici tarafından kapatıldı.</p>';
+    document.body.appendChild(d);
+  }
+  async function checkBan() {
+    const held = localStorage.getItem(BAN), u = (held && held.length === 64 && held) || (acc && acc.u) || '';
+    try {
+      const r = await ask('check=1&dev=' + dev + (u ? '&u=' + u : ''));
+      if (r.err === 'ban' || r.err === 'engel') lock();
+      else if (r.ok && held) { localStorage.removeItem(BAN); location.reload(); }
+    } catch {}
+  }
+
+  let adminData = null;
+  async function showAdmin(note) {
+    dlg.innerHTML = '<div class="acc-box acc-wide" role="dialog" aria-label="Kullanıcılar">' + X + '<h2>Kullanıcılar</h2><p class="acc-err" role="status"></p><div class="acc-list"></div><button type="button" class="acc-link" data-a="v-me">Geri dön</button></div>';
+    dlg.hidden = false;
+    const msg = dlg.querySelector('.acc-err'), list = dlg.querySelector('.acc-list');
+    msg.textContent = 'Yükleniyor…';
+    try {
+      await adminKey();
+      const r = await admin('list');
+      if (!r.ok) throw new Error(r.err);
+      adminData = r;
+    } catch { msg.textContent = 'Liste alınamadı.'; return; }
+    msg.textContent = note || '';
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const button = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = fn; return b; };
+    const run = (act, more, done) => async () => {
+      msg.textContent = 'Bekle…';
+      try { const r = await admin(act, more); if (!r.ok) throw 0; await showAdmin(done); }
+      catch { msg.textContent = 'İşlem yapılamadı.'; }
+    };
+    const others = adminData.users.filter(x => x.u !== acc.u);
+    if (!others.length) list.appendChild(el('p', '', 'Senden başka kayıtlı kullanıcı yok.'));
+    const mine = (adminData.users.find(x => x.u === acc.u) || { devs: [] }).devs.map(d => d.d).concat(dev);
+    for (const x of others) {
+      const card = el('div', 'acc-user' + (x.ban ? ' off' : ''));
+      const name = x.name || 'İsimsiz (uygulamayı henüz açmadı)';
+      card.appendChild(el('h3', '', name + (x.ban ? ' · engelli' : '')));
+      for (const d of x.devs.filter(d => !mine.includes(d.d))) {
+        const row = el('div', 'acc-dev');
+        row.appendChild(el('span', '', (d.ad || 'Cihaz') + ' · ' + new Date(d.t).toLocaleDateString('tr-TR') + (d.ban ? ' · engelli' : '')));
+        row.appendChild(button(d.ban ? 'Cihazı aç' : 'Cihazı engelle', run(d.ban ? 'unbanDev' : 'banDev', { d: d.d }, d.ban ? 'Cihaz açıldı.' : 'Cihaz engellendi.')));
+        card.appendChild(row);
+      }
+      const acts = el('div', 'acc-acts');
+      acts.appendChild(button(x.ban ? 'Engeli kaldır' : 'Kullanıcıyı engelle', run(x.ban ? 'unban' : 'ban', { t: x.u }, x.ban ? name + ' açıldı.' : name + ' engellendi.')));
+      if (x.esc && x.name) acts.appendChild(button('Şifre belirle', () => {
+        if (card.querySelector('form')) return;
+        const f = el('form', 'acc-pw');
+        f.innerHTML = field('p', 'text', 'Yeni şifre (en az 6)', 'autocomplete="off" minlength="6"') + '<button>Kaydet</button>';
+        f.onsubmit = e => { e.preventDefault(); resetPw(x, f.p.value, msg); };
+        card.appendChild(f); f.p.focus();
+      }));
+      const del = button('Sil', () => {
+        if (del.dataset.ok) return run('delete', { t: x.u }, name + ' silindi.')();
+        del.dataset.ok = '1'; del.textContent = 'Emin misin? Sil';
+      });
+      acts.appendChild(del);
+      card.appendChild(acts);
+      list.appendChild(card);
+    }
+  }
+  async function resetPw(x, pw, msg) {
+    msg.textContent = 'Bekle…';
+    try {
+      const priv = await crypto.subtle.importKey('pkcs8', unb64(await unseal(adminData.priv)), RSA, false, ['decrypt']);
+      const key = b64(await crypto.subtle.decrypt(RSA, priv, unb64(x.esc)));
+      const r = await admin('reset', { t: x.u, w1: await wrap(x.name, pw, PW, key) });
+      if (!r.ok) throw 0;
+      await showAdmin(x.name + ' için yeni şifre kaydedildi.');
+    } catch { msg.textContent = 'Şifre değiştirilemedi.'; }
   }
 
   // başka cihazdan gelen değişikliği uygula: kullanıcı bir işin ortasında değilken sayfa tazelenir
@@ -150,11 +277,11 @@
     dlg.innerHTML = {
       me: `<div class="acc-box" role="dialog" aria-label="Kullanıcı">${X}<h2></h2>
           <p>Bu kullanıcıyla girilen bütün cihazlar aynı planı ve kayıtları görür.</p><p class="acc-st"></p>
-          <button type="button" class="acc-main" data-a="now">Şimdi eşitle</button><button type="button" data-a="v-pw">Şifre değiştir</button><button type="button" data-a="out">Çıkış yap</button></div>`,
+          <button type="button" class="acc-main" data-a="now">Şimdi eşitle</button>${isAdmin() ? '<button type="button" data-a="admin">Kullanıcıları yönet</button>' : ''}<button type="button" data-a="v-pw">Şifre değiştir</button><button type="button" data-a="out">Çıkış yap</button></div>`,
       in: `<form class="acc-box" aria-label="Giriş">${X}<h2>Giriş yap</h2><p>Aynı kullanıcıyla girdiğin cihazlar aynı planı ve kayıtları görür.</p>
           ${USER()}${field('p', 'password', 'Şifre', 'autocomplete="current-password" minlength="6"')}<p class="acc-err" role="alert"></p>
           <button class="acc-main" value="in">Giriş yap</button><button type="button" data-a="v-new">Yeni kullanıcı oluştur</button><button type="button" class="acc-link" data-a="v-forgot">Şifremi unuttum</button></form>`,
-      new: `<form class="acc-box" aria-label="Yeni kullanıcı">${X}<h2>Yeni kullanıcı</h2><p>Kullanıcı adını ve şifreni kendin belirle. Şifre en az 6 karakter.</p>
+      new: `<form class="acc-box" aria-label="Yeni kullanıcı">${X}<h2>Yeni kullanıcı</h2><p>Kullanıcı adını ve şifreni kendin belirle. Şifre en az 6 karakter. Yönetici hesabını engelleyebilir, şifreni sıfırlayabilir ve kayıtlarını görebilir.</p>
           ${USER()}${NEWPW('Şifre')}<p class="acc-err" role="alert"></p>
           <button class="acc-main" value="new">Kullanıcı oluştur</button><button type="button" class="acc-link" data-a="v-in">Hesabım var, giriş yap</button></form>`,
       forgot: `<form class="acc-box" aria-label="Şifremi unuttum">${X}<h2>Şifremi unuttum</h2><p>Hesabı açarken verilen kurtarma kodunu yaz ve yeni şifre belirle.</p>
@@ -195,14 +322,15 @@
         const now = Date.now();
         meta = { t: {}, s: {} };
         KEYS.forEach(k => { if (val(k) != null) { meta.t[k] = now; meta.s[k] = val(k); } });
-        const r = await post({ op: 'create', u: next.u, id: next.id, data: await seal(localDoc()), w1: await wrap(user, f.p.value, PW, key), w2: await wrap(user, cleanCode(code), REC, key) });
+        const r = await post({ op: 'create', name: user, ad: devName(), u: next.u, id: next.id, data: await seal(localDoc()), w1: await wrap(user, f.p.value, PW, key), w2: await wrap(user, cleanCode(code), REC, key) });
         if (!r.ok) throw new Error(r.err);
+        helloAt = 0;
         write(ACC, acc); saveMeta(); btn.classList.add('on'); lastOk = Date.now();
         shownCode = code;
         open('code');
         return;
       }
-      const box = await ask('u=' + await sha('yk-user:' + user));
+      const box = await ask('u=' + await sha('yk-user:' + user) + '&dev=' + dev);
       if (!box.ok) throw new Error(box.err);
       const key = view === 'forgot' ? await unwrap(user, cleanCode(f.c.value), REC, box.w2) : await unwrap(user, f.p.value, PW, box.w1);
       const next = await account(user, key);
@@ -211,6 +339,7 @@
         if (!w.ok) throw new Error(w.err);
       }
       acc = next;
+      helloAt = 0;
       const r = await get();
       if (!r.ok) throw new Error(r.err);
       merge(await unseal(r.data));
@@ -220,7 +349,8 @@
       open('me');
     } catch (e) {
       acc = before;
-      err.textContent = { yok: view === 'forgot' ? 'Kullanıcı adı ya da kurtarma kodu yanlış.' : 'Kullanıcı adı ya da şifre yanlış.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
+      if (e.message === 'ban') lock();
+      err.textContent = { ban: 'Bu cihaz engellendi.', engel: 'Bu kullanıcı engellendi.', yok: view === 'forgot' ? 'Kullanıcı adı ya da kurtarma kodu yanlış.' : 'Kullanıcı adı ya da şifre yanlış.', alinmis: 'Bu kullanıcı adı alınmış.', dolu: 'Yeni kullanıcı açılamıyor.' }[e.message] || 'Bağlanılamadı, internetini kontrol et.';
       all.forEach(b => { b.disabled = false; });
     }
   }
@@ -246,6 +376,7 @@
     const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a.startsWith('v-')) return open(a.dataset.a.slice(2));
     if (a.dataset.a === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(shownCode).then(() => { a.textContent = 'Kopyalandı'; }, () => {}); return; }
+    if (a.dataset.a === 'admin') return showAdmin();
     if (a.dataset.a === 'now') { lastOk = 0; status(); cycle(); }
     if (a.dataset.a === 'out') { acc = null; pending = null; localStorage.removeItem(ACC); localStorage.removeItem(META); btn.classList.remove('on'); close(); }
   });
@@ -253,5 +384,8 @@
   setInterval(() => { if (acc && !busy && detect()) setTimeout(cycle, 800); else apply(); }, 2000);
   setInterval(() => { if (!document.hidden) cycle(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (acc && !busy) { detect(); cycle(); } });
+  if (localStorage.getItem(BAN)) block();
+  checkBan();
+  setInterval(() => { if (!document.hidden && localStorage.getItem(BAN)) checkBan(); }, 20000);
   cycle();
 })();
