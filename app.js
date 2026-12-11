@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:31';
+const BUILD = '12-11 17:39';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -770,7 +770,7 @@ function renderPrice(retry) {
     const key = JSON.stringify([f, $('#pq').value]);
     if (key !== renderPrice.key) { renderPrice.key = key; archShow = 60; }
     $('#pout').innerHTML = !ARCH ? `<p class="pr-empty">${esc(archMsg)}</p>`
-      : `<p class="pr-sum"><span>${hits.length.toLocaleString('tr-TR')} araç · arşiv ${esc(archDate)}</span></p>`
+      : `<p class="pr-sum"><span>${hits.length.toLocaleString('tr-TR')} araç · son 2 yıl · arşiv ${esc(archDate)}</span></p>`
         + (hits.length ? '<div class="pr-grid">' + hits.slice(0, archShow).map(archCard).join('') + '</div>' : '<p class="pr-empty">Bu seçime uyan araç yok.</p>')
         + (hits.length > archShow ? '<button type="button" class="pr-more" id="pmore">Daha fazla göster</button>' : '');
     const m = $('#pmore'); if (m) m.onclick = () => { $('.pr-grid').insertAdjacentHTML('beforeend', hits.slice(archShow, archShow + 60).map(archCard).join('')); archShow += 60; if (archShow >= hits.length) m.remove(); };

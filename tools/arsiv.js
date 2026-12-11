@@ -7,6 +7,7 @@ const oturum = require('./oturum.js');
 const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
 const STORE = 'https://script.google.com/macros/s/AKfycbx4Kq3uvpS1odeSizqxONxpGj5utarDa9sVH8yWFNThBIZGgX-wsBJk0nPbQ1WLpGjs/exec';
 const out = path.join(__dirname, '..', 'arsiv.json');
+const YIL = 2; // arşivin kaç yılı alınır
 const { PANEL_USER, PANEL_PASS } = process.env;
 if (!PANEL_USER || !PANEL_PASS) { console.error('PANEL_USER / PANEL_PASS eksik'); process.exit(1); }
 
@@ -51,30 +52,39 @@ const compact = r => [r.no, r.yil, BRAND[r.marka.toLowerCase()] || pretty(r.mark
   pretty(r.durumRenk.split(' / ').slice(1).join(' / ')), r.km, r.fiyat >= 100000 ? r.fiyat : 0, r.pb === 'EUR' ? 1 : 0,
   /kons/i.test(r.stok) ? 1 : 0, r.giris, r.img.startsWith(IMG) ? r.img.slice(IMG.length) : '', /^(0 KM|SIFIR)/.test(r.durumRenk) ? 1 : 0];
 
-async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const it = items[i++]; await fn(it); } })); }
 
 (async () => {
   const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
   if (!pub) throw new Error('Dosya anahtarı yok (yönetici uygulamayı bir kez açmalı)');
   await login();
   const first = await html('/admin/arac-islemleri/arsiv?durumid=2');
+  // yalnız son 2 yıl (giriş tarihine göre). Liste yeniden eskiye sıralı: üst üste 2 sayfa tamamen eskiyse durulur.
+  const cut = new Date(); cut.setFullYear(cut.getFullYear() - YIL);
+  const since = cut.toISOString().slice(0, 10).split('-').join('');
+  const fresh = r => !!r.giris && r.giris.split('.').reverse().join('') >= since;
   const pages = P.lastPage(first), byPage = { 1: P.parseList(first) };
-  console.log(pages + ' arşiv sayfası');
-  let failed = 0;
-  await pool(Array.from({ length: pages - 1 }, (_, i) => i + 2), 2, async p => {
+  console.log(pages + ' arşiv sayfası, ' + since + ' sonrası alınacak');
+  let failed = 0, old = 0;
+  const get = async p => {
     const url = '/admin/arac-islemleri?Page=' + p + '&islem=arsiv&durumid=2';
     for (let t = 1; t <= 3; t++) {
       try { const rows = P.parseList(await html(url)); if (!rows.length) throw new Error('boş sayfa'); byPage[p] = rows; return; }
       catch (e) { if (t === 3) { failed++; console.log('sayfa alınamadı', p, e.message); } else await sleep(3000 * t); }
     }
-  });
+  };
+  for (let p = 2; p <= pages && old < 2 && failed <= 3; p += 2) { // panel yavaş: aynı anda 2 sayfa
+    const batch = [p, p + 1].filter(n => n <= pages);
+    await Promise.all(batch.map(get));
+    for (const n of batch) if (byPage[n]) old = byPage[n].some(fresh) ? 0 : old + 1;
+  }
   if (failed > 3) throw new Error(failed + ' sayfa alınamadı, eski arşiv korunuyor');
+  console.log(Object.keys(byPage).length + ' sayfa okundu');
   const seen = new Set();
-  const rows = Object.keys(byPage).sort((a, b) => a - b).flatMap(p => byPage[p]).filter(r => !seen.has(r.id) && seen.add(r.id));
+  const rows = Object.keys(byPage).sort((a, b) => a - b).flatMap(p => byPage[p]).filter(r => fresh(r) && !seen.has(r.id) && seen.add(r.id));
   const list = rows.map(compact);
   const good = list.filter(x => x[1] > 1900 && x[2]).length;
   console.log(`${list.length} arşiv aracı, ${good} tanesinde yıl ve marka var`);
-  if (list.length < 5000 || good < list.length * 0.9) throw new Error('Arşiv beklenenden farklı, yazılmadı');
+  if (list.length < 100 || good < list.length * 0.9) throw new Error('Arşiv beklenenden farklı, yazılmadı');
 
   const plain = JSON.stringify(list);
   const h = crypto.createHash('sha256').update(pub + plain).digest('hex');
