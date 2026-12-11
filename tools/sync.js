@@ -110,6 +110,8 @@ function build(row, det, prev, pub) {
     if (prev.photo && prev.photo.startsWith('photo/')) c.photo = prev.photo;
   }
   applyPub(c, pub);
+  const sah = row.sah || (det && det.sah) || (prev && prev.sah) || '';
+  if (sah) c.sah = /^http/i.test(sah) ? sah : 'https://' + sah.replace(/^[/]+/, '');
   c.photos = (pub && pub.__imgs) || (prev && prev.photos) || null; // sitedeki tüm fotoğraflar
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
@@ -152,6 +154,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
+  console.log(CARS.filter(c => c.sah).length + ' araçta sahibinden linki');
   const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
   if (strip(next) === strip(prevData)) { console.log('Değişiklik yok.'); return; }

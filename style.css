@@ -573,3 +573,67 @@ button,input,select,label,.tile,.pcard{touch-action:manipulation}
 .ovfoot .ovsah{grid-column:3;justify-self:end;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:#ffe800;color:#111;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
 @media (max-width:460px){.ovfoot{display:flex;justify-content:space-between}.ovfoot #ovPlan{padding:12px 16px}}
 @media (max-width:700px){.zone.orta.fit .hrows .tile .blogo{display:none}}
+/* logo etiketi: hafif saydam siyah, logolar büyük ve net */
+.tile .blogo{width:48px;height:34px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12)}
+.hrows .tile .blogo,.hall .tile .blogo{width:max(30px,4.4cqw);height:max(22px,3.1cqw);border-radius:6px}
+.tile .blogo img{width:90%;height:90%;max-width:none;max-height:none;object-fit:contain}
+.tile .rot{top:44px}
+.hrows .tile .rot{top:max(28px,4cqw)}
+/* tema düğmesi */
+.top .tools{display:flex;align-items:center;gap:8px}
+#btnTheme{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:1px solid var(--line);border-radius:999px}
+#btnTheme svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#btnTheme .moon{display:none}
+:root[data-theme="light"] #btnTheme .moon{display:block}
+:root[data-theme="light"] #btnTheme .sun{display:none}
+
+/* ================= açık tema ================= */
+:root[data-theme="light"]{--bg:#f3f1ed;--s1:#fff;--s2:#ebe8e2;--line:#d6d2c9;--tx:#17181a;--mu:#5c6067;--ac:#8a6a2a;--ok:#1f8a57;--wa:#b86e12;color-scheme:light}
+:root[data-theme="light"] .top{background:rgba(243,241,237,.92)}
+:root[data-theme="light"] :is(.tile,.pcard,.face,.qcard,.hall){background:#fff}
+:root[data-theme="light"] .card .pic{background:radial-gradient(ellipse at 50% 60%,#e4e1da,#fff 70%)}
+:root[data-theme="light"] .face.fr .pic{background:radial-gradient(ellipse at 50% 55%,#e6e3dc,transparent 70%)}
+:root[data-theme="light"] .face.fr .pic.ph{background:none}
+:root[data-theme="light"] .face.fr .pic.is3d{background:#e9e6e0}
+:root[data-theme="light"] .overlay{background:rgba(238,235,229,.96)}
+:root[data-theme="light"] :is(.slot,.dragging .slot,.yerlbl){border-color:#c6c1b6}
+:root[data-theme="light"] :is(.rowlbl,.hrow-lbl){border-top-color:#e0dcd3}
+:root[data-theme="light"] :is(.tile:hover,.pcard:hover,.card:hover){border-color:#a8a297}
+:root[data-theme="light"] :is(.zone h3 span,.nophoto,.tap,.hall-lbl,.qver){color:#80848b}
+:root[data-theme="light"] :is(.hall-wall,.hall-door){background:#eeebe5;border-color:#d6d2c9}
+:root[data-theme="light"] :is(.rot button,.desk .drot button,.b3d){background:rgba(255,255,255,.92)}
+:root[data-theme="light"] .tile .blogo{background:rgba(18,19,22,.66);border-color:rgba(0,0,0,.18)}
+:root[data-theme="light"] .brand:is(:hover,:focus-visible){background:rgba(0,0,0,.05)}
+:root[data-theme="light"] :is(.ovfoot #ovPlan:not(.out),.tprice){color:#fff}
+:root[data-theme="light"] .note{background:rgba(184,110,18,.1);color:#855009}
+:root[data-theme="light"] #gerr{color:#b3261e}
+:root[data-theme="light"] :is(.qa .opt,.qa .go,.qbtns .alt){background:#f6f4f0}
+:root[data-theme="light"] .qa input{background:#fff}
+:root[data-theme="light"] :is(.qa .go,.qbtns .go){background:var(--tx);color:#fff}
+:root[data-theme="light"] :is(.qa .opt.good,.qa input.good){background:rgba(31,138,87,.16);border-color:#1f8a57;color:#0f6b3f}
+:root[data-theme="light"] :is(.qa .opt.bad,.qa input.bad){background:rgba(201,56,47,.13);border-color:#c9382f;color:#9d261f}
+:root[data-theme="light"] :is(.qfb.good,.rl .ok .mk,.ansbox small){color:#0f6b3f}
+:root[data-theme="light"] :is(.qfb.bad,.rl .no .mk){color:#a8281f}
+:root[data-theme="light"] :is(.qfb b,.ansbox b,.lb tr.me td){color:var(--tx)}
+:root[data-theme="light"] .lb tr:nth-child(2) td:first-child{color:#9a6f00}
+:root[data-theme="light"] .ring .bg{stroke:#dedad2}
+:root[data-theme="light"] .orig.ith{border-color:#c9382f;color:#a8281f}
+:root[data-theme="light"] .orig.bayi{border-color:#1f8a57;color:#0f6b3f}
+:root[data-theme="light"] .orig.dist{border-color:#5b8a34;color:#41691f}
+:root[data-theme="light"] .orig.ozel{border-color:#b86a14;color:#8c4c05}
+:root[data-theme="light"] .pr-ph em{background:rgba(255,255,255,.92)}
+:root[data-theme="light"] .pb-pop{border-color:#cfcac0;box-shadow:0 12px 28px rgba(0,0,0,.16)}
+:root[data-theme="light"] .pb-list button:hover{background:#efece6}
+.tile .blogo.b-morgan img{width:92%;height:auto;aspect-ratio:3.7;object-fit:cover;object-position:top;filter:brightness(0) invert(1)}
+:root[data-theme="light"] :is(.tabs button.on,#gate button,.qbtns .go,.qa .go){color:#fff}
+:root[data-theme="light"] .qbtns .yes{color:#fff}
+/* tema geçiş animasyonu */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+:root.theme-fade,:root.theme-fade *{transition:background-color .5s,color .5s,border-color .5s,fill .5s,stroke .5s!important}
+#btnTheme{position:relative}
+#btnTheme svg,:root[data-theme="light"] #btnTheme svg{display:block;position:absolute;left:50%;top:50%;margin:-9.5px 0 0 -9.5px;transition:transform .6s cubic-bezier(.34,1.5,.5,1),opacity .35s}
+#btnTheme .sun{opacity:1;transform:none}
+#btnTheme .moon{opacity:0;transform:rotate(-120deg) scale(.2)}
+:root[data-theme="light"] #btnTheme .sun{opacity:0;transform:rotate(120deg) scale(.2)}
+:root[data-theme="light"] #btnTheme .moon{opacity:1;transform:none}
+.ovfoot .ovsah.off,:root[data-theme="light"] .ovfoot .ovsah.off{background:var(--s2);color:var(--mu);border:1px solid var(--line);cursor:default}

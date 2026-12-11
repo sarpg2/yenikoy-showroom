@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 13:58';
+const BUILD = '12-11 14:06';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -39,9 +39,52 @@ const fmt = n => n.toLocaleString('tr-TR');
 const money = c => c.priceNum ? fmt(c.priceNum) + ' ' + (c.cur === 'EUR' ? '€' : c.cur || 'TL') : 'Fiyat yok';
 const hoverPrice = c => c.priceNum >= 100000 ? money(c) : 'Fiyat yok'; // panelde 1.000 TL gibi yer tutucular var
 // marka logoları: açık logo seti (github.com/filippofilip95/car-logos-dataset), yüklenemezse kutu gizlenir
-const logoHTML = c => {
-  const k = String(c.brand || '').toLocaleLowerCase('en').replace(/ı/g, 'i').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '').replace('ds-automobiles', 'ds');
-  return `<span class="blogo"><img src="https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/${k}.png" alt="${esc(c.brand)}" loading="lazy" draggable="false" onerror="this.parentNode.style.visibility='hidden'"></span>`;
+// Marka logosu: boş kenarlar kırpılır, alttaki marka yazısı atılır, koyu logolar beyaza çevrilir (küçük boyutta net dursun)
+const LOGOS = {};
+const LOGO_WHITE = ['audi', 'citroen', 'cupra', 'maserati', 'nissan', 'opel', 'renault', 'smart', 'toyota', 'volvo', 'volkswagen', 'kia', 'skoda', 'jeep'];
+// Kartın sahibinden tuşu: aracın kendi ilanı açılır; ilanı olmayan araçta tuş gridir.
+// Panelden henüz hiç link gelmediyse marka + model araması açılır (herkesi "ilanda değil" göstermemek için).
+function setSah(c) {
+  const b = $('#ovSah'), haveLinks = CARS.some(x => x.sah), off = haveLinks && !c.sah;
+  b.classList.toggle('off', off);
+  b.textContent = off ? 'Sahibinden’de ilan yok' : 'Sahibinden ilanı ↗';
+  if (off) { b.removeAttribute('href'); b.setAttribute('aria-disabled', 'true'); }
+  else { b.href = c.sah || sahURL(c); b.removeAttribute('aria-disabled'); }
+}
+function logoSlug(c) {
+  const k = String(c.brand || '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+  return k === 'ds-automobiles' ? 'ds' : k;
+}
+function logoHTML(c) {
+  const k = logoSlug(c); if (!k) return '';
+  const url = k === 'morgan' ? 'https://yenikoymotors.com/img/logo/morgan.svg' : 'https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/' + k + '.png';
+  const raw = k !== 'morgan' && !LOGOS[k];
+  return `<span class="blogo b-${k}"><img src="${LOGOS[k] || url}" alt="${c.brand}" draggable="false"${raw ? ` crossorigin="anonymous" data-k="${k}" onload="ykLogo(this)"` : ''} onerror="this.parentNode.style.display='none'"></span>`;
+}
+window.ykLogo = img => {
+  const k = img.dataset.k; if (!k) return;
+  delete img.dataset.k;
+  if (LOGOS[k]) { img.src = LOGOS[k]; return; }
+  try {
+    const W = img.naturalWidth, H = img.naturalHeight, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, W, H).data;
+    const filled = y => { for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 40) return true; return false; };
+    let top = 0; while (top < H - 1 && !filled(top)) top++;
+    let bot = H - 1; while (bot > top && !filled(bot)) bot--;
+    // amblemin altında boşlukla ayrılmış yazı varsa yalnız amblem alınır
+    for (let y = top + 1; y < bot; y++) if (!filled(y) && y - top >= (bot - top) * 0.5) { bot = y - 1; break; }
+    let l = W, r = 0;
+    for (let y = top; y <= bot; y++) for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 40) { if (i < l) l = i; if (i > r) r = i; }
+    const w = r - l + 1, h = bot - top + 1, s = Math.min(1, 128 / h, 220 / w);
+    const out = document.createElement('canvas'); out.width = Math.round(w * s); out.height = Math.round(h * s);
+    const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+    o.drawImage(cv, l, top, w, h, 0, 0, out.width, out.height);
+    if (LOGO_WHITE.includes(k)) { o.globalCompositeOperation = 'source-in'; o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height); }
+    LOGOS[k] = out.toDataURL();
+    img.src = LOGOS[k];
+  } catch (e) { /* işlenemezse logo olduğu gibi kalır */ }
 };
 // sahibinden araması: marka + modelin ilk iki kelimesi (tam model adı sonuç vermeyecek kadar uzun oluyor)
 const sahURL = c => {
@@ -424,7 +467,7 @@ function showCard(back) {
   const inPlan = !!findSlot(c.id);
   const b = $('#ovPlan'); b.textContent = inPlan ? 'Plandan çıkar' : 'Plana ekle'; b.classList.toggle('out', inPlan);
   const f = $('#flip'); if (back) f.classList.add('back');
-  $('#ovSah').href = sahURL(c);
+  setSah(c);
   const photos = photosOf(c), pic = $('.face.fr .pic', f);
   stepPhoto = null;
   if (photos.length > 1) {
