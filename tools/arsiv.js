@@ -3,13 +3,14 @@
 // arşivi yalnız onaylı kullanıcı hesabı açabilir. Plaka, şase ve kişi bilgisi alınmaz.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const P = require('./parse.js');
+const oturum = require('./oturum.js');
 const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
 const STORE = 'https://script.google.com/macros/s/AKfycbx4Kq3uvpS1odeSizqxONxpGj5utarDa9sVH8yWFNThBIZGgX-wsBJk0nPbQ1WLpGjs/exec';
 const out = path.join(__dirname, '..', 'arsiv.json');
 const { PANEL_USER, PANEL_PASS } = process.env;
 if (!PANEL_USER || !PANEL_PASS) { console.error('PANEL_USER / PANEL_PASS eksik'); process.exit(1); }
 
-let cookie = '';
+let cookie = '', girildi = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function req(url, opt = {}, tries = 4) {
   for (let i = 1; i <= tries; i++) {
@@ -26,12 +27,20 @@ const html = async url => {
   if (r.status !== 200) throw new Error(r.status + ' ' + url);
   const { JSDOM } = require('jsdom'); const dom = new JSDOM(await r.text()); return dom.window.document;
 };
+// kayıtlı oturum geçerliyse giriş yapılmaz; değilse BİR KEZ girilir. Çıkış yapılmaz.
 async function login() {
+  const alive = async () => { const t = await (await req('/admin/arac-islemleri')).text(); return !/Kurumsal Giriş/.test(t) && /Stok Listesi/.test(t); };
+  process.on('exit', () => { if (girildi) oturum.save(cookie, PANEL_PASS); });
+  cookie = oturum.load(PANEL_PASS);
+  if (cookie && await alive()) { girildi = true; console.log('Kayıtlı panel oturumu kullanıldı'); return; }
+  cookie = '';
+  console.log('Panele yeniden giriş yapılıyor');
   await req('/admin/giris');
   const body = new URLSearchParams({ username: PANEL_USER, password: PANEL_PASS, remember: 'true' });
   await (await req('/AdminKullanici/Giris', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })).arrayBuffer();
-  const t = await (await req('/admin/arac-islemleri')).text();
-  if (/Kurumsal Giriş/.test(t) || !/Stok Listesi/.test(t)) throw new Error('Panel girişi başarısız');
+  if (!await alive()) throw new Error('Panel girişi başarısız');
+  girildi = true;
+  oturum.save(cookie, PANEL_PASS);
 }
 
 const BRAND = { 'mercedes - benz': 'Mercedes-Benz', 'rolls royce': 'Rolls-Royce', 'land rover': 'Land Rover', 'aston martin': 'Aston Martin', 'alfa romeo': 'Alfa Romeo' };
@@ -52,7 +61,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   const pages = P.lastPage(first), byPage = { 1: P.parseList(first) };
   console.log(pages + ' arşiv sayfası');
   let failed = 0;
-  await pool(Array.from({ length: pages - 1 }, (_, i) => i + 2), 4, async p => {
+  await pool(Array.from({ length: pages - 1 }, (_, i) => i + 2), 2, async p => {
     const url = '/admin/arac-islemleri?Page=' + p + '&islem=arsiv&durumid=2';
     for (let t = 1; t <= 3; t++) {
       try { const rows = P.parseList(await html(url)); if (!rows.length) throw new Error('boş sayfa'); byPage[p] = rows; return; }
@@ -76,4 +85,4 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   const k = crypto.publicEncrypt({ key: rsa, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
   fs.writeFileSync(out, JSON.stringify({ h, z: 1, date: new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), k: k.toString('base64'), iv: iv.toString('base64'), ct: ct.toString('base64') }));
   console.log('arsiv.json yazıldı, ' + Math.round(ct.length / 1024) + ' KB');
-})().catch(e => { console.error('HATA:', e.message); process.exit(1); });
+})().catch(e => { console.log('::error::' + String(e.message).split(String.fromCharCode(10)).join(' ')); console.error('HATA:', e.message); process.exit(1); });

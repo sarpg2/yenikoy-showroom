@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync
+  group: panel   # panel işleri asla aynı anda çalışmaz (tek oturum)
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Kayıtlı panel oturumu
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/.oturum
+          key: panel-oturum-${{ github.run_id }}
+          restore-keys: panel-oturum-
       - name: Bağımlılıklar
         run: npm install --prefix tools --no-audit --no-fund
       - name: Panelden çek ve şifrele
@@ -41,6 +47,12 @@ jobs:
           YK_PAROLA: ${{ secrets.YK_PAROLA }}
           ENC_FILE: data.enc.js
         run: node tools/sketchfab.js --all || true
+      - name: Oturumu sakla
+        if: always() && hashFiles('tools/.oturum') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: tools/.oturum
+          key: panel-oturum-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Değişiklik varsa yayınla
         run: |
           if [ -n "$(git status --porcelain data.enc.js sf.json)" ]; then

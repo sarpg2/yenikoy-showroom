@@ -11,12 +11,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: arsiv
-  cancel-in-progress: true
+  group: panel   # panel işleri asla aynı anda çalışmaz (tek oturum)
+  cancel-in-progress: false
 
 jobs:
   arsiv:
-    if: false   # geçici: çalışan arşiv çekimini durdurmak için
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -24,6 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Kayıtlı panel oturumu
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/.oturum
+          key: panel-oturum-${{ github.run_id }}
+          restore-keys: panel-oturum-
       - name: Bağımlılıklar
         run: npm install --prefix tools --no-audit --no-fund
       - name: Arşivi çek ve şifrele
@@ -31,6 +36,12 @@ jobs:
           PANEL_USER: ${{ secrets.PANEL_USER }}
           PANEL_PASS: ${{ secrets.PANEL_PASS }}
         run: node tools/arsiv.js
+      - name: Oturumu sakla
+        if: always() && hashFiles('tools/.oturum') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: tools/.oturum
+          key: panel-oturum-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Değişiklik varsa yayınla
         run: |
           if [ -n "$(git status --porcelain arsiv.json)" ]; then

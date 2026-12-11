@@ -3,6 +3,7 @@
 // Kullanım: node tools/sync.js [--full]   (--full: tüm araçların teknik detayını yeniden çek)
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm = require('vm');
 const P = require('./parse.js');
+const oturum = require('./oturum.js');
 const { fetchPublic } = require('./public.js');
 
 const BASE = process.env.PANEL_BASE || 'https://panel.yenikoymotors.com';
@@ -35,7 +36,7 @@ function encryptFile(payload) {
 }
 
 // ---------- panel oturumu ----------
-let cookie = '';
+let cookie = '', girildi = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function req(url, opt = {}, tries = 4) {
   for (let i = 1; i <= tries; i++) {
@@ -48,13 +49,21 @@ async function req(url, opt = {}, tries = 4) {
   }
 }
 const html = async url => { const r = await req(url); if (r.status >= 300 && r.status < 400) throw new Error('Oturum düştü: ' + url); const { JSDOM } = require('jsdom'); return new JSDOM(await r.text()).window.document; };
+// kayıtlı oturum geçerliyse giriş yapılmaz; değilse BİR KEZ girilir. Çıkış yapılmaz.
 async function login() {
+  const alive = async () => { const t = await (await req('/admin/arac-islemleri')).text(); return !/Kurumsal Giriş/.test(t) && /Stok Listesi/.test(t); };
+  process.on('exit', () => { if (girildi) oturum.save(cookie, PANEL_PASS); });
+  cookie = oturum.load(PANEL_PASS);
+  if (cookie && await alive()) { girildi = true; console.log('Kayıtlı panel oturumu kullanıldı'); return; }
+  cookie = '';
+  console.log('Panele yeniden giriş yapılıyor');
   await req('/admin/giris');
   const body = new URLSearchParams({ username: PANEL_USER, password: PANEL_PASS, remember: 'true' });
   const r = await req('/AdminKullanici/Giris', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   await r.arrayBuffer();
-  const t = await (await req('/admin/arac-islemleri')).text();
-  if (/Kurumsal Giriş/.test(t) || !/Stok Listesi/.test(t)) throw new Error('Panel girişi başarısız (kullanıcı adı/şifre ya da panel değişti)');
+  if (!await alive()) throw new Error('Panel girişi başarısız (kullanıcı adı/şifre ya da panel değişti)');
+  girildi = true;
+  oturum.save(cookie, PANEL_PASS);
 }
 
 // ---------- normalize ----------
@@ -139,7 +148,7 @@ async function fileBox(rows, prev) {
   const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
   if (!pub) { console.log('Dosya anahtarı henüz yok (yönetici uygulamayı bir kez açmalı)'); return prev; }
   const map = {}; let failed = 0;
-  await pool(rows.map(r => r.id), 4, async id => {
+  await pool(rows.map(r => r.id), 2, async id => {
     const url = '/admin/arac-islemleri/dosyalist?aracid=' + id + '&embed=1';
     try { const f = parseFiles(await html(url).catch(() => html(url))); if (f.length) map[id] = f; } catch { failed++; }
   });
@@ -180,7 +189,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   cand.sort((a, b) => prio(a) - prio(b) || (b.giris.split('.').reverse().join('') > a.giris.split('.').reverse().join('') ? 1 : -1));
   const need = new Set(cand.slice(0, MAX).map(r => r.id));
   const dets = {};
-  if (!OFFLINE) await pool([...need], 4, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
+  if (!OFFLINE) await pool([...need], 2, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
@@ -209,4 +218,4 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   next.DATA_DATE = today;
   encryptFile(next);
   console.log(`Güncellendi: ${CARS.length} araç (+${added} / -${removed})`);
-})().catch(e => { console.error('HATA:', e.message); process.exit(1); });
+})().catch(e => { console.log('::error::' + String(e.message).split(String.fromCharCode(10)).join(' ')); console.error('HATA:', e.message); process.exit(1); });
