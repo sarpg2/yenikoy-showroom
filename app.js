@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-12 11:24';
+const BUILD = '12-12 11:28';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1282,23 +1282,43 @@ if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
   const yr = n => n > 30000 ? new Date(Date.UTC(1899, 11, 30) + n * 864e5).getFullYear() : '';
   const fmtTel = t => '0' + t.slice(0, 3) + ' ' + t.slice(3, 6) + ' ' + t.slice(6, 8) + ' ' + t.slice(8);
   const poolOk = () => all.filter(x => f === 'all' || (f === 'called' ? done[x[1]] || x[5] : f === 'top' ? x[4] && !done[x[1]] : !done[x[1]] && !x[5]));
+  const IC = {"call":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z\"/></svg>","next":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>","add":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"8\" r=\"3.5\"/><path d=\"M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6\"/></svg>","dice":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4\"/><circle cx=\"9\" cy=\"9\" r=\"1\"/><circle cx=\"15\" cy=\"15\" r=\"1\"/><circle cx=\"15\" cy=\"9\" r=\"1\"/><circle cx=\"9\" cy=\"15\" r=\"1\"/></svg>"};
+  const ini = n => (String(n).trim().charAt(0) || '?').toLocaleUpperCase('tr');
   const draw = () => {
     const left = all ? poolOk().length : 0;
     let body;
     if (st) body = '<p class="crm-empty">' + st + '</p>';
     else if (!cur) body = '<p class="crm-empty">Rastgele tuşuna bas.</p>';
     else {
-      const rows = cur[2].slice(0, 5).map(c => '<li><b>' + (c[0] === 'S' ? 'Bizden aldı' : 'Bize sattı') + '</b> ' + esc([c[1], c[2]].filter(Boolean).join(' ')) + (yr(c[3]) ? ' <small>(' + yr(c[3]) + ')</small>' : '') + '</li>').join('');
-      body = '<div class="ph-card"><div class="ph-name">' + esc(cur[0]) + '</div><ul class="ph-cars">' + (rows || '<li>Araç bilgisi yok</li>') + '</ul>' +
-        (cur[3] ? '<p class="ph-note">Not: ' + esc(cur[3]) + '</p>' : '') + (cur[4] ? '<span class="ph-top">Top tier</span>' : '') + (cur[5] || done[cur[1]] ? '<span class="ph-top">Arandı</span>' : '') +
-        '<div class="ph-tel">' + fmtTel(cur[1]) + '</div><div class="ph-act"><a class="ph-call" href="tel:+90' + cur[1] + '" data-a="call">Ara</a><button type="button" data-a="done">Sıradaki</button><button type="button" data-a="crm">Müşteri olarak ekle</button></div></div>';
+      const rows = cur[2].slice(0, 5).map(c => '<li><i class="ph-dot ' + (c[0] === 'S' ? 'buy' : 'sell') + '"></i><span><b>' + esc([c[1], c[2]].filter(Boolean).join(' ') || 'Araç') + '</b><small>' + (c[0] === 'S' ? 'Bizden aldı' : 'Bize sattı') + (yr(c[3]) ? ' · ' + yr(c[3]) : '') + '</small></span></li>').join('');
+      const was = cur[5] || done[cur[1]];
+      body = '<div class="ph-card"><div class="ph-av">' + esc(ini(cur[0])) + '</div><div class="ph-name">' + esc(cur[0]) + '</div>' +
+        '<div class="ph-tags">' + (cur[4] ? '<span class="ph-top">Top tier</span>' : '') + (was ? '<span class="ph-top was">Arandı</span>' : '') + '</div>' +
+        '<div class="ph-tel">' + fmtTel(cur[1]) + '</div>' +
+        '<div class="ph-act"><a class="ph-b call" href="tel:+90' + cur[1] + '" data-a="call"><span class="ph-ico">' + IC.call + '</span>Ara</a>' +
+        '<button type="button" class="ph-b" data-a="done"><span class="ph-ico">' + IC.next + '</span>Sıradaki</button>' +
+        '<button type="button" class="ph-b add" data-a="crm"><span class="ph-ico">' + IC.add + '</span>Müşteri ekle</button></div>' +
+        '<ul class="ph-cars">' + (rows || '<li><i class="ph-dot"></i><span><b>Araç bilgisi yok</b></span></li>') + '</ul>' +
+        (cur[3] ? '<p class="ph-note">' + esc(cur[3]) + '</p>' : '') + '</div>';
     }
-    sh.innerHTML = '<div class="crm-box" role="dialog" aria-modal="true" aria-label="Telefon kaşarlığı"><header><h2>Telefon kaşarlığı</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>' +
-      '<div class="crm-body"><div class="crm-seg" data-g="f">' + [['new', 'Aranmamışlar'], ['called', 'Aranmışlar'], ['top', 'Top tier'], ['all', 'Hepsi']].map(([k, l]) => '<button type="button" data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
-      '<p class="crm-cap">' + (all ? left + ' kişi sırada · ' + Object.keys(done).length + ' kişiyi buradan aradın (Ara tuşuna basınca otomatik işaretlenir)' : '') + '</p>' + body +
-      '<button type="button" class="crm-ok ph-rand" data-a="rand">Rastgele</button></div></div>';
+    sh.innerHTML = '<div class="crm-box ph-box" role="dialog" aria-modal="true" aria-label="Telefon kaşarlığı"><header><h2>Telefon kaşarlığı</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>' +
+      '<div class="crm-body"><div class="ph-seg" data-g="f">' + [['new', 'Aranmamış'], ['called', 'Aranmış'], ['top', 'Top tier'], ['all', 'Hepsi']].map(([k, l]) => '<button type="button" data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+      '<p class="ph-cnt">' + (all ? '<b>' + left + '</b> kişi sırada · ' + Object.keys(done).length + ' aradığın' : '') + '</p>' + body +
+      '</div><footer class="ph-foot"><button type="button" class="ph-rand" data-a="rand">' + IC.dice + 'Rastgele</button></footer></div>';
   };
-  const pick = () => { const p = poolOk(); cur = p.length ? p[Math.floor(Math.random() * p.length)] : null; st = cur ? '' : 'Bu listede kimse kalmadı.'; draw(); };
+  let spinning = 0;
+  const pick = () => {
+    if (spinning) return;
+    const p = poolOk(); const nx = p.length ? p[Math.floor(Math.random() * p.length)] : null;
+    const nm = sh.querySelector('.ph-name'), av = sh.querySelector('.ph-av'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const land = () => { spinning = 0; cur = nx; st = cur ? '' : 'Bu listede kimse kalmadı.'; draw(); };
+    if (!nx || !nm || reduce) return land();
+    spinning = 1; sh.querySelector('.ph-card').classList.add('spin');
+    let i = 0; const iv = setInterval(() => {
+      const r = p[Math.floor(Math.random() * p.length)]; nm.textContent = r[0]; av.textContent = ini(r[0]);
+      if (++i > 8) { clearInterval(iv); land(); }
+    }, 55);
+  };
   const close = () => { sh.hidden = true; document.body.classList.remove('crm-lock'); document.removeEventListener('keydown', key, true); };
   const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   b.onclick = async () => {
