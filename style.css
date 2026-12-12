@@ -970,3 +970,5 @@ body.crm-lock{overflow:hidden}
 .ph-top{align-self:auto}
 .ph-box .crm-body{overflow-x:hidden}
 .ph-act .ph-b{min-height:0;border:0;border-radius:0;padding:0;background:none}
+.ph-rand{background:var(--tx);color:var(--bg)}
+:root[data-theme="light"] .ph-rand{color:var(--bg)}
