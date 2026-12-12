@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-12 11:30';
+const BUILD = '12-12 11:33';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1196,12 +1196,12 @@ function openCrm(id, pre) {
       <div id="crmBuy"><div class="crm-lbl">İlgilendiği</div>${seg('ilgi', CRM_ILGI, d.ilgi)}
         <div class="crm-lbl">İlgilendiği araçlar</div><div id="crmPicked" class="crm-picked"></div>
         <input id="crmFind" type="search" placeholder="Araç ara: marka, model, plaka…" autocomplete="off"><div id="crmHits" class="crm-hits"></div></div>
-      <div class="crm-lbl">Takas</div>${seg('tkv', [['0', 'Takas yok'], ['1', 'Takas var']], d.takas.var ? '1' : '0')}
+      <div id="crmTkWrap"><div class="crm-lbl">Takas</div>${seg('tkv', [['0', 'Takas yok'], ['1', 'Takas var']], d.takas.var ? '1' : '0')}
       <div id="crmTakas"><div id="crmTkPrev"></div>
         <div class="crm-row">${tin('marka', 'Takas marka', ' list="crmBrands"')}${tin('model', 'Takas model')}</div>
         <div class="crm-row">${tin('yil', 'Yıl', ' inputmode="numeric"')}${tin('km', 'Kilometre', ' inputmode="numeric"')}</div>
         <div class="crm-row">${tin('renk', 'Renk')}<label class="crm-f">Kasa<select data-t="kasa">${['', ...BODIES].map(b => '<option value="' + b + '"' + (d.takas.kasa === b ? ' selected' : '') + '>' + (b || 'Seç') + '</option>').join('')}</select></label></div>
-        ${tin('fiyat', 'Takas için biçtiği değer (TL)', ' inputmode="numeric"')}</div>
+        ${tin('fiyat', 'Takas için biçtiği değer (TL)', ' inputmode="numeric"')}</div></div>
       <div id="crmOwn"><div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
         <div class="crm-row">${inp('marka', 'Marka', ' list="crmBrands"')}${inp('model', 'Model')}</div>
         <datalist id="crmBrands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
@@ -1217,7 +1217,10 @@ function openCrm(id, pre) {
   sh.hidden = false; document.body.classList.add('crm-lock');
   const $s = s => sh.querySelector(s);
   const sync = () => {
+    if (d.tur === 'konsinye') d.takas.var = false; // konsinyede takas olmaz
+    $s('#crmTkWrap').hidden = d.tur === 'konsinye';
     $s('#crmTakas').hidden = !d.takas.var;
+    $s('#crmTkWrap [data-g="tkv"]').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!d.takas.var));
     $s('#crmTkPrev').innerHTML = d.takas.var && (crmHas(d.takas) || d.takas.renk || d.takas.kasa) ? crmArt(d.takas, true) + `<p class="crm-cap">${esc([d.takas.yil, d.takas.marka, d.takas.model].filter(Boolean).join(' '))}</p>` : '';
     $s('#crmBuy').hidden = d.tur !== 'alici'; $s('#crmOwn').hidden = d.tur === 'alici';
     $s('#crmPrev').innerHTML = crmHas(d.oto) || d.oto.renk || d.oto.kasa ? crmArt(d.oto, true) + `<p class="crm-cap">${esc([d.oto.yil, d.oto.marka, d.oto.model].filter(Boolean).join(' '))}</p>` : '<p class="crm-cap">Marka, kasa ve rengi gir, aracın resmi burada çizilsin.</p>';
