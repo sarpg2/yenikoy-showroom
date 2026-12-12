@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-12 11:07';
+const BUILD = '12-12 11:15';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1259,6 +1259,59 @@ $('#crm').onkeydown = e => { const card = e.target.closest && e.target.closest('
 const tabCrm = $('#tabCrm'); tabCrm.hidden = !isOwner();
 if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
 
+
+// ---------- telefon: yalnız yönetici; liste yönetici anahtarıyla kilitli musteri.json'dan gelir ----------
+(function phoneInit() {
+  const anchor = document.getElementById('btnUser'); if (!isOwner() || !anchor) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'btnPhone'; b.setAttribute('aria-label', 'Telefon kaşarlığı'); b.title = 'Telefon kaşarlığı';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+  anchor.after(b);
+  const sh = document.createElement('div'); sh.className = 'crm-sheet'; sh.id = 'phSheet'; sh.hidden = true; document.body.appendChild(sh);
+  let all = null, cur = null, done = store.get('ph1', {}), f = 'new', st = '';
+  const yr = n => n > 30000 ? new Date(Date.UTC(1899, 11, 30) + n * 864e5).getFullYear() : '';
+  const fmtTel = t => '0' + t.slice(0, 3) + ' ' + t.slice(3, 6) + ' ' + t.slice(6, 8) + ' ' + t.slice(8);
+  const poolOk = () => all.filter(x => f === 'all' || (f === 'top' ? x[4] && !done[x[1]] : !done[x[1]] && !x[5]));
+  const draw = () => {
+    const left = all ? poolOk().length : 0;
+    let body;
+    if (st) body = '<p class="crm-empty">' + st + '</p>';
+    else if (!cur) body = '<p class="crm-empty">Rastgele tuşuna bas.</p>';
+    else {
+      const rows = cur[2].slice(0, 5).map(c => '<li><b>' + (c[0] === 'S' ? 'Bizden aldı' : 'Bize sattı') + '</b> ' + esc([c[1], c[2]].filter(Boolean).join(' ')) + (yr(c[3]) ? ' <small>(' + yr(c[3]) + ')</small>' : '') + '</li>').join('');
+      body = '<div class="ph-card"><div class="ph-name">' + esc(cur[0]) + '</div><ul class="ph-cars">' + (rows || '<li>Araç bilgisi yok</li>') + '</ul>' +
+        (cur[3] ? '<p class="ph-note">Not: ' + esc(cur[3]) + '</p>' : '') + (cur[4] ? '<span class="ph-top">Top tier</span>' : '') + (cur[5] || done[cur[1]] ? '<span class="ph-top">Daha önce arandı</span>' : '') +
+        '<div class="ph-tel">' + fmtTel(cur[1]) + '</div><div class="ph-act"><a class="ph-call" href="tel:+90' + cur[1] + '" data-a="call">Ara</a><button type="button" data-a="done">Arandı, sıradaki</button></div></div>';
+    }
+    sh.innerHTML = '<div class="crm-box" role="dialog" aria-modal="true" aria-label="Telefon kaşarlığı"><header><h2>Telefon kaşarlığı</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>' +
+      '<div class="crm-body"><div class="crm-seg" data-g="f">' + [['new', 'Aranmamışlar'], ['top', 'Top tier'], ['all', 'Hepsi']].map(([k, l]) => '<button type="button" data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+      '<p class="crm-cap">' + (all ? left + ' kişi sırada · ' + Object.keys(done).length + ' kişiyi buradan aradın' : '') + '</p>' + body +
+      '<button type="button" class="crm-ok ph-rand" data-a="rand">Rastgele</button></div></div>';
+  };
+  const pick = () => { const p = poolOk(); cur = p.length ? p[Math.floor(Math.random() * p.length)] : null; st = cur ? '' : 'Bu listede kimse kalmadı.'; draw(); };
+  const close = () => { sh.hidden = true; document.body.classList.remove('crm-lock'); document.removeEventListener('keydown', key, true); };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  b.onclick = async () => {
+    sh.hidden = false; document.body.classList.add('crm-lock'); document.addEventListener('keydown', key, true);
+    if (!all) {
+      st = 'Liste açılıyor…'; draw();
+      try {
+        const box = await (await fetch('musteri.json?t=' + Date.now(), { cache: 'no-store' })).json();
+        const d = await window.ykAdminBox(box); if (!d) throw 0; all = d.k;
+      } catch { st = 'Liste açılamadı. Yönetici hesabıyla giriş yaptığından emin ol.'; draw(); return; }
+      st = '';
+    }
+    cur ? draw() : pick();
+  };
+  sh.onclick = e => {
+    if (e.target === sh) return close();
+    const t = e.target.closest('[data-a],[data-v]'); if (!t) return;
+    if (t.dataset.v) { f = t.dataset.v; pick(); return; }
+    const a = t.dataset.a;
+    if (a === 'x') close();
+    else if (a === 'rand') pick();
+    else if (a === 'done') { done[cur[1]] = 1; store.set('ph1', done); pick(); }
+  };
+})();
 // ---------- sekmeler / sıfırla ----------
 document.querySelector('.tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;

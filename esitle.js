@@ -13,7 +13,7 @@
 
   // eşitlenen ayarlar: plan, açılar, masalar, kayıtlı showroomlar, test adı/skoru, kaynak seçimleri, tema
   const P = 'yk-showroom-v1';
-  const KEYS = ['layout3', 'rot1', 'deskrot3', 'deskord', 'saves1', 'me1', 'lb1', 'psrc', 'qsrc', 'crm1'].map(k => P + k).concat('yk-theme');
+  const KEYS = ['layout3', 'rot1', 'deskrot3', 'deskord', 'saves1', 'me1', 'lb1', 'psrc', 'qsrc', 'crm1', 'ph1'].map(k => P + k).concat('yk-theme');
   const ACC = 'yk-sync-acc', META = 'yk-sync-meta';
 
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -177,6 +177,17 @@
     const { k } = await (await fetch('anahtar.json?t=' + Date.now(), { cache: 'no-store' })).json();
     try { return new TextDecoder().decode(await crypto.subtle.decrypt(RSA, rsa, unb64(k))); }
     catch { localStorage.removeItem(FKEY); return null; }
+  };
+  // yalnız yönetici hesabı: kutu, yönetici anahtarıyla kilitli (başka onaylı hesap açamaz)
+  window.ykAdminBox = async box => {
+    if (!box || !isAdmin()) return null;
+    try {
+      if (!adminData) { const r = await admin('list'); if (!r.ok) return null; adminData = r; }
+      const priv = await crypto.subtle.importKey('pkcs8', unb64(await unseal(adminData.priv)), RSA, false, ['decrypt']);
+      const aesKey = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(RSA, priv, unb64(box.k)), 'AES-GCM', false, ['decrypt']);
+      const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, aesKey, unb64(box.ct));
+      return JSON.parse(box.z ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(buf));
+    } catch { return null; }
   };
   window.ykFiles = async box => {
     if (!box) return null;

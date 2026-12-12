@@ -898,3 +898,21 @@ body.crm-lock{overflow:hidden}
 .crm-box footer .crm-ok{background:var(--ac);border-color:var(--ac);color:#17130a}
 :root[data-theme="light"] .crm-box footer .crm-ok{color:#fff}
 .crm-box footer .crm-del{margin-right:auto;color:#e25563;border-color:#e25563}
+
+/* telefon kaşarlığı */
+#btnPhone{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:1px solid var(--line);border-radius:999px}
+#btnPhone svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:420px){#btnPhone{width:34px;height:34px}}
+.ph-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
+.ph-name{font-size:24px;font-weight:700;overflow-wrap:anywhere}
+.ph-cars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.ph-cars small{color:var(--mu)}
+.ph-note{margin:0;font-size:13px;color:var(--mu)}
+.ph-top{align-self:flex-start;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--ac);color:var(--ac)}
+.ph-tel{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ph-act{display:flex;gap:8px;flex-wrap:wrap}
+.ph-call{display:flex;align-items:center;justify-content:center;min-height:52px;min-width:120px;padding:0 28px;border-radius:999px;background:var(--ok);color:#0c0d0f;font-weight:700;font-size:17px;text-decoration:none}
+.ph-act button{min-height:52px;padding:0 18px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+.ph-rand{min-height:54px;border-radius:999px;border:0;font-weight:700;font-size:17px;background:var(--ac);color:#17130a}
+:root[data-theme="light"] .ph-rand{color:#fff}
+#phSheet .crm-box{animation:none}
