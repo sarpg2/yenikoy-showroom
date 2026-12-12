@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-12 11:15';
+const BUILD = '12-12 11:21';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1178,9 +1178,10 @@ function renderCrm() {
       ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="https://wa.me/${crmWa(x.tel)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
   }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
 }
-function openCrm(id) {
+function openCrm(id, pre) {
   const cur = id && crm.find(x => x.id === id);
   const d = cur ? JSON.parse(JSON.stringify(cur)) : { id: 'c' + Date.now().toString(36), ad: '', tel: '', tur: 'alici', ilgi: 'her', durum: 'yeni', takip: '', arac: [], oto: {}, not: '', t: Date.now() };
+  if (!cur && pre) Object.assign(d, pre);
   d.oto = d.oto || {}; d.arac = d.arac || [];
   const sh = $('#crmSheet'), seg = (g, list, v) => `<div class="crm-seg" data-g="${g}">${list.map(([k, l]) => `<button type="button" data-v="${k}"${v === k ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
   const brands = [...new Set(CARS.map(c => c.brand))].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -1270,7 +1271,7 @@ if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
   let all = null, cur = null, done = store.get('ph1', {}), f = 'new', st = '';
   const yr = n => n > 30000 ? new Date(Date.UTC(1899, 11, 30) + n * 864e5).getFullYear() : '';
   const fmtTel = t => '0' + t.slice(0, 3) + ' ' + t.slice(3, 6) + ' ' + t.slice(6, 8) + ' ' + t.slice(8);
-  const poolOk = () => all.filter(x => f === 'all' || (f === 'top' ? x[4] && !done[x[1]] : !done[x[1]] && !x[5]));
+  const poolOk = () => all.filter(x => f === 'all' || (f === 'called' ? done[x[1]] || x[5] : f === 'top' ? x[4] && !done[x[1]] : !done[x[1]] && !x[5]));
   const draw = () => {
     const left = all ? poolOk().length : 0;
     let body;
@@ -1279,12 +1280,12 @@ if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
     else {
       const rows = cur[2].slice(0, 5).map(c => '<li><b>' + (c[0] === 'S' ? 'Bizden aldı' : 'Bize sattı') + '</b> ' + esc([c[1], c[2]].filter(Boolean).join(' ')) + (yr(c[3]) ? ' <small>(' + yr(c[3]) + ')</small>' : '') + '</li>').join('');
       body = '<div class="ph-card"><div class="ph-name">' + esc(cur[0]) + '</div><ul class="ph-cars">' + (rows || '<li>Araç bilgisi yok</li>') + '</ul>' +
-        (cur[3] ? '<p class="ph-note">Not: ' + esc(cur[3]) + '</p>' : '') + (cur[4] ? '<span class="ph-top">Top tier</span>' : '') + (cur[5] || done[cur[1]] ? '<span class="ph-top">Daha önce arandı</span>' : '') +
-        '<div class="ph-tel">' + fmtTel(cur[1]) + '</div><div class="ph-act"><a class="ph-call" href="tel:+90' + cur[1] + '" data-a="call">Ara</a><button type="button" data-a="done">Arandı, sıradaki</button></div></div>';
+        (cur[3] ? '<p class="ph-note">Not: ' + esc(cur[3]) + '</p>' : '') + (cur[4] ? '<span class="ph-top">Top tier</span>' : '') + (cur[5] || done[cur[1]] ? '<span class="ph-top">Arandı</span>' : '') +
+        '<div class="ph-tel">' + fmtTel(cur[1]) + '</div><div class="ph-act"><a class="ph-call" href="tel:+90' + cur[1] + '" data-a="call">Ara</a><button type="button" data-a="done">Sıradaki</button><button type="button" data-a="crm">Müşteri olarak ekle</button></div></div>';
     }
     sh.innerHTML = '<div class="crm-box" role="dialog" aria-modal="true" aria-label="Telefon kaşarlığı"><header><h2>Telefon kaşarlığı</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>' +
-      '<div class="crm-body"><div class="crm-seg" data-g="f">' + [['new', 'Aranmamışlar'], ['top', 'Top tier'], ['all', 'Hepsi']].map(([k, l]) => '<button type="button" data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
-      '<p class="crm-cap">' + (all ? left + ' kişi sırada · ' + Object.keys(done).length + ' kişiyi buradan aradın' : '') + '</p>' + body +
+      '<div class="crm-body"><div class="crm-seg" data-g="f">' + [['new', 'Aranmamışlar'], ['called', 'Aranmışlar'], ['top', 'Top tier'], ['all', 'Hepsi']].map(([k, l]) => '<button type="button" data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+      '<p class="crm-cap">' + (all ? left + ' kişi sırada · ' + Object.keys(done).length + ' kişiyi buradan aradın (Ara tuşuna basınca otomatik işaretlenir)' : '') + '</p>' + body +
       '<button type="button" class="crm-ok ph-rand" data-a="rand">Rastgele</button></div></div>';
   };
   const pick = () => { const p = poolOk(); cur = p.length ? p[Math.floor(Math.random() * p.length)] : null; st = cur ? '' : 'Bu listede kimse kalmadı.'; draw(); };
@@ -1309,7 +1310,9 @@ if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
     const a = t.dataset.a;
     if (a === 'x') close();
     else if (a === 'rand') pick();
-    else if (a === 'done') { done[cur[1]] = 1; store.set('ph1', done); pick(); }
+    else if (a === 'done') pick();
+    else if (a === 'call') { done[cur[1]] = 1; store.set('ph1', done); }
+    else if (a === 'crm') { const c = cur, n = [c[3], c[2].length ? 'Telefondan arandı. İlgilendiği: ' : ''].join(''); close(); openCrm(null, { ad: c[0], tel: '0' + c[1], not: (c[2].length ? 'Geçmiş: ' + c[2].slice(0, 3).map(x => (x[0] === 'S' ? 'aldı ' : 'sattı ') + [x[1], x[2]].join(' ')).join(', ') + '. ' : '') + (c[3] ? c[3] : '') }); document.querySelector('#tabCrm').click(); }
   };
 })();
 // ---------- sekmeler / sıfırla ----------
