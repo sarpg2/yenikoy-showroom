@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-11 17:57';
+const BUILD = '12-12 11:07';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -155,6 +155,7 @@ function ensureSil() {
   document.body.appendChild(d.firstChild);
 }
 function silKind(c) {
+  if (c.kind) return c.kind; // müşteri aracı: kasa tipi seçilerek verilir
   const n = ((c.brand || '') + ' ' + (c.model || '')).toLowerCase(), b = (c.body || '').toLowerCase();
   if (/motosiklet/.test(b) || /\bce ?04\b|scooter|motorrad|moto\b/.test(n)) return 'moto';
   if (/cabrio|volante|roadster|spider|spyder|plus four|plus 4|\bsl ?\d|convertible|targa|speedster|\bz4\b|mx-5|traktör/.test(n)) return 'cabrio';
@@ -1118,6 +1119,146 @@ renderSaves();
 // telefonda döndürme düğmeleri sadece istenince görünür
 $('#angleBtn').onclick = () => { const on = $('#plan').classList.toggle('angles'); $('#angleBtn').setAttribute('aria-pressed', String(on)); };
 
+// ---------- müşteri takibi: yalnız yönetici hesabında görünür; veri hesabın şifreli deposuyla cihazlar arası eşitlenir ----------
+const isOwner = () => !!(window.ykAdmin && window.ykAdmin());
+const CRM_TUR = [['alici', 'Alıcı'], ['satici', 'Satıcı'], ['konsinye', 'Konsinye']];
+const CRM_DURUM = [['yeni', 'Yeni'], ['takip', 'Takipte'], ['sicak', 'Sıcak'], ['kapandi', 'Kapandı'], ['kayip', 'Kayıp']];
+const CRM_ILGI = [['stok', 'Stok'], ['konsinye', 'Konsinye'], ['her', 'İkisi']];
+const CRM_KIND = { Sedan: 'sedan', SUV: 'suv', Coupe: 'coupe', Cabrio: 'cabrio', Hatchback: 'sedan', Station: 'sedan', Pickup: 'suv', Ticari: 'suv' };
+const crmLbl = (list, v) => (list.find(x => x[0] === v) || [0, ''])[1];
+let crm = store.get('crm1', []), crmF = { q: '', tur: '', durum: '', due: false };
+const crmSave = () => store.set('crm1', crm);
+const crmDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const crmDiff = s => Math.round((new Date(s + 'T00:00:00') - new Date(crmDay(0) + 'T00:00:00')) / 864e5);
+const crmOpen = x => x.durum !== 'kapandi' && x.durum !== 'kayip';
+function crmWhen(s) {
+  if (!s) return '';
+  const n = crmDiff(s);
+  if (n === 0) return 'Bugün'; if (n === 1) return 'Yarın';
+  if (n < 0) return -n + ' gün gecikti';
+  return n < 8 ? n + ' gün sonra' : new Date(s + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+}
+const crmWa = t => { let d = String(t || '').replace(/[^0-9]/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '90' + d.slice(1); else if (d.length === 10) d = '90' + d; return d; };
+const crmCar = o => ({ brand: o.marka || '', model: o.model || '', color: o.renk || '', kind: CRM_KIND[o.kasa] || 'sedan' });
+const crmNum = v => { const n = +String(v || '').replace(/[^0-9]/g, ''); return n ? fmt(n) : String(v || ''); };
+const crmHas = o => !!(o && (o.marka || o.model));
+// "resim": müşterinin girdiği marka, model, kasa ve renkten üstten siluet + marka logosu çizilir
+function crmArt(o, big) {
+  const c = crmCar(o);
+  return `<div class="crm-art${big ? ' big' : ''}">${silHTML(c)}${o.marka ? `<span class="crm-logo">${logoHTML(c)}</span>` : ''}</div>`;
+}
+function crmInterest(x) {
+  if (x.tur !== 'alici') return crmHas(x.oto) ? [x.oto.yil, x.oto.marka, x.oto.model].filter(Boolean).join(' ') + (x.oto.km ? ' · ' + crmNum(x.oto.km) + ' km' : '') + (x.oto.fiyat ? ' · ' + crmNum(x.oto.fiyat) + ' TL' : '') : 'Araç bilgisi girilmemiş';
+  const cars = (x.arac || []).map(id => byId[id]).filter(Boolean);
+  const kinds = new Set(cars.map(c => kStatus(c) ? 'konsinye' : 'stok'));
+  const what = cars.length ? [...kinds].map(k => crmLbl(CRM_ILGI, k)).join(' + ') : crmLbl(CRM_ILGI, x.ilgi || 'her');
+  return what + (cars.length ? ' · ' + cars.slice(0, 2).map(c => title(c)).join(', ') + (cars.length > 2 ? ' +' + (cars.length - 2) : '') : ' · araç seçilmedi');
+}
+function renderCrm() {
+  const box = $('#crmList'); if (!box) return;
+  const q = trl(crmF.q).trim();
+  const text = x => trl([x.ad, x.tel, x.not, x.oto && [x.oto.marka, x.oto.model, x.oto.renk].join(' '), (x.arac || []).map(id => byId[id] ? title(byId[id]) + ' ' + (byId[id].plate || '') : '').join(' ')].join(' '));
+  const base = crm.filter(x => !q || text(x).includes(q));
+  const due = x => crmOpen(x) && x.takip && crmDiff(x.takip) <= 0;
+  $('#crmStats').innerHTML = [['due', due, 'Takip zamanı'], ['sicak', x => x.durum === 'sicak', 'Sıcak'], ['all', crmOpen, 'Açık']].map(([k, f, l]) =>
+    `<button type="button" class="crm-stat${(k === 'due' && crmF.due) || (k === 'sicak' && crmF.durum === 'sicak') ? ' on' : ''}" data-s="${k}"><b>${crm.filter(f).length}</b><span>${l}</span></button>`).join('');
+  const chip = (g, list, cur, all) => `<button type="button" data-g="${g}" data-v=""${cur === '' ? ' class="on"' : ''}>Hepsi</button>` + list.map(([v, l]) =>
+    `<button type="button" data-g="${g}" data-v="${v}"${cur === v ? ' class="on"' : ''}>${l}<i>${base.filter(x => x[g] === v).length}</i></button>`).join('');
+  $('#crmTur').innerHTML = chip('tur', CRM_TUR, crmF.tur);
+  $('#crmDurum').innerHTML = chip('durum', CRM_DURUM, crmF.durum);
+  let a = base.filter(x => (!crmF.tur || x.tur === crmF.tur) && (!crmF.durum || x.durum === crmF.durum) && (!crmF.due || due(x)));
+  a.sort((x, y) => (crmOpen(y) - crmOpen(x)) || ((x.takip || '9') < (y.takip || '9') ? -1 : (x.takip || '9') > (y.takip || '9') ? 1 : 0) || (y.u || 0) - (x.u || 0));
+  box.innerHTML = a.map(x => {
+    const late = crmOpen(x) && x.takip && crmDiff(x.takip) < 0, soon = crmOpen(x) && x.takip && crmDiff(x.takip) === 0;
+    const ph = crmHas(x.oto) && x.tur !== 'alici' ? crmArt(x.oto) : `<span class="crm-ini">${esc((x.ad || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
+    return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0"><span class="crm-ph">${ph}</span>
+      <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
+        <span class="crm-badges"><i class="t-${x.tur}">${crmLbl(CRM_TUR, x.tur)}</i><i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
+        <small>${esc(crmInterest(x))}</small>${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}</span>
+      ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="https://wa.me/${crmWa(x.tel)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
+  }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
+}
+function openCrm(id) {
+  const cur = id && crm.find(x => x.id === id);
+  const d = cur ? JSON.parse(JSON.stringify(cur)) : { id: 'c' + Date.now().toString(36), ad: '', tel: '', tur: 'alici', ilgi: 'her', durum: 'yeni', takip: '', arac: [], oto: {}, not: '', t: Date.now() };
+  d.oto = d.oto || {}; d.arac = d.arac || [];
+  const sh = $('#crmSheet'), seg = (g, list, v) => `<div class="crm-seg" data-g="${g}">${list.map(([k, l]) => `<button type="button" data-v="${k}"${v === k ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
+  const brands = [...new Set(CARS.map(c => c.brand))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const inp = (f, label, ex = '') => `<label class="crm-f">${label}<input data-f="${f}" value="${esc(d.oto[f] || '')}" autocomplete="off"${ex}></label>`;
+  sh.innerHTML = `<div class="crm-box" role="dialog" aria-modal="true" aria-label="Müşteri"><header><h2>${cur ? 'Müşteri' : 'Yeni müşteri'}</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>
+    <div class="crm-body">
+      <label class="crm-f">Ad soyad<input data-d="ad" value="${esc(d.ad)}" autocomplete="off" placeholder="Müşteri adı"></label>
+      <label class="crm-f">Telefon<input data-d="tel" type="tel" inputmode="tel" value="${esc(d.tel)}" autocomplete="off" placeholder="05xx xxx xx xx"></label>
+      <div class="crm-lbl">Ne istiyor?</div>
+      <div id="crmTurSeg">${seg('tur', [['alici', 'Alıcı'], ['satici', 'Aracını satmak istiyor'], ['konsinye', 'Konsinyeye vermek istiyor']], d.tur)}</div>
+      <div id="crmBuy"><div class="crm-lbl">İlgilendiği</div>${seg('ilgi', CRM_ILGI, d.ilgi)}
+        <div class="crm-lbl">İlgilendiği araçlar</div><div id="crmPicked" class="crm-picked"></div>
+        <input id="crmFind" type="search" placeholder="Araç ara: marka, model, plaka…" autocomplete="off"><div id="crmHits" class="crm-hits"></div></div>
+      <div id="crmOwn"><div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
+        <div class="crm-row">${inp('marka', 'Marka', ' list="crmBrands"')}${inp('model', 'Model')}</div>
+        <datalist id="crmBrands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+        <div class="crm-row">${inp('yil', 'Yıl', ' inputmode="numeric"')}${inp('km', 'Kilometre', ' inputmode="numeric"')}</div>
+        <div class="crm-row">${inp('renk', 'Renk')}<label class="crm-f">Kasa<select data-f="kasa">${['', ...BODIES].map(b => `<option value="${b}"${d.oto.kasa === b ? ' selected' : ''}>${b || 'Seç'}</option>`).join('')}</select></label></div>
+        ${inp('fiyat', 'İstediği fiyat (TL)', ' inputmode="numeric"')}${inp('ozel', 'Araç notu (hasar, paket, ekstralar…)')}</div>
+      <div class="crm-lbl">Durum</div>${seg('durum', CRM_DURUM, d.durum)}
+      <div class="crm-lbl">Takip tarihi</div>
+      <div class="crm-row2"><input type="date" data-d="takip" value="${esc(d.takip)}" aria-label="Takip tarihi"><div class="crm-quick">${[['Bugün', 0], ['Yarın', 1], ['3 gün', 3], ['1 hafta', 7]].map(([l, n]) => `<button type="button" data-q="${n}">${l}</button>`).join('')}<button type="button" data-q="x">Temizle</button></div></div>
+      <label class="crm-f">Not<textarea data-d="not" rows="4" placeholder="Ne konuştunuz, ne bekliyor, bütçesi…">${esc(d.not)}</textarea></label>
+    </div>
+    <footer>${cur ? '<button type="button" class="crm-del" data-a="del">Sil</button>' : ''}<button type="button" data-a="x">Vazgeç</button><button type="button" class="crm-ok" data-a="ok">Kaydet</button></footer></div>`;
+  sh.hidden = false; document.body.classList.add('crm-lock');
+  const $s = s => sh.querySelector(s);
+  const sync = () => {
+    $s('#crmBuy').hidden = d.tur !== 'alici'; $s('#crmOwn').hidden = d.tur === 'alici';
+    $s('#crmPrev').innerHTML = crmHas(d.oto) || d.oto.renk || d.oto.kasa ? crmArt(d.oto, true) + `<p class="crm-cap">${esc([d.oto.yil, d.oto.marka, d.oto.model].filter(Boolean).join(' '))}</p>` : '<p class="crm-cap">Marka, kasa ve rengi gir, aracın resmi burada çizilsin.</p>';
+    $s('#crmPicked').innerHTML = d.arac.map(id => byId[id] ? `<span class="crm-pick"><span>${esc(title(byId[id]))}<small>${kStatus(byId[id]) ? 'Konsinye' : 'Stok'}</small></span><button type="button" data-rm="${id}" aria-label="Kaldır">×</button></span>` : '').join('') || '<p class="crm-cap">Henüz seçilmedi.</p>';
+  };
+  const find = () => {
+    const q = trl($s('#crmFind').value).trim(), out = $s('#crmHits');
+    if (!q) { out.innerHTML = ''; return; }
+    out.innerHTML = CARS.filter(c => !d.arac.includes(c.id) && (plateHit(c, q) || hay(c).includes(q))).slice(0, 7)
+      .map(c => `<button type="button" data-add="${c.id}"><span>${esc(title(c))}<small>${[c.year, c.km, c.plate ? plateShow(c.plate) : ''].filter(Boolean).join(' · ')}</small></span><i>${kStatus(c) ? 'Konsinye' : 'Stok'}</i></button>`).join('') || '<p class="crm-cap">Araç bulunamadı.</p>';
+  };
+  const close = () => { sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('crm-lock'); document.removeEventListener('keydown', esc_, true); };
+  const esc_ = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', esc_, true);
+  sh.oninput = e => {
+    const t = e.target;
+    if (t.dataset.d) d[t.dataset.d] = t.value; else if (t.dataset.f) { d.oto[t.dataset.f] = t.value; sync(); } else if (t.id === 'crmFind') find();
+  };
+  sh.onchange = e => { if (e.target.dataset.f) { d.oto[e.target.dataset.f] = e.target.value; sync(); } };
+  sh.onclick = e => {
+    const t = e.target.closest('button'), s = e.target;
+    if (s === sh) return close();
+    if (!t) return;
+    if (t.dataset.a === 'x') return close();
+    if (t.dataset.a === 'del') { if (confirm('Bu müşteri silinsin mi?')) { crm = crm.filter(x => x.id !== d.id); crmSave(); renderCrm(); close(); } return; }
+    if (t.dataset.a === 'ok') {
+      d.ad = d.ad.trim(); if (!d.ad && !d.tel.trim()) { $s('[data-d="ad"]').focus(); return; }
+      d.u = Date.now(); crm = [d, ...crm.filter(x => x.id !== d.id)]; crmSave(); renderCrm(); close(); return;
+    }
+    if (t.dataset.add) { d.arac.push(t.dataset.add); $s('#crmFind').value = ''; find(); sync(); return; }
+    if (t.dataset.rm) { d.arac = d.arac.filter(x => x !== t.dataset.rm); sync(); return; }
+    if (t.dataset.q != null) { d.takip = t.dataset.q === 'x' ? '' : crmDay(+t.dataset.q); $s('[data-d="takip"]').value = d.takip; return; }
+    const g = t.parentNode.dataset.g;
+    if (g && t.dataset.v != null) { d[g] = t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); sync(); }
+  };
+  sync();
+  setTimeout(() => { if (!cur) $s('[data-d="ad"]').focus(); }, 60);
+}
+$('#crmAdd').onclick = () => openCrm();
+$('#crmQ').oninput = e => { crmF.q = e.target.value; renderCrm(); };
+$('#crm').onclick = e => {
+  const st = e.target.closest('.crm-stat'), ch = e.target.closest('[data-g]'), card = e.target.closest('.crm-card');
+  if (st) { if (st.dataset.s === 'due') crmF.due = !crmF.due; else if (st.dataset.s === 'sicak') crmF.durum = crmF.durum === 'sicak' ? '' : 'sicak'; else { crmF.due = false; crmF.durum = ''; crmF.tur = ''; } renderCrm(); return; }
+  if (ch && ch.closest('.crm-chips')) { crmF[ch.dataset.g] = ch.dataset.v; renderCrm(); return; }
+  if (e.target.closest('[data-x]')) return;
+  if (card) openCrm(card.dataset.id);
+};
+$('#crm').onkeydown = e => { const card = e.target.closest && e.target.closest('.crm-card'); if (card && (e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openCrm(card.dataset.id); } };
+const tabCrm = $('#tabCrm'); tabCrm.hidden = !isOwner();
+if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
+
 // ---------- sekmeler / sıfırla ----------
 document.querySelector('.tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1126,6 +1267,7 @@ document.querySelector('.tabs').onclick = e => {
   if (b.dataset.tab === 'list') renderList();
   if (b.dataset.tab === 'price') renderPrice();
   if (b.dataset.tab === 'quiz') quizHome();
+  if (b.dataset.tab === 'crm') renderCrm();
   store.set('tab', b.dataset.tab);
 };
 $('#btnReset').onclick = () => {

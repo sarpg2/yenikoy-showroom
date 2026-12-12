@@ -13,7 +13,7 @@
 
   // eşitlenen ayarlar: plan, açılar, masalar, kayıtlı showroomlar, test adı/skoru, kaynak seçimleri, tema
   const P = 'yk-showroom-v1';
-  const KEYS = ['layout3', 'rot1', 'deskrot3', 'deskord', 'saves1', 'me1', 'lb1', 'psrc', 'qsrc'].map(k => P + k).concat('yk-theme');
+  const KEYS = ['layout3', 'rot1', 'deskrot3', 'deskord', 'saves1', 'me1', 'lb1', 'psrc', 'qsrc', 'crm1'].map(k => P + k).concat('yk-theme');
   const ACC = 'yk-sync-acc', META = 'yk-sync-meta';
 
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -35,6 +35,7 @@
     return os + ' · ' + (app ? 'uygulama' : /Edg/.test(a) ? 'Edge' : /CriOS|Chrome/.test(a) ? 'Chrome' : /Safari/.test(a) ? 'Safari' : 'tarayıcı');
   };
   const isAdmin = () => !!acc && acc.user === ADMIN;
+  window.ykAdmin = isAdmin; // müşteri sekmesi yalnız yöneticide görünür
   let helloAt = 0, keyDone = false;
 
   let acc = read(ACC, null);

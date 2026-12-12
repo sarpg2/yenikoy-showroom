@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12111757">
+<link rel="icon" href="icon.svg?v=12121107">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12111757">
+<link rel="stylesheet" href="style.css?v=12121107">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -55,6 +55,7 @@
     <button data-tab="list">Liste</button>
     <button data-tab="price">Bul</button>
     <button data-tab="quiz">Test</button>
+    <button data-tab="crm" id="tabCrm" hidden>Müşteri</button>
   </nav>
   <div class="tools">
     <button type="button" id="btnBell" class="" aria-label="Üyelik istekleri" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 14 6 9"/><path d="M10 19.500a2.200 2.200 0 0 0 4 0"/></svg></button><button id="btnUser" type="button" hidden aria-label="Kullanıcı girişi" title="Kullanıcı girişi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/></svg></button>
@@ -143,6 +144,16 @@
     <div id="pout"></div>
   </section>
 
+  <section id="crm" class="view">
+    <div class="crm-head"><h2>Müşteriler</h2><button type="button" class="crm-add" id="crmAdd">+ Yeni müşteri</button></div>
+    <div class="crm-stats" id="crmStats"></div>
+    <input id="crmQ" type="search" placeholder="Ara: isim, telefon, araç…" autocomplete="off" aria-label="Müşteri ara">
+    <div class="crm-chips" id="crmTur"></div>
+    <div class="crm-chips" id="crmDurum"></div>
+    <div class="crm-list" id="crmList"></div>
+  </section>
+  <div class="crm-sheet" id="crmSheet" hidden></div>
+
   <section id="quiz" class="view">
     <div class="quiz">
       <div class="qhead"><span id="qprog"></span><span id="qscore"></span></div>
@@ -165,9 +176,9 @@
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12111757"></script>
-<script src="specs.js?v=12111757"></script>
+<script src="esitle.js?v=12121107"></script>
+<script src="specs.js?v=12121107"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12111757"></script>
+<script src="gate.js?v=12121107"></script>
 </body>
 </html>
