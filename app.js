@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-14 10:18';
+const BUILD = '12-14 10:20';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -590,6 +590,11 @@ function openFiles(c) {
 }
 $('#ovFiles').onclick = () => openFiles(byId[ovList[ovIdx]]);
 // müşteriye gönder: yalnız herkese açık bilgiler. Kime gideceğini kullanıcı seçer.
+// WhatsApp: telefonda uygulama (wa.me), bilgisayarda doğrudan WhatsApp Web
+function waURL(tel, text) {
+  if (matchMedia('(pointer: coarse)').matches) return 'https://wa.me/' + (tel || '') + (text ? '?text=' + encodeURIComponent(text) : '');
+  return 'https://web.whatsapp.com/send?' + (tel ? 'phone=' + tel + '&' : '') + 'text=' + encodeURIComponent(text || '');
+}
 $('#ovSend').onclick = () => {
   const c = byId[ovList[ovIdx]]; if (!c) return;
   const link = c.web || c.sah || photosOf(c).find(u => /^https/.test(u)) || '';
@@ -597,7 +602,7 @@ $('#ovSend').onclick = () => {
     [c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · '),
     hasPrice(c) ? 'Fiyat: ' + money(c) : '', link].filter(Boolean).join('\n');
   if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch(() => {});
-  else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  else window.open(waURL('', text), '_blank', 'noopener');
 };
 const step = d => { ovIdx = (ovIdx + d + ovList.length) % ovList.length; showCard(false); };
 $('#ovPrev').onclick = () => step(-1); $('#ovNext').onclick = () => step(1); $('#ovClose').onclick = closeCard;
@@ -1185,7 +1190,7 @@ function renderCrm() {
       <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
         <span class="crm-badges"><i class="t-${x.tur}">${crmLbl(CRM_TUR, x.tur)}</i><i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
         <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}</span>
-      ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="https://wa.me/${crmWa(x.tel)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
+      ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="${waURL(crmWa(x.tel))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
   }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
 }
 function openCrm(id, pre) {
