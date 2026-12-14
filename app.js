@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-14 10:20';
+const BUILD = '12-14 15:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -197,6 +197,16 @@ function silColor(c) {
 }
 function silHTML(c) { ensureSil(); return `<div class="pic sil" style="--car:${silColor(c)}"><svg viewBox="${silKind(c) === 'moto' ? '24 10 52 200' : '6 4 88 212'}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(c.brand + ' ' + c.model)}"><use href="#sil-${silKind(c)}"/></svg></div>`; }
 
+// ön ve orta sıraya sonradan yer eklenebilir: ek yerler 20'den sonra durur (ön: 20-21, orta: 22-24), sıra en çok 9 araç alır
+ZONES.forEach(z => { if (z.id === 'orta') while (z.slots.length < 25) z.slots.push(null); });
+const EXTRA = [{ from: 20, max: 2 }, { from: 22, max: 3 }];
+let hx = store.get('hx1', [0, 0]); // eklenen boş yer sayısı: [ön, orta]
+function extraCount(slots, ri) {
+  const e = EXTRA[ri]; let n = Math.min(e.max, +hx[ri] || 0);
+  for (let i = 0; i < e.max; i++) if (slots[e.from + i]) n = Math.max(n, i + 1);
+  return n;
+}
+const slotShown = (z, i) => z.id !== 'orta' || i < 20 || EXTRA.some((e, ri) => i >= e.from && i < e.from + extraCount(z.slots, ri));
 // ---------- plan: 3 bölge, her bölgede sabit sayıda slot ----------
 let layout = loadLayout();
 function loadLayout() {
@@ -276,7 +286,7 @@ function renderPlan() {
     const z = ZONES[zi], hall = z.id === 'orta';
     const el = document.createElement('div'); el.className = 'zone ' + z.id;
     const n = zl.slots.filter(Boolean).length;
-    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.length}</span>${hall ? `<button type="button" class="fitbtn">${hallFit ? 'Yakınlaştır' : 'Tümünü gör'}</button>` : ''}</h3>` + (hall ? '<div class="hrows"></div>' : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
+    el.innerHTML = `<h3>${esc(z.name)} <span>${n}/${zl.slots.filter((_, i) => slotShown(zl, i)).length}</span>${hall ? `<button type="button" class="fitbtn">${hallFit ? 'Yakınlaştır' : 'Tümünü gör'}</button>` : ''}</h3>` + (hall ? '<div class="hrows"></div>' : `<div class="slots" style="grid-template-columns:repeat(${z.cols},minmax(0,1fr))"></div>`);
     const mk = (id, si) => {
       const s = document.createElement('div'); s.className = 'slot'; s.dataset.z = zi; s.dataset.s = si;
       if (id) { const t = tile(byId[id]); const r = rotOf(zi, si); if (r) t.style.setProperty('--rot', r + 'deg'); t.classList.toggle('rotd', !!r); s.appendChild(t); }
@@ -286,8 +296,16 @@ function renderPlan() {
       const box = $('.hrows', el);
       HROWS.forEach((row, ri) => {
         const l = document.createElement('div'); l.className = 'hrow-lbl'; l.textContent = row.name; box.appendChild(l);
+        const ex = EXTRA[ri], extra = ex ? extraCount(zl.slots, ri) : 0;
+        if (ex) {
+          const tools = document.createElement('span'); tools.className = 'hrow-tools';
+          const add = (txt, label, ok, to) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = !ok; b.onclick = () => { hx = [0, 1].map(k => k === ri ? to : extraCount(zl.slots, k)); store.set('hx1', hx); renderPlan(); }; tools.appendChild(b); };
+          add('+ Yer ekle', row.name + ': yer ekle', extra < ex.max, extra + 1);
+          if (extra) add('− Boş yeri sil', row.name + ': boş yeri sil', !zl.slots[ex.from + extra - 1], extra - 1);
+          l.appendChild(tools);
+        }
         const r = document.createElement('div'); r.className = 'hrow r' + ri;
-        row.cells.forEach(c => { if (typeof c === 'string') { const d = document.createElement('div'); d.className = 'deskcell'; d.innerHTML = deskHTML(deskOrd[+c.slice(1)]); r.appendChild(d); } else r.appendChild(mk(zl.slots[c], c)); });
+        (ex ? row.cells.concat(Array.from({ length: extra }, (_, i) => ex.from + i)) : row.cells).forEach(c => { if (typeof c === 'string') { const d = document.createElement('div'); d.className = 'deskcell'; d.innerHTML = deskHTML(deskOrd[+c.slice(1)]); r.appendChild(d); } else r.appendChild(mk(zl.slots[c], c)); });
         box.appendChild(r);
       });
     } else { const wrap = $('.slots', el); zl.slots.forEach((id, si) => wrap.appendChild(mk(id, si))); }
@@ -427,7 +445,7 @@ function togglePlan(id) {
   if (from) { layout[from[0]].slots[from[1]] = null; }
   else {
     let ok = false;
-    for (const z of bestZones(byId[id])) { const i = layout[z].slots.indexOf(null); if (i >= 0) { layout[z].slots[i] = id; ok = true; break; } }
+    for (const z of bestZones(byId[id])) { const i = layout[z].slots.findIndex((v, k) => !v && slotShown(layout[z], k)); if (i >= 0) { layout[z].slots[i] = id; ok = true; break; } }
     if (!ok) { alert('Plandaki tüm yerler dolu. Önce bir aracı plandan çıkar.'); return; }
   }
   saveLayout(); renderPlan(); renderList(); showCard(ovBack());
@@ -1087,7 +1105,7 @@ function drawQuiz() {
 
 // ---------- showroom kayıtları: tarihle adlandırılır, sonradan geri yüklenir (bu cihazda) ----------
 let saves = store.get('saves1', []);
-const snapshot = () => JSON.parse(JSON.stringify({ layout, rots, deskRot: desks.map(d => d[2]), deskOrd }));
+const snapshot = () => JSON.parse(JSON.stringify({ layout, rots, deskRot: desks.map(d => d[2]), deskOrd, hx }));
 const savedCount = s => s.layout.flatMap(z => z.slots).filter(Boolean).length;
 const sayMsg = t => { $('#saveMsg').textContent = t; };
 const dayOf = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1121,6 +1139,7 @@ $('#saveList').onclick = e => {
     saves = saves.filter(x => x !== s); store.set('saves1', saves); renderSaves(); sayMsg('Kayıt silindi.'); return;
   }
   if (planOrder().length && !confirm(`"${saveLabel(s)}" kaydı yüklensin mi? Şu anki plan bununla değişir.`)) return;
+  hx = (s.hx || [0, 0]).slice(); store.set('hx1', hx);
   store.set('layout3', s.layout); layout = loadLayout(); saveLayout();
   rots = { ...s.rots }; store.set('rot1', rots);
   deskRot = s.deskRot.slice(); store.set('deskrot3', deskRot); desks.forEach((d, i) => { d[2] = +deskRot[i] || 0; });

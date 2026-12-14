@@ -979,3 +979,9 @@ body.crm-lock{overflow:hidden}
 .ovvin button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;padding:5px 14px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);max-width:100%}
 .ovvin small{font-size:11px;color:var(--mu)}
 .ovvin b{font-size:14px;letter-spacing:.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
+
+/* ön ve orta sıraya yer ekleme */
+.hrow-lbl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hrow-tools{display:inline-flex;gap:6px;letter-spacing:0;text-transform:none}
+.hrow-tools button{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--tx);background:transparent}
+.hrow-tools button:disabled{opacity:.4}
