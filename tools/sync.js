@@ -176,6 +176,14 @@ async function plateBox(rows, prev) {
   const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
   return pub ? lock(map, pub, prev) : prev;
 }
+// şasi numaraları da plaka gibi yalnız onaylı hesapların açabileceği kutuda durur
+async function vinBox(rows, prev) {
+  const map = Object.fromEntries(rows.filter(r => r.sasi).map(r => [r.id, r.sasi]));
+  console.log('::notice::' + Object.keys(map).length + ' araçta şasi no');
+  if (!Object.keys(map).length) return prev;
+  const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
+  return pub ? lock(map, pub, prev) : prev;
+}
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const it = items[i++]; await fn(it); } })); }
 
 (async () => {
@@ -228,7 +236,9 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   if (!OFFLINE) try { FILES = await fileBox(rows, prevData.FILES); } catch (e) { console.log('Dosya listesi alınamadı:', e.message); }
   let PLATES = prevData.PLATES;
   if (!OFFLINE) try { PLATES = await plateBox(rows, prevData.PLATES); } catch (e) { console.log('Plakalar alınamadı:', e.message); }
-  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE, FILES, PLATES };
+  let VINS = prevData.VINS;
+  if (!OFFLINE) try { VINS = await vinBox(rows, prevData.VINS); } catch (e) { console.log('Şasi numaraları alınamadı:', e.message); }
+  const next = { CARS, ZONES: prevData.ZONES, DATA_DATE: prevData.DATA_DATE, FILES, PLATES, VINS };
   const strip = p => JSON.stringify({ ...p, DATA_DATE: 0, CARS: p.CARS.map(c => ({ ...c, detAt: 0 })) });
   if (strip(next) === strip(prevData)) { console.log('Değişiklik yok.'); return; }
   next.DATA_DATE = today;

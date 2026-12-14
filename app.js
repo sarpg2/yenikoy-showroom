@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-12 11:33';
+const BUILD = '12-14 10:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -45,6 +45,14 @@ const LOGO_WHITE = ['audi', 'citroen', 'cupra', 'maserati', 'nissan', 'opel', 'r
 // Kartın sahibinden tuşu: aracın kendi ilanı açılır; ilanı olmayan araçta tuş gridir.
 // Panelden henüz hiç link gelmediyse marka + model araması açılır (herkesi "ilanda değil" göstermemek için).
 function setSah(c) {
+  const v = $('#ovVin'); // plaka ve şasi: yalnız onaylı hesapta yüklenir; dokununca kopyalanır
+  const parts = [c.plate && ['Plaka', plateShow(c.plate), c.plate], c.sasi && ['Şasi', c.sasi, c.sasi]].filter(Boolean);
+  v.hidden = !parts.length;
+  v.innerHTML = parts.map(([l, shown, raw]) => `<button type="button" data-copy="${esc(raw)}"><small>${l}</small><b>${esc(shown)}</b></button>`).join('');
+  v.onclick = e => {
+    const t = e.target.closest('[data-copy]'); if (!t || !navigator.clipboard) return;
+    navigator.clipboard.writeText(t.dataset.copy).then(() => { const s = t.querySelector('small'), o = s.textContent; s.textContent = 'Kopyalandı'; setTimeout(() => { s.textContent = o; }, 1200); }).catch(() => {});
+  };
   const d = $('#ovDan'); // paneldeki yetkili irtibat
   d.hidden = !c.dan;
   d.textContent = c.dan ? 'Danışman: ' + (/yetkili/i.test(c.dan) ? 'Yeniköy Motors' : c.dan) : '';
@@ -620,6 +628,8 @@ ovStage.addEventListener('touchend', e => {
 function plateKey(s) { return String(s || '').toLocaleUpperCase('tr').split('İ').join('I').replace(/[^A-Z0-9]/g, ''); }
 function plateHit(c, raw) { const k = plateKey(raw); return k.length >= 3 && /[0-9]/.test(k) && /[A-Z]/.test(k) && !!c.plate && c.plate.includes(k); }
 function plateShow(p) { return String(p).replace(/^([0-9]{2})([A-Z]+)([0-9]+)$/, '$1 $2 $3'); }
+if (window.VINS && window.ykFiles) window.ykFiles(window.VINS)
+  .then(m => { if (m) CARS.forEach(c => { if (m[c.panelId]) c.sasi = m[c.panelId]; }); }).catch(() => {});
 if (window.PLATES && window.ykFiles) window.ykFiles(window.PLATES)
   .then(m => { if (m) CARS.forEach(c => { if (m[c.panelId]) c.plate = m[c.panelId]; }); }).catch(() => {});
 
