@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-14 10:05';
+const BUILD = '12-14 10:12';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -46,7 +46,7 @@ const LOGO_WHITE = ['audi', 'citroen', 'cupra', 'maserati', 'nissan', 'opel', 'r
 // Panelden henüz hiç link gelmediyse marka + model araması açılır (herkesi "ilanda değil" göstermemek için).
 function setSah(c) {
   const v = $('#ovVin'); // plaka ve şasi: yalnız onaylı hesapta yüklenir; dokununca kopyalanır
-  const parts = [c.plate && ['Plaka', plateShow(c.plate), c.plate], c.sasi && ['Şasi', c.sasi, c.sasi]].filter(Boolean);
+  const parts = [c.plate && ['Plaka', plateShow(c.plate), c.plate], c.sasi && [c.sasi.length < 8 ? 'Şasi (son haneler)' : 'Şasi', c.sasi, c.sasi]].filter(Boolean);
   v.hidden = !parts.length;
   v.innerHTML = parts.map(([l, shown, raw]) => `<button type="button" data-copy="${esc(raw)}"><small>${l}</small><b>${esc(shown)}</b></button>`).join('');
   v.onclick = e => {
