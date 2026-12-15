@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-15 13:37';
+const BUILD = '12-15 14:10';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -677,6 +677,45 @@ function renderList() {
 $('#q').oninput = renderList; $('#sort').onchange = renderList;
 $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; [...$('#chips').children].forEach(x => x.classList.toggle('on', x === b)); renderList(); };
 
+
+// ---------- Bul: ekrandaki süzgeçli listeyi Excel dosyası olarak indir (tarayıcıda üretilir, hiçbir yere gönderilmez) ----------
+function makeXlsx(rows, sheet) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const col = i => String.fromCharCode(65 + i), enc = new TextEncoder();
+  const widths = rows[0].map((_, i) => Math.min(40, Math.max(8, ...rows.map(r => String(r[i] ?? '').length + 2))));
+  const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' +
+    rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => { const ref = col(ci) + (ri + 1); if (typeof v === 'number' && ri) return '<c r="' + ref + '" s="' + (rows[0][ci] === 'Fiyat (TL)' ? 2 : 0) + '"><v>' + v + '</v></c>'; return '<c r="' + ref + '" t="inlineStr"' + (ri ? '' : ' s="1"') + '><is><t>' + esc(v ?? '') + '</t></is></c>'; }).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = {
+    '[Content_Types].xml': X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    '_rels/.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(sheet) + '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    'xl/styles.xml': X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': sheetXml };
+  const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const u32 = (v, n) => v.setUint32(n.o, n.v, true);
+  const parts = [], cen = []; let off = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nm = enc.encode(name), raw = enc.encode(text), cr = crc(raw);
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint32(14, cr, true); lh.setUint32(18, raw.length, true); lh.setUint32(22, raw.length, true); lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, raw);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, cr, true); ch.setUint32(20, raw.length, true); ch.setUint32(24, raw.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), nm); off += 30 + nm.length + raw.length;
+  }
+  const cdLen = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22)), n = Object.keys(files).length;
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, n, true); end.setUint16(10, n, true); end.setUint32(12, cdLen, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+let pLast = [];
+$('#pxl').onclick = () => {
+  if (!pLast.length) return;
+  const rows = [['Stok No', 'Plaka', 'Şasi', 'Yıl', 'Marka', 'Model', 'Renk', 'Km', 'Fiyat (TL)', 'Durum', '2. El / Sıfır', 'Konum']].concat(pLast.map(c => [c.no || '', c.plate ? plateShow(c.plate) : '', c.sasi || '', +c.year || '', c.brand || '', [c.model, c.extra].filter(Boolean).join(' ').trim(), okTxt(c.color) ? c.color.trim() : '', c.km || '', hasPrice(c) ? c.priceNum : 'Fiyat yok', c.status === 'KONSİNYE' ? 'Konsinye' : 'Stok', c.cond || '', c.loc || '']));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(makeXlsx(rows, 'Araçlar')); a.download = 'araclar-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
 // ---------- araç bulucu: "sedan 5m", "dizel suv 10m kons" gibi yaz ya da düğmelerle seç ----------
 const trl = s => String(s ?? '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/â/g, 'a');
 // kasa tipi marka+modelden (panelde bu alan yok); sıra önemli
@@ -704,7 +743,7 @@ const BODIES = ['Sedan', 'SUV', 'Coupe', 'Cabrio', 'Hatchback', 'Station', 'Pick
 const BUDGETS = [3, 5, 10, 20, 40, 75];
 let pSrc = store.get('psrc', 'all'), pDir = 1;
 const pf = { brand: '', body: '', st: '', or: '', max: 0, kind: '' };
-const noPlate = c => !c.plate || c.plate === 'SIFIR'; // plakasız: plaka girilmemiş ya da panelde SIFIR yazıyor
+const noPlate = c => c.plate === 'PLAKASIZ'; // panelde Plaka alanına PLAKASIZ yazılıyor
 const brandKey = c => trl(c.brand).trim(); // düğmelerle seçilenler
 
 function parseQuery(raw) {
@@ -766,7 +805,8 @@ function renderPrice(retry) {
     && typed.words.every(w => w === 'range' ? /range rover/i.test(c.model) : (c._h || (ar ? c._h = hay(c) : hay(c))).includes(w));
   const hits = src.filter(c => match(c));
   const priced = hits.filter(hasPrice).sort((x, y) => (x.priceNum - y.priceNum) * pDir);
-  const list = ar ? hits : [...priced, ...hits.filter(c => !hasPrice(c))]; // arşiv panelin sırasıyla (yeniden eskiye)
+  const list = ar ? hits : [...priced, ...hits.filter(c => !hasPrice(c))];
+  pLast = ar ? [] : list; $('#pxl').textContent = 'Excel (' + pLast.length + ')'; $('#pxl').disabled = !pLast.length; // arşiv panelin sırasıyla (yeniden eskiye)
 
   // düğmeler: yanında o seçimde kaç araç çıkacağı yazar
   const chip = (group, val, label, n) => `<button type="button" data-g="${group}" data-v="${val}" class="${String(f[group]) === String(val) ? 'on' : ''}"${n === 0 && val !== '' && val !== 0 && String(f[group]) !== String(val) ? ' disabled' : ''}>${label}${n != null ? `<i>${n}</i>` : ''}</button>`;

@@ -985,3 +985,6 @@ body.crm-lock{overflow:hidden}
 .hrow-tools{display:inline-flex;gap:6px;letter-spacing:0;text-transform:none}
 .hrow-tools button{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--tx);background:transparent}
 .hrow-tools button:disabled{opacity:.4}
+
+#price.arsiv #pxl{display:none}
+#pxl:disabled{opacity:.4}
