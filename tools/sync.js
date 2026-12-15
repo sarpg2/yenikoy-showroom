@@ -216,7 +216,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
   console.log('::notice::Açık siteden ' + Object.keys(pubAll).length + ' araç sayfası okundu');
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
-  console.log('::notice::ASTONDIAG ' + rows.filter(r => /aston/i.test(r.marka) && !/^0 KM|SIFIR/.test(r.durumRenk) && r.stok === 'Stok').map(r => r.no + '=' + (r.stok || '?') + '/' + (/[0-9]/.test(r.ptxt) ? 'plakali' : (r.ptxt || 'bos'))).join(' ; '));
+  console.log('::notice::ASTONDIAG2 ' + rows.filter(r => /aston/i.test(r.marka) && r.stok === 'Stok').map(r => [r.no, r.durumRenk.split(' / ')[0], r.km, (/^plakasiz$/i.test(r.ptxt.replace(/ı/g, 'i')) ? r.ptxt : r.ptxt.slice(0, 40).replace(/[A-Za-zÇĞİÖŞÜçğıöşü]/g, 'a').replace(/[0-9]/g, '9')) || '(bos)', r.sasi ? 'sasi:' + r.sasi.length : 'sasi-yok'].join(' | ')).join(' ; '));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
 // danışman: listeyi her yetkili irtibata göre süzerek hangi aracın kimde olduğunu bul
   let reps = null;
