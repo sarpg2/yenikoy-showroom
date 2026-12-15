@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-14 15:05';
+const BUILD = '12-15 13:37';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -654,7 +654,7 @@ function plateShow(p) { return String(p).replace(/^([0-9]{2})([A-Z]+)([0-9]+)$/,
 if (window.VINS && window.ykFiles) window.ykFiles(window.VINS)
   .then(m => { if (m) CARS.forEach(c => { if (m[c.panelId]) c.sasi = m[c.panelId]; }); }).catch(() => {});
 if (window.PLATES && window.ykFiles) window.ykFiles(window.PLATES)
-  .then(m => { if (m) CARS.forEach(c => { if (m[c.panelId]) c.plate = m[c.panelId]; }); }).catch(() => {});
+  .then(m => { if (m) { CARS.forEach(c => { if (m[c.panelId]) c.plate = m[c.panelId]; }); try { renderPrice(false); } catch (e) { /* sekme henüz hazır değil */ } } }).catch(() => {});
 
 // ---------- liste ----------
 let filt = 'all';
@@ -703,7 +703,8 @@ const importOf = c => /Yeniköy|Özel/i.test(c.origin || '') ? 'ithal' : /Distri
 const BODIES = ['Sedan', 'SUV', 'Coupe', 'Cabrio', 'Hatchback', 'Station', 'Pickup', 'Ticari'];
 const BUDGETS = [3, 5, 10, 20, 40, 75];
 let pSrc = store.get('psrc', 'all'), pDir = 1;
-const pf = { brand: '', body: '', st: '', or: '', max: 0 };
+const pf = { brand: '', body: '', st: '', or: '', max: 0, kind: '' };
+const noPlate = c => !c.plate || c.plate === 'SIFIR'; // plakasız: plaka girilmemiş ya da panelde SIFIR yazıyor
 const brandKey = c => trl(c.brand).trim(); // düğmelerle seçilenler
 
 function parseQuery(raw) {
@@ -753,13 +754,14 @@ function renderPrice(retry) {
   $('#price').classList.toggle('arsiv', ar);
   $('#pq').placeholder = ar ? 'Arşivde ara: model, yıl, plaka' : 'Yaz: sedan 5m · bmw kons · plaka';
   const typed = parseQuery($('#pq').value);
-  const f = { brand: pf.brand, body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond };
-  if (ar) Object.assign(f, { body: '', or: '', max: 0, min: 0, fuel: '' }); // arşivde bu bilgiler yok
+  const f = { brand: pf.brand, body: typed.body || pf.body, st: typed.st || pf.st, or: typed.or || pf.or, max: typed.max || (typed.min ? 0 : pf.max), min: typed.min || 0, fuel: typed.fuel, cond: typed.cond, kind: pf.kind };
+  if (ar) Object.assign(f, { body: '', or: '', max: 0, min: 0, fuel: '', kind: '' }); // arşivde bu bilgiler yok
   const plan = new Set(planOrder());
   const src = all.filter(c => pSrc === 'plan' ? plan.has(c.id) : true);
   const match = (c, skip) => plateHit(c, $('#pq').value) || (skip === 'brand' || !f.brand || brandKey(c) === f.brand) && (skip === 'body' || !f.body ? (ar || bodyOf(c) !== 'Diğer' || typed.words.length > 0) : bodyOf(c) === f.body)
     && (skip === 'st' || !f.st || c.status === f.st) && (skip === 'or' || !f.or || importOf(c) === f.or)
     && (!f.fuel || fuelOf(c) === f.fuel) && (!f.cond || String(c.cond).startsWith(f.cond))
+    && (skip === 'kind' || !f.kind || (f.kind === '2el' ? String(c.cond).startsWith('2. EL') : noPlate(c)))
     && (skip === 'max' || ((!f.max || (hasPrice(c) && c.priceNum <= f.max * 1e6)) && (!f.min || c.priceNum >= f.min * 1e6)))
     && typed.words.every(w => w === 'range' ? /range rover/i.test(c.model) : (c._h || (ar ? c._h = hay(c) : hay(c))).includes(w));
   const hits = src.filter(c => match(c));
@@ -790,12 +792,13 @@ function renderPrice(retry) {
   $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
   $('#pst').innerHTML = chip('st', '', 'Hepsi', count('st', () => true)) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
   $('#por').innerHTML = chip('or', '', 'Hepsi', count('or', () => true)) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
+  $('#pkind').innerHTML = chip('kind', '', 'Hepsi', count('kind', () => true)) + chip('kind', '2el', '2. El', count('kind', c => String(c.cond).startsWith('2. EL'))) + (CARS.some(c => c.plate) ? chip('kind', 'nop', 'Plakasız', count('kind', noPlate)) : ''); // plakalar yüklenmediyse (onaysız hesap) tuş gösterilmez
   $('#pmax').innerHTML = chip('max', 0, 'Hepsi', count('max', () => true)) + BUDGETS.map(v => chip('max', v, v, null)).join('');
 
   const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const hi = priced.length ? Math.max(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
   const mn = v => (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-  const any = f.brand || f.body || f.st || f.or || f.max || f.min || $('#pq').value;
+  const any = f.brand || f.body || f.st || f.or || f.kind || f.max || f.min || $('#pq').value;
   $('#psort').dataset.dir = pDir > 0 ? 'up' : 'down';
   $('#psort').innerHTML = (pDir > 0 ? 'Ucuzdan' : 'Pahalıdan') + '<span aria-hidden="true">⇅</span>';
   const card = c => {
@@ -831,7 +834,7 @@ function renderPrice(retry) {
 }
 $('#psrc').onclick = e => { const b = e.target.closest('button'); if (!b) return; pSrc = b.dataset.l; store.set('psrc', pSrc); renderPrice(); };
 $('#psort').onclick = () => { pDir = -pDir; renderPrice(); };
-$('#preset').onclick = () => { Object.assign(pf, { brand: '', body: '', st: '', or: '', max: 0 }); $('#pq').value = ''; renderPrice(); };
+$('#preset').onclick = () => { Object.assign(pf, { brand: '', body: '', st: '', or: '', max: 0, kind: '' }); $('#pq').value = ''; renderPrice(); };
 $('#pfilters').onclick = e => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   const g = b.dataset.g, v = g === 'max' ? +b.dataset.v : b.dataset.v;
