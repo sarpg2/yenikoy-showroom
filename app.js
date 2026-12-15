@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-15 14:53';
+const BUILD = '12-15 14:57';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -743,7 +743,8 @@ const BODIES = ['Sedan', 'SUV', 'Coupe', 'Cabrio', 'Hatchback', 'Station', 'Pick
 const BUDGETS = [3, 5, 10, 20, 40, 75];
 let pSrc = store.get('psrc', 'all'), pDir = 1;
 const pf = { brand: '', body: '', st: '', or: '', max: 0, kind: '' };
-const noPlate = c => !c.plate || c.plate === 'PLAKASIZ'; // panelde yalnız şasi yazıyorsa (Plaka yok) ya da Plaka alanına PLAKASIZ yazılıysa
+const platesOn = () => CARS.some(c => c.plate); // plakalar yalnız onaylı hesapta yüklenir
+const noPlate = c => +c.year >= 2026 || (platesOn() && (!c.plate || c.plate === 'PLAKASIZ' || c.plate === 'SIFIR')); // 2026 modeller plakasız; panelde Plaka hiç yoksa, PLAKASIZ ya da SIFIR yazıyorsa da plakasız
 const kmNum = c => +String(c.km || '').replace(/[^0-9]/g, '') || 0;
 const isUsed = c => String(c.cond).startsWith('2. EL') || (!c.cond && kmNum(c) > 100); // panelde durum etiketi boşsa kilometreye bakılır
 const brandKey = c => trl(c.brand).trim(); // düğmelerle seçilenler
@@ -834,7 +835,7 @@ function renderPrice(retry) {
   $('#pbody').innerHTML = BODIES.map(b => chip('body', b, b, count('body', c => bodyOf(c) === b))).join('');
   $('#pst').innerHTML = chip('st', '', 'Hepsi', count('st', () => true)) + chip('st', 'STOK', 'Stok', count('st', c => c.status === 'STOK')) + chip('st', 'KONSİNYE', 'Konsinye', count('st', c => c.status === 'KONSİNYE'));
   $('#por').innerHTML = chip('or', '', 'Hepsi', count('or', () => true)) + [['bayi', 'Bayi'], ['ithal', 'İthal'], ['dist', 'Distribütör']].map(([v, l]) => chip('or', v, l, count('or', c => importOf(c) === v))).join('');
-  $('#pkind').innerHTML = chip('kind', '', 'Hepsi', count('kind', () => true)) + chip('kind', '2el', '2. El', count('kind', isUsed)) + (CARS.some(c => c.plate) ? chip('kind', 'nop', 'Plakasız', count('kind', noPlate)) : ''); // plakalar yüklenmediyse (onaysız hesap) tuş gösterilmez
+  $('#pkind').innerHTML = chip('kind', '', 'Hepsi', count('kind', () => true)) + chip('kind', '2el', '2. El', count('kind', isUsed)) + (platesOn() ? chip('kind', 'nop', 'Plakasız', count('kind', noPlate)) : ''); // plakalar yüklenmediyse (onaysız hesap) tuş gösterilmez
   $('#pmax').innerHTML = chip('max', 0, 'Hepsi', count('max', () => true)) + BUDGETS.map(v => chip('max', v, v, null)).join('');
 
   const lo = priced.length ? Math.min(priced[0].priceNum, priced[priced.length - 1].priceNum) : 0;
