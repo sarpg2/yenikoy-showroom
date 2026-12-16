@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-15 14:58';
+const BUILD = '12-16 12:44';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -744,7 +744,7 @@ const BUDGETS = [3, 5, 10, 20, 40, 75];
 let pSrc = store.get('psrc', 'all'), pDir = 1;
 const pf = { brand: '', body: '', st: '', or: '', max: 0, kind: '' };
 const platesOn = () => CARS.some(c => c.plate); // plakalar yalnız onaylı hesapta yüklenir
-const noPlate = c => +c.year >= 2026 || (platesOn() && (!c.plate || c.plate === 'PLAKASIZ' || c.plate === 'SIFIR')); // 2026 modeller plakasız; panelde Plaka hiç yoksa, PLAKASIZ ya da SIFIR yazıyorsa da plakasız
+const noPlate = c => String(c.cond).startsWith('0 KM') || +c.year >= 2026 || (platesOn() && (!c.plate || c.plate === 'PLAKASIZ' || c.plate === 'SIFIR')); // 2026 modeller plakasız; panelde Plaka hiç yoksa, PLAKASIZ ya da SIFIR yazıyorsa da plakasız
 const kmNum = c => +String(c.km || '').replace(/[^0-9]/g, '') || 0;
 const isUsed = c => String(c.cond).startsWith('2. EL');
 const brandKey = c => trl(c.brand).trim(); // düğmelerle seçilenler
