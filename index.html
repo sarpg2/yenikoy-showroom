@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12181407">
+<link rel="icon" href="icon.svg?v=12181756">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12181407">
+<link rel="stylesheet" href="style.css?v=12181756">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -146,12 +146,26 @@
   </section>
 
   <section id="crm" class="view">
+    <div class="td-seg" id="tdSeg"><button type="button" data-s="cu" class="on">Müşteriler</button><button type="button" data-s="td">Yapılacaklar</button></div>
+    <div id="tdWrap" hidden>
+      <form class="td-form" id="tdForm" autocomplete="off">
+        <input id="tdText" type="text" placeholder="Not ya da yapılacak iş…" aria-label="Yapılacak iş" maxlength="300">
+        <input id="tdWho" type="text" list="tdNames" placeholder="Müşteri adı (isteğe bağlı)" aria-label="Müşteri adı" maxlength="80">
+        <datalist id="tdNames"></datalist>
+        <button type="submit" class="td-add">Ekle</button>
+      </form>
+      <div class="td-list" id="tdList"></div>
+      <div class="td-donehead" id="tdDoneHead" hidden><span id="tdDoneN"></span><button type="button" id="tdClear">Yapılanları temizle</button></div>
+      <div class="td-list td-done" id="tdDone"></div>
+    </div>
+    <div id="crmWrap">
     <div class="crm-head"><h2>Müşteriler</h2><button type="button" class="crm-add" id="crmAdd">+ Yeni müşteri</button></div>
     <div class="crm-stats" id="crmStats"></div>
     <input id="crmQ" type="search" placeholder="Ara: isim, telefon, araç…" autocomplete="off" aria-label="Müşteri ara">
     <div class="crm-chips" id="crmTur"></div>
     <div class="crm-chips" id="crmDurum"></div>
     <div class="crm-list" id="crmList"></div>
+    </div>
   </section>
   <div class="crm-sheet" id="crmSheet" hidden></div>
 
@@ -178,9 +192,9 @@
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12181407"></script>
-<script src="specs.js?v=12181407"></script>
+<script src="esitle.js?v=12181756"></script>
+<script src="specs.js?v=12181756"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12181407"></script>
+<script src="gate.js?v=12181756"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-18 14:07';
+const BUILD = '12-18 17:56';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1436,7 +1436,7 @@ document.querySelector('.tabs').onclick = e => {
   if (b.dataset.tab === 'list') renderList();
   if (b.dataset.tab === 'price') renderPrice();
   if (b.dataset.tab === 'quiz') quizHome();
-  if (b.dataset.tab === 'crm') renderCrm();
+  if (b.dataset.tab === 'crm') { renderTodo(); renderCrm(); }
   store.set('tab', b.dataset.tab);
 };
 $('#btnReset').onclick = () => {
@@ -1520,6 +1520,48 @@ const nvDrop = e => {
 };
 document.addEventListener('pointerup', nvDrop);
 document.addEventListener('pointercancel', nvDrop);
+
+// ---------- yapılacaklar: tikli not listesi; müşteri adı isteğe bağlı (yalnız yönetici, td1 anahtarıyla eşitlenir) ----------
+let todos = store.get('td1', []);
+const tdSave = () => store.set('td1', todos);
+function renderTodo() {
+  const mk = t => `<div class="td-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">` +
+    `<button type="button" class="td-chk" data-a="chk" aria-label="${t.done ? 'Geri al' : 'Yapıldı'}" aria-pressed="${t.done ? 'true' : 'false'}"></button>` +
+    `<div class="td-body" data-a="edit"><span class="td-txt">${esc(t.t)}</span>${t.who ? `<span class="td-who">${esc(t.who)}</span>` : ''}</div>` +
+    `<button type="button" class="td-del" data-a="del" aria-label="Sil">×</button></div>`;
+  const open = todos.filter(t => !t.done), done = todos.filter(t => t.done);
+  $('#tdList').innerHTML = open.length ? open.map(mk).join('') : '<p class="td-empty">Yapılacak iş yok. Yukarıdan ekle.</p>';
+  $('#tdDoneHead').hidden = !done.length;
+  $('#tdDoneN').textContent = 'Yapıldı (' + done.length + ')';
+  $('#tdDone').innerHTML = done.map(mk).join('');
+  $('#tdNames').innerHTML = [...new Set(crm.map(x => x.ad).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+}
+$('#tdForm').onsubmit = e => {
+  e.preventDefault();
+  const t = $('#tdText').value.trim(); if (!t) { $('#tdText').focus(); return; }
+  todos.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, who: $('#tdWho').value.trim(), done: false, at: Date.now() });
+  tdSave(); $('#tdText').value = ''; $('#tdWho').value = ''; renderTodo(); $('#tdText').focus();
+};
+$('#tdWrap').onclick = e => {
+  const b = e.target.closest('[data-a]'), row = e.target.closest('.td-item'); if (!b || !row) return;
+  const t = todos.find(x => x.id === row.dataset.id); if (!t) return;
+  if (b.dataset.a === 'chk') { t.done = !t.done; t.dn = t.done ? Date.now() : null; }
+  else if (b.dataset.a === 'del') { if (!confirm('Silinsin mi?\n\n' + t.t)) return; todos = todos.filter(x => x !== t); }
+  else if (b.dataset.a === 'edit') {
+    const n = prompt('Notu düzenle', t.t); if (n === null) return;
+    const w = prompt('Müşteri adı (boş bırakılabilir)', t.who || ''); if (w === null) return;
+    if (n.trim()) { t.t = n.trim(); t.who = w.trim(); }
+  }
+  tdSave(); renderTodo();
+};
+$('#tdClear').onclick = () => { const n = todos.filter(t => t.done).length; if (n && confirm(n + ' yapılan iş silinsin mi?')) { todos = todos.filter(t => !t.done); tdSave(); renderTodo(); } };
+$('#tdSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('#tdSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  $('#tdWrap').hidden = b.dataset.s !== 'td'; $('#crmWrap').hidden = b.dataset.s !== 'cu';
+  if (b.dataset.s === 'cu') renderCrm(); else renderTodo();
+};
+renderTodo();
 
 window.YK = { tile, silKind };
 })();
