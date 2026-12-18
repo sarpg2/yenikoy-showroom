@@ -124,6 +124,12 @@ function build(row, det, prev, pub) {
   if (ilanNo.length >= 8) { c.sahNo = ilanNo; c.sah = 'https://www.sahibinden.com/kelime-ile-arama?query_text=' + ilanNo; } // panelin kendi açtığı adres
   const web = (pub && pub.__url) || (prev && prev.web); if (web) c.web = web; // aracın sitedeki sayfası (müşteriye gönderilir)
   c.photos = (pub && pub.__imgs) || (prev && prev.photos) || null; // sitedeki tüm fotoğraflar
+  { // elle eklenen yerel fotoğraflar: photo/<panelId>.jpg kapak, photo/<panelId>-2.jpg, -3.jpg ... galeri
+    const pd = path.join(root, 'photo'), id = c.panelId || String(c.id).replace(/^p/, '');
+    if (fs.existsSync(path.join(pd, id + '.jpg'))) c.photo = 'photo/' + id + '.jpg';
+    const ex = fs.existsSync(pd) ? fs.readdirSync(pd).filter(f => f.startsWith(id + '-') && /\.jpg$/.test(f)).sort().map(f => 'photo/' + f) : [];
+    if (ex.length) c.photos = [...ex, ...(c.photos || []).filter(f => !f.startsWith('photo/'))];
+  }
   const notes = [];
   if (!fiyat) notes.push('Panelde fiyat girilmemiş (0 TL).');
   if (det && (num(d.cc) === 999 || num(d.mhiz) === 999)) notes.push('Panelde motor hacmi / azami hız hatalı girilmiş (999), gösterilmedi.');

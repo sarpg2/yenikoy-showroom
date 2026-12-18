@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-16 12:44';
+const BUILD = '12-18 14:07';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -109,7 +109,7 @@ const isShow = c => c.loc === 'İstanbul / Showroom';
 const isIzm = c => /izmir showroom|yenikoy showroom/i.test((c.loc || '').replace(/İ/g, 'I').replace(/ı/g, 'i'));
 const cutoutSrc = c => c.cutout ? `img/${c.cutout}.png` : '';
 const photoOf = c => c.photo || cutoutSrc(c);
-const photosOf = c => [...new Set([c.photo, ...(c.photos || []).map(f => `https://yenikoymotors.com/img/araclar/${c.panelId}/k/${f}`)].filter(Boolean))]
+const photosOf = c => [...new Set([c.photo, ...(c.photos || []).map(f => f.startsWith('photo/') ? f : `https://yenikoymotors.com/img/araclar/${c.panelId}/k/${f}`)].filter(Boolean))]
   // kapak fotoğrafı farklı yazımla (// gibi) listede ikinci kez çıkmasın
   .filter((u, i, a) => a.findIndex(x => x.replace(/img[/]+/, 'img/') === u.replace(/img[/]+/, 'img/')) === i);
 const imgTag = (src, cls = '') => src ? `<img ${cls ? `class="${cls}" ` : ''}src="${esc(src)}" alt="" loading="lazy" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nophoto',textContent:'Foto yok'}))">` : '<span class="nophoto">Foto yok</span>';
