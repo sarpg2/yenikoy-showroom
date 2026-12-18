@@ -1011,3 +1011,15 @@ body.crm-lock{overflow:hidden}
 .td-donehead{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px;color:var(--mu)}
 .td-donehead button{min-height:44px;padding:0 12px;color:inherit;text-decoration:underline}
 .td-donehead[hidden]{display:none}
+
+.td-line{display:flex;gap:8px}
+.td-line input{flex:1;min-width:0}
+.td-form{gap:6px;margin-bottom:12px}
+.td-add{flex:none;width:52px;min-height:48px;font-size:28px;line-height:1}
+.td-whobtn{align-self:flex-start;min-height:40px;padding:0 4px;color:var(--mu);font:inherit;font-size:14px}
+.td-whobtn[hidden],#tdWho[hidden]{display:none}
+.td-ed{flex:none;width:40px;height:44px;font-size:18px;color:var(--mu);border-radius:12px}
+.td-item{padding:6px 4px 6px 8px;gap:10px}
+.td-chk{width:48px;height:48px;border-radius:50%}
+.td-item.done .td-chk::after{left:16px;top:9px}
+.td-body{align-self:stretch;justify-content:center}

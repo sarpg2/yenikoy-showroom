@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-18 17:56';
+const BUILD = '12-18 18:10';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1527,8 +1527,8 @@ const tdSave = () => store.set('td1', todos);
 function renderTodo() {
   const mk = t => `<div class="td-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">` +
     `<button type="button" class="td-chk" data-a="chk" aria-label="${t.done ? 'Geri al' : 'Yapıldı'}" aria-pressed="${t.done ? 'true' : 'false'}"></button>` +
-    `<div class="td-body" data-a="edit"><span class="td-txt">${esc(t.t)}</span>${t.who ? `<span class="td-who">${esc(t.who)}</span>` : ''}</div>` +
-    `<button type="button" class="td-del" data-a="del" aria-label="Sil">×</button></div>`;
+    `<div class="td-body" data-a="chk"><span class="td-txt">${esc(t.t)}</span>${t.who ? `<span class="td-who">${esc(t.who)}</span>` : ''}</div>` +
+    `<button type="button" class="td-ed" data-a="edit" aria-label="Düzenle">✎</button><button type="button" class="td-del" data-a="del" aria-label="Sil">×</button></div>`;
   const open = todos.filter(t => !t.done), done = todos.filter(t => t.done);
   $('#tdList').innerHTML = open.length ? open.map(mk).join('') : '<p class="td-empty">Yapılacak iş yok. Yukarıdan ekle.</p>';
   $('#tdDoneHead').hidden = !done.length;
@@ -1540,7 +1540,7 @@ $('#tdForm').onsubmit = e => {
   e.preventDefault();
   const t = $('#tdText').value.trim(); if (!t) { $('#tdText').focus(); return; }
   todos.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, who: $('#tdWho').value.trim(), done: false, at: Date.now() });
-  tdSave(); $('#tdText').value = ''; $('#tdWho').value = ''; renderTodo(); $('#tdText').focus();
+  tdSave(); $('#tdText').value = ''; $('#tdWho').value = ''; $('#tdWho').hidden = true; $('#tdWhoBtn').hidden = false; renderTodo(); $('#tdText').focus();
 };
 $('#tdWrap').onclick = e => {
   const b = e.target.closest('[data-a]'), row = e.target.closest('.td-item'); if (!b || !row) return;
@@ -1554,6 +1554,7 @@ $('#tdWrap').onclick = e => {
   }
   tdSave(); renderTodo();
 };
+$('#tdWhoBtn').onclick = () => { $('#tdWhoBtn').hidden = true; $('#tdWho').hidden = false; $('#tdWho').focus(); };
 $('#tdClear').onclick = () => { const n = todos.filter(t => t.done).length; if (n && confirm(n + ' yapılan iş silinsin mi?')) { todos = todos.filter(t => !t.done); tdSave(); renderTodo(); } };
 $('#tdSeg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
