@@ -34,7 +34,13 @@
     const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return os + ' · ' + (app ? 'uygulama' : /Edg/.test(a) ? 'Edge' : /CriOS|Chrome/.test(a) ? 'Chrome' : /Safari/.test(a) ? 'Safari' : 'tarayıcı');
   };
+  function isolate(user) { // aynı cihazda başka kullanıcı girerse/açılırsa öncekinin müşteri kayıtları silinir (karışmasın)
+    const LAST = 'yk-lastuser', prev = localStorage.getItem(LAST);
+    if (prev !== user && !(prev == null && user === ADMIN)) ['crm1', 'td1', 'gr1', 'gx1', 'pn1'].forEach(k => localStorage.removeItem(P + k));
+    localStorage.setItem(LAST, user);
+  }
   const isAdmin = () => !!acc && acc.user === ADMIN;
+  window.ykName = () => (acc ? acc.user : '');
   window.ykAdmin = isAdmin; // müşteri sekmesi yalnız yöneticide görünür
   let helloAt = 0, keyDone = false;
 
@@ -423,6 +429,7 @@
       if (view === 'new') {
         const key = b64(crypto.getRandomValues(new Uint8Array(32))), code = newCode();
         const next = await account(user, key);
+        isolate(user);
         acc = next;
         const now = Date.now();
         meta = { t: {}, s: {} };
@@ -445,6 +452,7 @@
         const w = await post({ op: 'rekey', u: next.u, id: next.id, w1: await wrap(user, f.p.value, PW, key) });
         if (!w.ok) throw new Error(w.err);
       }
+      isolate(user);
       acc = next;
       helloAt = 0;
       const r = await get();

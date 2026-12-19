@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 12:34';
+const BUILD = '12-19 12:52';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1394,8 +1394,10 @@ $('#crm').onclick = e => {
   if (card) openCrm(card.dataset.id);
 };
 $('#crm').onkeydown = e => { const card = e.target.closest && e.target.closest('.crm-card'); if (card && (e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openCrm(card.dataset.id); } };
-const tabCrm = $('#tabCrm'); tabCrm.hidden = !isOwner();
-if (!isOwner() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
+// müşteri sekmesi: yönetici ve zekidag; her hesabın müşteri kayıtları kendi hesabına şifreli eşitlenir, başkasınınkini görmez
+const canCrm = () => isOwner() || !!(window.ykName && window.ykName() === 'zekidag');
+const tabCrm = $('#tabCrm'); tabCrm.hidden = !canCrm();
+if (!canCrm() && store.get('tab', 'plan') === 'crm') store.set('tab', 'plan');
 
 
 // ---------- telefon: yalnız yönetici; liste yönetici anahtarıyla kilitli musteri.json'dan gelir ----------
