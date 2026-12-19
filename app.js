@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 13:15';
+const BUILD = '12-19 13:40';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1689,6 +1689,7 @@ function grLink() { // kaydı olup müşterisi olmayan görüşmelere müşteri 
 }
 
 const gxHas = (w, k) => (gx[w] || []).includes(k), gxSave = () => store.set('gx1', gx);
+const grNote = x => { const c = crm.find(z => z.id === x.cid) || crm.find(z => trl(z.ad) === trl(x.ad)); return (c && c.not || '').trim(); }; // müşteri kartındaki not
 function grSet(week) { // haftanın raporu: o haftaki görüşmeler + aktif görüşülenler (çıkarılanlar hariç)
   const all = gr.filter(x => grInWeek(x, week)), inW = new Set(all.map(x => x.cid).filter(Boolean)), nm = new Set(all.map(x => trl(x.ad)));
   const ent = all.filter(x => !gxHas(week, 'e:' + x.id)).sort(grSort);
@@ -1704,10 +1705,10 @@ function renderGr() {
   $('#grList').innerHTML = wk.map(x => {
     const d = grDate(x.tarih), sub = [x.sirket, x.tur, x.ph ? (x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel') : '', x.tel].filter(Boolean).map(esc).join(' · ');
     return `<div class="gr-item" data-id="${esc(x.id)}" role="button" tabindex="0"><div class="gr-day"><b>${d.getDate()}</b><span>${DP_GUN[(d.getDay() + 6) % 7]}</span></div>` +
-      `<div class="gr-body"><b>${esc(x.ad)}</b>${sub ? `<span class="gr-sub">${sub}</span>` : ''}${x.durum ? `<span class="gr-dur">${esc(x.durum)}</span>` : ''}</div><button type="button" class="gr-out" data-gx="e:${esc(x.id)}">Rapordan çıkar</button></div>`;
+      `<div class="gr-body"><b>${esc(x.ad)}</b>${sub ? `<span class="gr-sub">${sub}</span>` : ''}${x.durum || grNote(x) ? `<span class="gr-dur">${esc(x.durum || grNote(x))}</span>` : ''}</div><button type="button" class="gr-out" data-gx="e:${esc(x.id)}">Rapordan çıkar</button></div>`;
   }).join('') + S.act.map(x => { const l = crmLast(x), d = l ? grDate(l) : null, sub = [x.sirket, x.tel].filter(Boolean).map(esc).join(' · ');
     return `<div class="gr-item" data-ga="${esc(x.id)}" role="button" tabindex="0"><div class="gr-day"><b>${d ? d.getDate() : '·'}</b><span>${d ? DP_GUN[(d.getDay() + 6) % 7] : ''}</span></div>` +
-      `<div class="gr-body"><b>${esc(x.ad)}</b><span class="gr-sub">${sub ? sub + ' · ' : ''}Devam ediyor${l ? ' · son görüşme ' + l.slice(8) + '.' + l.slice(5, 7) : ''}</span></div><button type="button" class="gr-out" data-gx="a:${esc(x.id)}">Rapordan çıkar</button></div>`; }).join('') || `<p class="td-empty">Bu hafta görüşme yok. Müşteriler sekmesinde bir müşterinin kartındaki "+ Görüşme notu" düğmesine bas; rapor oradan dolar.</p>`;
+      `<div class="gr-body"><b>${esc(x.ad)}</b><span class="gr-sub">${sub ? sub + ' · ' : ''}Devam ediyor${l ? ' · son görüşme ' + l.slice(8) + '.' + l.slice(5, 7) : ''}</span>${grNote(x) ? `<span class="gr-dur">${esc(grNote(x))}</span>` : ''}</div><button type="button" class="gr-out" data-gx="a:${esc(x.id)}">Rapordan çıkar</button></div>`; }).join('') || `<p class="td-empty">Bu hafta görüşme yok. Müşteriler sekmesinde bir müşterinin kartındaki "+ Görüşme notu" düğmesine bas; rapor oradan dolar.</p>`;
   $('#grAct').innerHTML = `<button type="button" class="gr-pick" data-gp="1">+ Müşterilerimden seç (aktif görüşülenler)</button>` + (!S.act.length && !crm.some(crmAktif) ? '<p class="gr-hint">Henüz aktif görüşülen işaretli müşteri yok. Yukarıdaki düğmeyle seç; seçtiklerin her hafta rapora kendiliğinden girer.</p>' : '') + (S.out ? `<p class="gr-undo">${S.out} kişi rapordan çıkarıldı · <button type="button" data-gu="1">Geri al</button></p>` : '');
   $('#grNames').innerHTML = [...new Set(gr.map(x => x.ad))].map(n => `<option value="${esc(n)}">`).join('');
   $('#grSrc').innerHTML = [...new Set(['Yeniköy Motors', 'Sahibinden.com', 'Ortak arkadaş', 'Aile dostu', ...gr.map(x => x.kaynak).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join('');
@@ -1822,7 +1823,7 @@ function grExcel() {
   const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: firstOf(x) ? serial(firstOf(x)) : '', s: 3 }, { v: lastOf(x) ? serial(lastOf(x)) : '', s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }] });
   const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 18, 14, 30, 64, 18];
   const S = grSet(grWeek), lastDurum = c => (gr.filter(g => g.cid === c.id).sort(grSort)[0] || {}).durum || '';
-  const wk = [...S.ent.slice().sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : (a.u || 0) - (b.u || 0))), ...S.act.map(c => ({ cid: c.id, ad: c.ad, sirket: c.sirket || '', tarih: '', last: crmLast(c), tur: '', kaynak: c.kaynak || '', durum: lastDurum(c) || 'Görüşmeler devam ediyor', tel: c.tel || '' }))];
+  const wk = [...S.ent.slice().sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : (a.u || 0) - (b.u || 0))), ...S.act.map(c => ({ cid: c.id, ad: c.ad, sirket: c.sirket || '', tarih: '', last: crmLast(c), tur: '', kaynak: c.kaynak || '', durum: (c.not || '').trim() || lastDurum(c) || 'Görüşmeler devam ediyor', tel: c.tel || '' }))].map(x => (x.durum ? x : { ...x, durum: grNote(x) }));
   const kisi = new Set(wk.map(x => trl(x.ad))).size;
   const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:I${3 + wk.length}`, rows: [
     { ht: 28, c: [{ v: 'Haftalık görüşme raporu · ' + grWeekLbl(grWeek), s: 5 }] },
