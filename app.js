@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 12:06';
+const BUILD = '12-19 12:19';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1780,21 +1780,21 @@ function xlsxBook(sheets) {
   return zipBlob(files);
 }
 function grExcel() {
-  const H = ['No', 'İsim Soyisim', 'Şirket', 'İlk Görüşme Tarihi', 'Son Görüşülen Tarih', 'Kontak Türü', 'Tanışılıyor Olan Kontak - Firma İsmi', 'Durum', 'Telefon', 'Hangi Telefondan'];
+  const H = ['No', 'İsim Soyisim', 'Şirket', 'İlk Görüşme Tarihi', 'Son Görüşülen Tarih', 'Kontak Türü', 'Tanışılıyor Olan Kontak - Firma İsmi', 'Durum', 'Telefon'];
   const serial = s => { const d = grDate(s); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5); };
   const phl = p => p === 'sirket' ? 'Şirket telefonu' : p === 'sahsi' ? 'Şahsi telefon' : '';
   const firstOf = x => { const c = crm.find(z => z.id === x.cid); return [c && c.ilk, ...gr.filter(g => g.cid ? g.cid === x.cid : trl(g.ad) === trl(x.ad)).map(g => g.tarih)].filter(Boolean).sort()[0] || ''; };
   const lastOf = x => { const c = crm.find(z => z.id === x.cid); return x.last || x.tarih; };
-  const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: firstOf(x) ? serial(firstOf(x)) : '', s: 3 }, { v: serial(lastOf(x)), s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }, { v: phl(x.ph), s: 4 }] });
-  const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 18, 14, 30, 64, 18, 18];
+  const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: firstOf(x) ? serial(firstOf(x)) : '', s: 3 }, { v: serial(lastOf(x)), s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }] });
+  const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 18, 14, 30, 64, 18];
   const wk = gr.filter(x => grInWeek(x, grWeek)).sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : (a.u || 0) - (b.u || 0)));
   const kisi = new Set(wk.map(x => trl(x.ad))).size;
-  const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:J${3 + wk.length}`, rows: [
+  const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:I${3 + wk.length}`, rows: [
     { ht: 28, c: [{ v: 'Haftalık görüşme raporu · ' + grWeekLbl(grWeek), s: 5 }] },
     { c: [{ v: `Sarp Güleray · ${wk.length} görüşme · ${kisi} kişi`, s: 6 }] }, { c: [] }, head, ...wk.map((x, i) => line(x, i + 1))] };
   const by = new Map(); [...gr].sort(grSort).forEach(x => { const k = trl(x.ad); if (!by.has(k)) by.set(k, { ...x, n: 0 }); by.get(k).n++; });
   const all = [...by.values()].map(x => { const c = crm.find(z => z.id === x.cid); return c && c.son && c.son > x.tarih ? { ...x, last: c.son } : x; });
-  const s2 = { name: 'Tüm liste', cols, freeze: 1, filter: `A1:J${1 + all.length}`, rows: [head, ...all.map((x, i) => line(x, i + 1))] };
+  const s2 = { name: 'Tüm liste', cols, freeze: 1, filter: `A1:I${1 + all.length}`, rows: [head, ...all.map((x, i) => line(x, i + 1))] };
   const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBook([s1, s2])); a.download = 'gorusme-raporu-' + grWeek + '.xlsx';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
