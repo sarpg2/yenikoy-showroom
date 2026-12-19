@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 14:01';
+const BUILD = '12-19 14:04';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1313,6 +1313,16 @@ function avSVG(v) {
   const gl = +v.y ? '<g fill="none" stroke="#1d1916" stroke-width="1.6"><rect x="19" y="31" width="11" height="8" rx="3"/><rect x="34" y="31" width="11" height="8" rx="3"/><path d="M30 35h4"/></g>' : '';
   return `<svg class="av" viewBox="0 0 64 72" aria-hidden="true">${back}<path d="M6 72c1-13 11-19 26-19s25 6 26 19z" fill="${f ? '#7a4f63' : '#3d5a73'}"/><rect x="27" y="46" width="10" height="10" rx="3" fill="${sk}"/><ellipse cx="32" cy="35" rx="${f ? 13 : 14}" ry="${f ? 15.5 : 15}" fill="${sk}"/>${beard}${topW}<circle cx="26" cy="35" r="1.9" fill="#1d1916"/><circle cx="38" cy="35" r="1.9" fill="#1d1916"/>${lash}${gl}${mouth}</svg>`;
 }
+// fotoğraftan ten ve saç rengini örnekle (yüz ortada varsayılır); cinsiyet, saç şekli, sakal, gözlük elle seçilir
+function avFromPhoto(cv) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const avg = (x0, y0, x1, y1) => { const d = g.getImageData(Math.round(W * x0), Math.round(H * y0), Math.max(1, Math.round(W * (x1 - x0))), Math.max(1, Math.round(H * (y1 - y0)))).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } return [r / n, gg / n, b / n]; };
+  const L = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], skin = avg(0.4, 0.34, 0.6, 0.5), hair = avg(0.36, 0.04, 0.64, 0.16);
+  const out = { s: L(skin) > 195 ? '0' : L(skin) > 125 ? '1' : '2' };
+  const dist = Math.hypot(skin[0] - hair[0], skin[1] - hair[1], skin[2] - hair[2]);
+  if (dist < 38) out.h = 'yok'; else { const l = L(hair); out.c = l < 55 ? '0' : (hair[0] > hair[2] * 1.5 && l > 135) ? '2' : '1'; }
+  return out;
+}
 const AV_DEF = { t: 'duz', g: 'e', s: '0', c: '0', h: 'kisa', b: '0', y: '0' };
 function crmAvatar(x) {
   if (x.foto) return `<span class="crm-ph av ft"><img src="${x.foto}" alt="" draggable="false"></span>`;
@@ -1455,7 +1465,7 @@ function openCrm(id, pre) {
     }
     if (t.dataset.a === 'avup') { const fi = $s('#avFile'); fi.onchange = () => { const fl = fi.files[0]; if (!fl) return; const im = new Image(), u = URL.createObjectURL(fl);
       im.onload = () => { const W = 128, H = 144, c = document.createElement('canvas'); c.width = W; c.height = H; const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
-        c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(u); d.foto = c.toDataURL('image/jpeg', 0.82); drawAv(); }; im.onerror = () => URL.revokeObjectURL(u); im.src = u; }; fi.click(); return; }
+        c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(u); avRef = c.toDataURL('image/jpeg', 0.7); delete d.foto; d.av = { ...AV_DEF, ...avFromPhoto(c) }; drawAv(); }; im.onerror = () => URL.revokeObjectURL(u); im.src = u; }; fi.click(); return; }
     if (t.dataset.a === 'avfoff') { delete d.foto; drawAv(); return; }
     if (t.dataset.a === 'avon') { d.av = { ...AV_DEF }; drawAv(); return; }
     if (t.dataset.a === 'avoff') { delete d.av; drawAv(); return; }
@@ -1473,12 +1483,13 @@ function openCrm(id, pre) {
     if (g === 'ph') { d.ph = d.ph === t.dataset.v ? '' : t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b.dataset.v === d.ph)); return; } // ikinci dokunuş seçimi kaldırır
     if (g && t.dataset.v != null) { d[g] = t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); sync(); }
   };
+  let avRef = '';
   const drawAv = () => {
     const v = d.av, sg = (k, list) => `<div class="crm-seg" data-g="av${k}">${list.map(([z, l]) => `<button type="button" data-v="${z}"${String(v[k] == null && k === 't' ? 'duz' : v[k]) === z ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
-    const up = `<input type="file" id="avFile" accept="image/*" hidden><button type="button" class="crm-avadd" data-a="avup">${d.foto ? 'Başka fotoğraf yükle' : 'Fotoğraf yükle'}</button>`;
+    const up = `<input type="file" id="avFile" accept="image/*" hidden><button type="button" class="crm-avadd" data-a="avup">${'Fotoğraftan avatar yap'}</button>`;
     if (d.foto) { $s('#avBox').innerHTML = `<div class="crm-avrow"><span class="crm-avprev"><img src="${d.foto}" alt=""></span><div class="crm-avopt">${up}<button type="button" class="crm-avadd" data-a="avfoff">Fotoğrafı kaldır</button></div></div>`; return; }
     $s('#avBox').innerHTML = !v ? `<div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avon">Çizim avatar ekle</button>${up}</div>` :
-      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span><div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div><div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>${up}</div>`;
+      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span>${avRef ? `<span class="crm-avref"><img src="${avRef}" alt=""><small>Yüklenen foto</small></span>` : ''}<div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div><div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>${up}</div>`;
   };
   drawAv();
   sync();
