@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 11:18';
+const BUILD = '12-19 11:21';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1253,7 +1253,7 @@ function renderCrm() {
     const ph = crmHas(x.oto) && x.tur !== 'alici' ? crmArt(x.oto) : `<span class="crm-ini">${esc((x.ad || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
     return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0"><span class="crm-ph">${ph}</span>
       <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
-        <span class="crm-badges"><i class="t-${x.tur}">${crmLbl(CRM_TUR, x.tur)}</i><i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
+        <span class="crm-badges"><i class="t-${x.tur}">${crmLbl(CRM_TUR, x.tur)}</i><i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${x.ph ? `<i>${x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel'}</i>` : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
         <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}</span>
       ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="${waURL(crmWa(x.tel))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
   }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
@@ -1271,6 +1271,8 @@ function openCrm(id, pre) {
     <div class="crm-body">
       <label class="crm-f">Ad soyad<input data-d="ad" value="${esc(d.ad)}" autocomplete="off" placeholder="Müşteri adı"></label>
       <label class="crm-f">Telefon<input data-d="tel" type="tel" inputmode="tel" value="${esc(d.tel)}" autocomplete="off" placeholder="05xx xxx xx xx"></label>
+      <div class="crm-lbl">Hangi telefondan görüştünüz? <span class="crm-opt">isteğe bağlı</span></div>
+      ${seg('ph', [['sirket', 'Şirket telefonu'], ['sahsi', 'Şahsi telefon']], d.ph || '')}
       <div class="crm-lbl">Ne istiyor?</div>
       <div id="crmTurSeg">${seg('tur', [['alici', 'Alıcı'], ['satici', 'Aracını satmak istiyor'], ['konsinye', 'Konsinyeye vermek istiyor']], d.tur)}</div>
       <div id="crmBuy"><div class="crm-lbl">İlgilendiği</div>${seg('ilgi', CRM_ILGI, d.ilgi)}
@@ -1335,6 +1337,7 @@ function openCrm(id, pre) {
     if (t.dataset.q != null) { d.takip = t.dataset.q === 'x' ? '' : crmDay(+t.dataset.q); $s('[data-d="takip"]').value = d.takip; return; }
     const g = t.parentNode.dataset.g;
     if (g === 'tkv') { d.takas.var = t.dataset.v === '1'; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); sync(); return; }
+    if (g === 'ph') { d.ph = d.ph === t.dataset.v ? '' : t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b.dataset.v === d.ph)); return; } // ikinci dokunuş seçimi kaldırır
     if (g && t.dataset.v != null) { d[g] = t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); sync(); }
   };
   sync();

@@ -1056,3 +1056,5 @@ body.crm-lock{overflow:hidden}
 .dp-foot{display:flex;justify-content:space-between;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .dp-foot button{min-height:44px;padding:0 12px;color:var(--ac);font-weight:600}
 .dp-foot button[data-act=close]{color:var(--mu);font-weight:400}
+
+.crm-opt{font-weight:400;color:var(--mu);font-size:12px;margin-left:4px}
