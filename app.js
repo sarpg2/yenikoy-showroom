@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 11:21';
+const BUILD = '12-19 11:45';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -679,20 +679,8 @@ $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 
 
 // ---------- Bul: ekrandaki süzgeçli listeyi Excel dosyası olarak indir (tarayıcıda üretilir, hiçbir yere gönderilmez) ----------
-function makeXlsx(rows, sheet) {
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const col = i => String.fromCharCode(65 + i), enc = new TextEncoder();
-  const widths = rows[0].map((_, i) => Math.min(40, Math.max(8, ...rows.map(r => String(r[i] ?? '').length + 2))));
-  const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' +
-    rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => { const ref = col(ci) + (ri + 1); if (typeof v === 'number' && ri) return '<c r="' + ref + '" s="' + (rows[0][ci] === 'Fiyat (TL)' ? 2 : 0) + '"><v>' + v + '</v></c>'; return '<c r="' + ref + '" t="inlineStr"' + (ri ? '' : ' s="1"') + '><is><t>' + esc(v ?? '') + '</t></is></c>'; }).join('') + '</row>').join('') + '</sheetData></worksheet>';
-  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const files = {
-    '[Content_Types].xml': X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
-    '_rels/.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    'xl/workbook.xml': X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(sheet) + '" sheetId="1" r:id="rId1"/></sheets></workbook>',
-    'xl/_rels/workbook.xml.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
-    'xl/styles.xml': X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>',
-    'xl/worksheets/sheet1.xml': sheetXml };
+function zipBlob(files) {
+  const enc = new TextEncoder();
   const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
   const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
   const u32 = (v, n) => v.setUint32(n.o, n.v, true);
@@ -707,6 +695,22 @@ function makeXlsx(rows, sheet) {
   const cdLen = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22)), n = Object.keys(files).length;
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, n, true); end.setUint16(10, n, true); end.setUint32(12, cdLen, true); end.setUint32(16, off, true);
   return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function makeXlsx(rows, sheet) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const col = i => String.fromCharCode(65 + i), enc = new TextEncoder();
+  const widths = rows[0].map((_, i) => Math.min(40, Math.max(8, ...rows.map(r => String(r[i] ?? '').length + 2))));
+  const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' +
+    rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => { const ref = col(ci) + (ri + 1); if (typeof v === 'number' && ri) return '<c r="' + ref + '" s="' + (rows[0][ci] === 'Fiyat (TL)' ? 2 : 0) + '"><v>' + v + '</v></c>'; return '<c r="' + ref + '" t="inlineStr"' + (ri ? '' : ' s="1"') + '><is><t>' + esc(v ?? '') + '</t></is></c>'; }).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = {
+    '[Content_Types].xml': X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    '_rels/.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(sheet) + '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    'xl/styles.xml': X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': sheetXml };
+  return zipBlob(files);
 }
 let pLast = [];
 $('#pxl').onclick = () => {
@@ -1582,8 +1586,8 @@ $('#tdClear').onclick = () => { const n = todos.filter(t => t.done).length; if (
 $('#tdSeg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   [...$('#tdSeg').children].forEach(x => x.classList.toggle('on', x === b));
-  $('#tdWrap').hidden = b.dataset.s !== 'td'; $('#crmWrap').hidden = b.dataset.s !== 'cu';
-  tdKeep.clear(); if (b.dataset.s === 'cu') renderCrm(); else renderTodo();
+  $('#tdWrap').hidden = b.dataset.s !== 'td'; $('#crmWrap').hidden = b.dataset.s !== 'cu'; $('#grWrap').hidden = b.dataset.s !== 'gr';
+  tdKeep.clear(); if (b.dataset.s === 'cu') renderCrm(); else if (b.dataset.s === 'gr') renderGr(); else renderTodo();
 };
 renderTodo();
 
@@ -1618,6 +1622,134 @@ function dpOpen(inp) {
 }
 document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i) { e.preventDefault(); i.readOnly = true; dpOpen(i); } }, true);
 document.addEventListener('keydown', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dpOpen(i); } }, true);
+
+// ---------- haftalık rapor: görüşmeleri gir (anlık ya da haftalık), her hafta Excel'e dök ----------
+let gr = store.get('gr1', []), grWeek = null;
+const grSave = () => store.set('gr1', gr);
+const AYK = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const GR_TUR = [['Telefon', 'Telefon'], ['WhatsApp', 'WhatsApp'], ['Showroom', 'Showroom'], ['Walk-in', 'Walk-in']];
+const grIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const grDate = s => new Date(s + 'T00:00:00');
+const grAdd = (s, n) => { const d = grDate(s); d.setDate(d.getDate() + n); return grIso(d); };
+const grMon = s => { const d = grDate(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return grIso(d); };
+const grWeekLbl = m => { const a = grDate(m), b = grDate(grAdd(m, 6)); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${DP_AY[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${AYK[a.getMonth()]} – ${b.getDate()} ${AYK[b.getMonth()]} ${b.getFullYear()}`; };
+const grShort = m => { const a = grDate(m), b = grDate(grAdd(m, 6)); return a.getMonth() === b.getMonth() ? `${a.getDate()}-${b.getDate()} ${AYK[b.getMonth()]}` : `${a.getDate()} ${AYK[a.getMonth()]}-${b.getDate()} ${AYK[b.getMonth()]}`; };
+const grInWeek = (x, m) => x.tarih >= m && x.tarih <= grAdd(m, 6);
+const grSort = (a, b) => (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : (b.u || 0) - (a.u || 0));
+grWeek = grMon(crmDay(0));
+
+function renderGr() {
+  const wk = gr.filter(x => grInWeek(x, grWeek)).sort(grSort), kisi = new Set(wk.map(x => trl(x.ad))).size, bu = grWeek === grMon(crmDay(0));
+  $('#grWeekLbl').textContent = grWeekLbl(grWeek) + (bu ? ' · bu hafta' : '');
+  $('#grStat').textContent = wk.length ? `${wk.length} görüşme · ${kisi} kişi` : '';
+  $('#grXl').textContent = 'Excel indir';
+  $('#grList').innerHTML = wk.map(x => {
+    const d = grDate(x.tarih), sub = [x.sirket, x.tur, x.ph ? (x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel') : '', x.tel].filter(Boolean).map(esc).join(' · ');
+    return `<div class="gr-item" data-id="${esc(x.id)}" role="button" tabindex="0"><div class="gr-day"><b>${d.getDate()}</b><span>${DP_GUN[(d.getDay() + 6) % 7]}</span></div>` +
+      `<div class="gr-body"><b>${esc(x.ad)}</b>${sub ? `<span class="gr-sub">${sub}</span>` : ''}${x.durum ? `<span class="gr-dur">${esc(x.durum)}</span>` : ''}</div></div>`;
+  }).join('') || `<p class="td-empty">Bu hafta görüşme girilmemiş. "+ Görüşme ekle" ile başla.</p>`;
+  $('#grNames').innerHTML = [...new Set(gr.map(x => x.ad))].map(n => `<option value="${esc(n)}">`).join('');
+  $('#grSrc').innerHTML = [...new Set(['Yeniköy Motors', 'Sahibinden.com', 'Ortak arkadaş', 'Aile dostu', ...gr.map(x => x.kaynak).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join('');
+}
+function grOpen(id) {
+  const cur = id && gr.find(x => x.id === id);
+  const d = cur ? { ...cur } : { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ad: '', sirket: '', tel: '', tarih: crmDay(0), tur: 'Telefon', kaynak: 'Yeniköy Motors', durum: '', ph: '', u: 0 };
+  const sh = $('#grSheet'), seg = (g, list, v) => `<div class="crm-seg" data-g="${g}">${list.map(([k, l]) => `<button type="button" data-v="${k}"${v === k ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
+  sh.innerHTML = `<div class="crm-box" role="dialog" aria-modal="true" aria-label="Görüşme"><header><h2>${cur ? 'Görüşme' : 'Yeni görüşme'}</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header>
+    <div class="crm-body">
+      <label class="crm-f">İsim soyisim<input data-d="ad" list="grNames" value="${esc(d.ad)}" autocomplete="off" placeholder="Kiminle görüştün?"></label>
+      <div class="crm-row"><label class="crm-f">Şirket<input data-d="sirket" value="${esc(d.sirket)}" autocomplete="off"></label><label class="crm-f">Telefon<input data-d="tel" type="tel" inputmode="tel" value="${esc(d.tel)}" autocomplete="off"></label></div>
+      <div class="crm-lbl">Görüşme tarihi</div>
+      <div class="crm-row2"><input type="date" data-d="tarih" value="${esc(d.tarih)}" aria-label="Görüşme tarihi"><div class="crm-quick"><button type="button" data-q="0">Bugün</button><button type="button" data-q="-1">Dün</button></div></div>
+      <div class="crm-lbl">Kontak türü</div>${seg('tur', GR_TUR, d.tur)}
+      <div class="crm-lbl">Hangi telefondan <span class="crm-opt">isteğe bağlı</span></div>${seg('ph', [['sirket', 'Şirket telefonu'], ['sahsi', 'Şahsi telefon']], d.ph)}
+      <label class="crm-f">Tanışılıyor olan kontak / firma<input data-d="kaynak" list="grSrc" value="${esc(d.kaynak)}" autocomplete="off"></label>
+      <label class="crm-f">Durum: ne konuşuldu?<textarea data-d="durum" rows="4" placeholder="Ne konuştunuz, ne bekliyor, sıradaki adım…">${esc(d.durum)}</textarea></label>
+    </div>
+    <footer>${cur ? '<button type="button" class="crm-del" data-a="del">Sil</button>' : ''}<button type="button" data-a="x">Vazgeç</button><button type="button" class="crm-ok" data-a="ok">Kaydet</button></footer></div>`;
+  sh.hidden = false; document.body.classList.add('crm-lock');
+  const $s = s => sh.querySelector(s);
+  const key = e => { if (e.key === 'Escape' && !document.querySelector('.dp')) close(); };
+  const close = () => { sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('crm-lock'); document.removeEventListener('keydown', key); };
+  document.addEventListener('keydown', key);
+  const fill = () => { // bilinen kişiyi yazınca eksik alanlar kendiliğinden dolar
+    const k = trl(d.ad.trim()), p = k && [...gr].sort(grSort).find(x => trl(x.ad) === k && x.id !== d.id), c = k && crm.find(x => trl(x.ad) === k);
+    const src = p || (c && { sirket: '', tel: c.tel || '', kaynak: '', ph: c.ph || '' }); if (!src) return;
+    for (const f of ['sirket', 'tel', 'kaynak', 'ph']) if (!d[f] && src[f] || (f === 'kaynak' && d.kaynak === 'Yeniköy Motors' && src.kaynak)) { d[f] = src[f]; const i = $s(`[data-d="${f}"]`); if (i) i.value = d[f]; }
+    const sg = $s('[data-g="ph"]'); sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === d.ph));
+  };
+  sh.oninput = e => { const t = e.target; if (t.dataset.d) d[t.dataset.d] = t.value; if (t.dataset.d === 'ad') fill(); };
+  sh.onchange = e => { if (e.target.dataset.d === 'ad') fill(); };
+  sh.onclick = e => {
+    const t = e.target.closest('button');
+    if (e.target === sh) return close();
+    if (!t) return;
+    if (t.dataset.a === 'x') return close();
+    if (t.dataset.a === 'del') { if (confirm('Bu görüşme silinsin mi?')) { gr = gr.filter(x => x.id !== d.id); grSave(); renderGr(); close(); } return; }
+    if (t.dataset.a === 'ok') {
+      d.ad = d.ad.trim(); if (!d.ad) { $s('[data-d="ad"]').focus(); return; }
+      if (!d.tarih) d.tarih = crmDay(0);
+      d.u = Date.now(); gr = [d, ...gr.filter(x => x.id !== d.id)]; grSave(); grWeek = grMon(d.tarih); renderGr(); close(); return;
+    }
+    if (t.dataset.q != null) { d.tarih = crmDay(+t.dataset.q); $s('[data-d="tarih"]').value = d.tarih; return; }
+    const g = t.parentNode.dataset.g;
+    if (g === 'ph') { d.ph = d.ph === t.dataset.v ? '' : t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b.dataset.v === d.ph)); return; }
+    if (g && t.dataset.v != null) { d[g] = t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); }
+  };
+  setTimeout(() => { if (!cur) $s('[data-d="ad"]').focus(); }, 60);
+}
+$('#grAdd').onclick = () => grOpen();
+$('#grPrev').onclick = () => { grWeek = grAdd(grWeek, -7); renderGr(); };
+$('#grNext').onclick = () => { grWeek = grAdd(grWeek, 7); renderGr(); };
+$('#grWeekLbl').onclick = () => { grWeek = grMon(crmDay(0)); renderGr(); };
+$('#grList').onclick = e => { const r = e.target.closest('.gr-item'); if (r) grOpen(r.dataset.id); };
+$('#grList').onkeydown = e => { const r = e.target.closest('.gr-item'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); grOpen(r.dataset.id); } };
+
+// Excel: 1) seçili haftanın raporu  2) tüm liste (kişi başına son görüşme). Başlıklar eski görüşme listesiyle aynı.
+function xlsxBook(sheets) {
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ex = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => String.fromCharCode(65 + i);
+  const cell = (c, ref) => { if (c == null || typeof c !== 'object') c = { v: c }; const s = c.s || 0; return c.v === '' || c.v == null ? `<c r="${ref}" s="${s}"/>` : typeof c.v === 'number' ? `<c r="${ref}" s="${s}"><v>${c.v}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${ex(c.v)}</t></is></c>`; };
+  const sheetXml = sh => X + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+    `<sheetViews><sheetView workbookViewId="0" showGridLines="0"${sh.first ? ' tabSelected="1"' : ''}>${sh.freeze ? `<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/>` +
+    `<cols>${sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>` +
+    sh.rows.map((r, ri) => `<row r="${ri + 1}"${r.ht ? ` ht="${r.ht}" customHeight="1"` : ''}>${r.c.map((c, ci) => cell(c, col(ci) + (ri + 1))).join('')}</row>`).join('') + '</sheetData>' +
+    (sh.filter ? `<autoFilter ref="${sh.filter}"/>` : '') + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  const bd = '<border><left style="thin"><color rgb="FFD0D3D8"/></left><right style="thin"><color rgb="FFD0D3D8"/></right><top style="thin"><color rgb="FFD0D3D8"/></top><bottom style="thin"><color rgb="FFD0D3D8"/></bottom><diagonal/></border>';
+  const xf = (font, fill, border, fmt, h, v, wrap) => `<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ' wrapText="1"' : ''}/></xf>`;
+  const styles = X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts>' +
+    '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF5F646B"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF22262B"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + bd + '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="7">' + xf(0, 0, 0, 0, 'left', 'center') + xf(1, 2, 1, 0, 'center', 'center', 1) + xf(0, 0, 1, 0, 'left', 'top', 1) + xf(0, 0, 1, 164, 'center', 'top') + xf(0, 0, 1, 0, 'center', 'top', 1) + xf(2, 0, 0, 0, 'left', 'center') + xf(3, 0, 0, 0, 'left', 'center') + '</cellXfs></styleSheet>';
+  const files = {
+    '[Content_Types].xml': X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>',
+    '_rels/.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => `<sheet name="${ex(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': styles };
+  sheets.forEach((s, i) => { files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml({ ...s, first: i === 0 }); });
+  return zipBlob(files);
+}
+function grExcel() {
+  const H = ['No', 'İsim Soyisim', 'Şirket', 'Son Görüşülen Tarih', 'Kontak Türü', 'Tanışılıyor Olan Kontak - Firma İsmi', 'Durum', 'Telefon', 'Hangi Telefondan'];
+  const serial = s => { const d = grDate(s); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5); };
+  const phl = p => p === 'sirket' ? 'Şirket telefonu' : p === 'sahsi' ? 'Şahsi telefon' : '';
+  const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: serial(x.tarih), s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }, { v: phl(x.ph), s: 4 }] });
+  const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 14, 30, 64, 18, 18];
+  const wk = gr.filter(x => grInWeek(x, grWeek)).sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : (a.u || 0) - (b.u || 0)));
+  const kisi = new Set(wk.map(x => trl(x.ad))).size;
+  const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:I${3 + wk.length}`, rows: [
+    { ht: 28, c: [{ v: 'Haftalık görüşme raporu · ' + grWeekLbl(grWeek), s: 5 }] },
+    { c: [{ v: `Sarp Güleray · ${wk.length} görüşme · ${kisi} kişi`, s: 6 }] }, { c: [] }, head, ...wk.map((x, i) => line(x, i + 1))] };
+  const by = new Map(); [...gr].sort(grSort).forEach(x => { const k = trl(x.ad); if (!by.has(k)) by.set(k, { ...x, n: 0 }); by.get(k).n++; });
+  const all = [...by.values()];
+  const s2 = { name: 'Tüm liste', cols, freeze: 1, filter: `A1:I${1 + all.length}`, rows: [head, ...all.map((x, i) => line(x, i + 1))] };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBook([s1, s2])); a.download = 'gorusme-raporu-' + grWeek + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('#grXl').onclick = () => { if (!gr.length) { alert('Henüz görüşme girilmemiş.'); return; } grExcel(); };
+renderGr();
 
 window.YK = { tile, silKind };
 })();

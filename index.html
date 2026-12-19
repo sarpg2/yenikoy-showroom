@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12191121">
+<link rel="icon" href="icon.svg?v=12191145">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12191121">
+<link rel="stylesheet" href="style.css?v=12191145">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -146,7 +146,7 @@
   </section>
 
   <section id="crm" class="view">
-    <div class="td-seg" id="tdSeg"><button type="button" data-s="cu" class="on">Müşteriler</button><button type="button" data-s="td">Yapılacaklar</button></div>
+    <div class="td-seg" id="tdSeg"><button type="button" data-s="cu" class="on">Müşteriler</button><button type="button" data-s="gr">Rapor</button><button type="button" data-s="td">Yapılacaklar</button></div>
     <div id="tdWrap" hidden>
       <div class="td-head"><h2>Yapılacaklar</h2><span class="td-count" id="tdCount"></span></div>
       <form class="td-compose" id="tdForm" autocomplete="off">
@@ -165,6 +165,13 @@
       <div class="td-foot" id="tdFoot" hidden><button type="button" id="tdClear">Yapılanları temizle</button></div>
       <div class="td-toast" id="tdToast" hidden></div>
     </div>
+    <div id="grWrap" hidden>
+      <div class="gr-top"><h2>Haftalık rapor</h2><button type="button" class="gr-add" id="grAdd">+ Görüşme ekle</button></div>
+      <div class="gr-week"><button type="button" id="grPrev" aria-label="Önceki hafta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="gr-wl" id="grWeekLbl" style="width:auto"></button><button type="button" id="grNext" aria-label="Sonraki hafta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="gr-meta"><span id="grStat"></span><button type="button" id="grXl">Excel indir</button></div>
+      <div class="gr-list" id="grList"></div>
+      <datalist id="grNames"></datalist><datalist id="grSrc"></datalist>
+    </div>
     <div id="crmWrap">
     <div class="crm-head"><h2>Müşteriler</h2><button type="button" class="crm-add" id="crmAdd">+ Yeni müşteri</button></div>
     <div class="crm-stats" id="crmStats"></div>
@@ -175,6 +182,7 @@
     </div>
   </section>
   <div class="crm-sheet" id="crmSheet" hidden></div>
+  <div id="grSheet" hidden></div>
 
   <section id="quiz" class="view">
     <div class="quiz">
@@ -199,9 +207,9 @@
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12191121"></script>
-<script src="specs.js?v=12191121"></script>
+<script src="esitle.js?v=12191145"></script>
+<script src="specs.js?v=12191145"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12191121"></script>
+<script src="gate.js?v=12191145"></script>
 </body>
 </html>
