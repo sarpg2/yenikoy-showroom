@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12191340">
+<link rel="icon" href="icon.svg?v=12191345">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12191340">
+<link rel="stylesheet" href="style.css?v=12191345">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -176,11 +176,15 @@
     </div>
     <div id="crmWrap">
     <div class="crm-head"><h2>Müşteriler</h2><button type="button" class="crm-add" id="crmAdd">+ Yeni müşteri</button></div>
-    <div class="crm-stats" id="crmStats"></div>
     <div class="crm-nudge" id="crmNudge"></div>
-    <input id="crmQ" type="search" placeholder="Ara: isim, telefon, araç…" autocomplete="off" aria-label="Müşteri ara">
-    <div class="crm-chips" id="crmTur"></div>
-    <div class="crm-chips" id="crmDurum"></div>
+    <div class="crm-bar">
+      <label class="crm-sw"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="crmQ" type="search" placeholder="Ara: isim, telefon, araç…" autocomplete="off" aria-label="Müşteri ara"></label>
+      <div class="crm-stats" id="crmStats"></div>
+    </div>
+    <div class="crm-filters">
+      <div class="crm-fr"><span class="crm-fl">Ne istiyor</span><div class="crm-chips" id="crmTur"></div></div>
+      <div class="crm-fr"><span class="crm-fl">Durum</span><div class="crm-chips" id="crmDurum"></div></div>
+    </div>
     <div class="crm-list" id="crmList"></div>
     <button type="button" class="crm-imp" id="crmImp">Eski görüşme listesini Excel'den yükle</button>
     <input type="file" id="crmFile" accept=".xlsx" hidden>
@@ -212,9 +216,9 @@
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12191340"></script>
-<script src="specs.js?v=12191340"></script>
+<script src="esitle.js?v=12191345"></script>
+<script src="specs.js?v=12191345"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12191340"></script>
+<script src="gate.js?v=12191345"></script>
 </body>
 </html>

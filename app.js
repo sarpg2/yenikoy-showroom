@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 13:40';
+const BUILD = '12-19 13:45';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1239,6 +1239,12 @@ function crmArt(o, big) {
   const c = crmCar(o);
   return `<div class="crm-art${big ? ' big' : ''}">${silHTML(c)}${o.marka ? `<span class="crm-logo">${logoHTML(c)}</span>` : ''}</div>`;
 }
+// kart avatarı: ilgilendiği aracın fotoğrafı (yoksa kesme resim, o da yoksa siluet); birden fazlaysa +N
+function crmAvatar(x) {
+  const ids = (x.arac || []).filter(id => byId[id]); if (!crmWantsBuy(x) || !ids.length) return null;
+  const c = byId[ids[0]], src = c.photo || cutoutSrc(c);
+  return `<span class="crm-ph car" title="${esc(title(c))}">${src ? imgTag(src, c.photo ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}${ids.length > 1 ? `<em class="crm-more">+${ids.length - 1}</em>` : ''}</span>`;
+}
 function crmInterest(x) {
   const own = crmWantsSell(x) ? (crmHas(x.oto) ? [x.oto.yil, x.oto.marka, x.oto.model].filter(Boolean).join(' ') + (x.oto.km ? ' · ' + crmNum(x.oto.km) + ' km' : '') + (x.oto.fiyat ? ' · ' + crmNum(x.oto.fiyat) + ' TL' : '') : 'Araç bilgisi girilmemiş') : '';
   if (!crmWantsBuy(x)) return own;
@@ -1271,7 +1277,7 @@ function renderCrm() {
   box.innerHTML = a.map(x => {
     const late = crmOpen(x) && x.takip && crmDiff(x.takip) < 0, soon = crmOpen(x) && x.takip && crmDiff(x.takip) === 0;
     const ph = crmHas(x.oto) && crmWantsSell(x) ? crmArt(x.oto) : `<span class="crm-ini">${esc((x.ad || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
-    return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0"><span class="crm-ph">${ph}</span>
+    return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0">${crmAvatar(x) || `<span class="crm-ph">${ph}</span>`}
       <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
         <span class="crm-badges">${crmTurs(x).map(t => `<i class="t-${t}">${crmLbl(CRM_TUR, t)}</i>`).join('')}<i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${crmAktif(x) ? '<i class="t-aktif">Aktif</i>' : ''}${x.ph ? `<i>${x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel'}</i>` : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
         <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${crmFirst(x) || crmLast(x) ? `<small class="crm-dt">${crmFirst(x) && crmFirst(x) !== crmLast(x) ? 'İlk ' + crmFirst(x).slice(8) + '.' + crmFirst(x).slice(5, 7) + ' · ' : ''}Son ${crmLast(x) ? crmLast(x).slice(8) + '.' + crmLast(x).slice(5, 7) : '—'}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}<span class="crm-qb"><button type="button" class="crm-grq" data-gr="${x.id}" data-x>+ Görüşme notu</button><button type="button" class="crm-grq crm-akt${crmAktif(x) ? ' on' : ''}" data-ak="${x.id}" aria-pressed="${crmAktif(x)}">${crmAktif(x) ? '✓ Aktif görüşülüyor' : 'Aktif görüşülüyor'}</button></span></span>

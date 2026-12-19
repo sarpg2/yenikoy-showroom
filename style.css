@@ -1130,3 +1130,41 @@ body.crm-lock{overflow:hidden}
 .gr-pk i{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mu);white-space:nowrap}
 .gr-pk.on{border-color:var(--ac)}
 .gr-pk.on i{color:var(--ac)}
+
+/* müşteriler: arama + hızlı süzgeç + filtre satırları (derli toplu, mobil ve PC) */
+.crm-bar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.crm-sw{position:relative;display:block;flex:1;min-width:0}
+.crm-sw svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--mu);pointer-events:none}
+.crm-sw #crmQ{margin:0;padding-left:42px}
+.crm-stats{display:flex;gap:0;margin:0;border:1px solid var(--line);border-radius:12px;background:var(--s1);overflow:hidden}
+.crm-stat{flex:1;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 12px;border:0;border-radius:0;border-right:1px solid var(--line);background:transparent;white-space:nowrap}
+.crm-stat:last-child{border-right:0}
+.crm-stat b{font-size:17px}
+.crm-stat span{font-size:12.5px}
+.crm-stat.on{background:var(--s2);border-color:var(--line)}
+.crm-stat.on b{color:var(--ac)}
+.crm-filters{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.crm-fr{display:flex;align-items:center;gap:10px;min-width:0}
+.crm-fl{flex:none;width:58px;font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--mu);text-transform:uppercase}
+.crm-fr .crm-chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.crm-fr .crm-chips::-webkit-scrollbar{display:none}
+.crm-fr .crm-chips button{flex:none;white-space:nowrap}
+.crm-nudge{gap:6px;margin-bottom:6px}
+.crm-nl{padding:0 2px;border:0;background:transparent;font-size:13px;color:var(--mu);min-height:44px}
+.crm-nl b{display:inline;font-size:13px;color:var(--tx);letter-spacing:0;margin-right:4px}
+.crm-nl button{min-height:44px;padding:0 6px;border:0;background:none;color:var(--ac);font-weight:700;white-space:nowrap}
+.crm-nl button::after{content:" →"}
+@media (min-width:900px){
+  .crm-bar{flex-direction:row;align-items:center}
+  .crm-stats{flex:none;width:380px}
+  .crm-filters{flex-direction:row;gap:28px}
+  .crm-fr{flex:1}
+  .crm-fr .crm-chips{flex-wrap:wrap;overflow:visible}
+}
+
+.crm-ph.car{position:relative;width:96px;height:68px;border-radius:12px}
+.crm-ph.car img{width:100%;height:100%}
+.crm-ph.car img.cv{object-fit:cover}
+.crm-ph.car img.ct{object-fit:contain;padding:4px}
+.crm-ph.car .nophoto{font-size:11px;color:var(--mu)}
+.crm-more{position:absolute;right:4px;bottom:4px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-style:normal;font-size:11px;font-weight:700}
