@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 11:09';
+const BUILD = '12-19 11:18';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1584,8 +1584,37 @@ $('#tdSeg').onclick = e => {
 };
 renderTodo();
 
-// tarih alanlarına dokununca takvim açılır (yazarak girmek zorunda kalma)
-document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && i.showPicker) { try { i.showPicker(); } catch (_) {} } });
+// ---------- kendi takvimimiz: tarayıcının beyaz takvimi yerine uygulamanın temasında ----------
+const DP_AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], DP_GUN = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+function dpOpen(inp) {
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const today = iso(new Date()), sel = inp.value, v = sel ? new Date(sel + 'T00:00:00') : new Date(); v.setDate(1);
+  const el = document.createElement('div'); el.className = 'dp'; document.body.appendChild(el);
+  const key = e => { if (e.key === 'Escape') close(); };
+  const close = () => { el.remove(); document.removeEventListener('keydown', key); };
+  const set = val => { inp.value = val; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); close(); };
+  const chev = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  function draw() {
+    const y = v.getFullYear(), m = v.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    let cells = '<span></span>'.repeat(first);
+    for (let d = 1; d <= n; d++) { const s = iso(new Date(y, m, d)); cells += `<button type="button" data-day="${s}" class="${s === sel ? 'on' : ''}${s === today ? ' now' : ''}">${d}</button>`; }
+    el.innerHTML = `<div class="dp-box" role="dialog" aria-label="Tarih seç"><div class="dp-head"><button type="button" data-nav="-1" aria-label="Önceki ay">${chev('M15 5l-7 7 7 7')}</button><b>${DP_AY[m]} ${y}</b><button type="button" data-nav="1" aria-label="Sonraki ay">${chev('M9 5l7 7-7 7')}</button></div>` +
+      `<div class="dp-gun">${DP_GUN.map(g => `<span>${g}</span>`).join('')}</div><div class="dp-grid">${cells}</div>` +
+      `<div class="dp-foot"><button type="button" data-act="clear">Temizle</button><button type="button" data-act="today">Bugün</button><button type="button" data-act="close">Kapat</button></div></div>`;
+  }
+  el.onclick = e => {
+    if (e.target === el) return close();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.day) set(b.dataset.day);
+    else if (b.dataset.nav) { v.setMonth(v.getMonth() + +b.dataset.nav); draw(); }
+    else if (b.dataset.act === 'clear') set('');
+    else if (b.dataset.act === 'today') set(today);
+    else close();
+  };
+  document.addEventListener('keydown', key); draw();
+}
+document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i) { e.preventDefault(); i.readOnly = true; dpOpen(i); } }, true);
+document.addEventListener('keydown', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dpOpen(i); } }, true);
 
 window.YK = { tile, silKind };
 })();
