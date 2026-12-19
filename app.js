@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 14:04';
+const BUILD = '12-19 14:10';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1323,6 +1323,53 @@ function avFromPhoto(cv) {
   if (dist < 38) out.h = 'yok'; else { const l = L(hair); out.c = l < 55 ? '0' : (hair[0] > hair[2] * 1.5 && l > 135) ? '2' : '1'; }
   return out;
 }
+// yüz modeli (MediaPipe Face Landmarker, yerelde çalışır; fotoğraf cihazdan çıkmaz) yalnız "Fotoğraftan avatar yap" kullanılınca yüklenir
+let faceLM = null;
+async function faceModel() {
+  if (faceLM) return faceLM;
+  const m = await import('./vendor/face/vision_bundle.mjs'), fs = await m.FilesetResolver.forVisionTasks('./vendor/face');
+  faceLM = await m.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: './vendor/face/face_landmarker.task' }, runningMode: 'IMAGE', numFaces: 1 });
+  return faceLM;
+}
+async function avAnalyze(im) {
+  const S = 480, sc = Math.min(S / im.width, S / im.height, 1), W = Math.round(im.width * sc), H = Math.round(im.height * sc);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+  let lm; try { lm = (await (await faceModel()).detect(cv)).faceLandmarks[0]; } catch { lm = null; }
+  if (!lm) return { ...avFromPhoto(cv), _face: 0 };
+  const P = i => [lm[i].x * W, lm[i].y * H], fw = Math.hypot(...P(454).map((v, k) => v - P(234)[k])), fh = Math.hypot(...P(152).map((v, k) => v - P(10)[k]));
+  const box = (cx, cy, hw, hh) => { // merkez ve yarı-boyut (piksel); tuval içine kırpılır
+    const X0 = Math.max(0, Math.round(cx - hw)), Y0 = Math.max(0, Math.round(cy - hh)), X1 = Math.min(W, Math.round(cx + hw)), Y1 = Math.min(H, Math.round(cy + hh)); if (X1 - X0 < 2 || Y1 - Y0 < 2) return null;
+    const d = g.getImageData(X0, Y0, X1 - X0, Y1 - Y0).data; let r = 0, gg = 0, b = 0, n = 0, s = 0, s2 = 0;
+    for (let k = 0; k < d.length; k += 4) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; const l = 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; s += l; s2 += l * l; }
+    const mm = s / n; return { c: [r / n, gg / n, b / n], l: mm, sd: Math.sqrt(Math.max(0, s2 / n - mm * mm)), X0, Y0, w: X1 - X0, h: Y1 - Y0 };
+  };
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const edge = r => { const d = g.getImageData(r.X0, r.Y0, r.w, r.h).data, L = k => 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; let e = 0, n = 0; for (let y = 0; y < r.h - 1; y++) for (let x = 0; x < r.w - 1; x++) { const k = (y * r.w + x) * 4; e += Math.abs(L(k) - L(k + 4)) + Math.abs(L(k) - L(k + r.w * 4)); n++; } return e / n; };
+  const cL = P(50), cR = P(280), skA = box(cL[0], cL[1], fw * .06, fw * .06), skB = box(cR[0], cR[1], fw * .06, fw * .06);
+  const skins = [skA, skB].filter(Boolean); if (!skins.length) return {};
+  const skin = { c: [0, 1, 2].map(k => skins.reduce((s, z) => s + z.c[k], 0) / skins.length), l: skins.reduce((s, z) => s + z.l, 0) / skins.length };
+  const out = { _face: 1, s: skin.l > 195 ? '0' : skin.l > 125 ? '1' : '2' };
+  // saç: alın çizgisinin hemen üstü
+  const f10 = P(10), top = box(f10[0], f10[1] - fh * .22, fw * .22, fh * .09);
+  let bald = false, hc = null;
+  if (top) { hc = top.c; if (dist(top.c, skin.c) < 42) bald = true; else out.c = top.l < 55 ? '0' : (top.c[0] > top.c[2] * 1.5 && top.l > 135) ? '2' : '1'; }
+  // uzun saç: çenenin iki yanı, boyun-omuz hizası saç rengindeyse
+  let long = false;
+  if (hc && !bald) for (const sgn of [-1, 1]) { const e = P(sgn < 0 ? 234 : 454), cn = P(152); for (const sd of [box(e[0] + sgn * fw * .1, e[1] + fh * .3, fw * .07, fh * .15), box(cn[0] + sgn * fw * .5, cn[1], fw * .08, fh * .08)]) if (sd && dist(sd.c, hc) < 62 && dist(sd.c, skin.c) > 55) long = true; }
+  out.h = bald ? 'yok' : long ? 'uzun' : 'kisa';
+  // doku: saç bölgesindeki parlaklık oynaklığı
+  if (top && !bald) { const wide = box(f10[0], f10[1] - fh * .3, fw * .36, fh * .07); const sd = wide ? wide.sd : top.sd; out.t = sd > 46 ? 'kivirci' : sd > 36 ? 'dalga' : 'duz'; }
+  // sakal: çene ve dudak çevresi saç renginde, ciltten belirgin farklıysa
+  const lip = P(14), chin = P(152), mid = [lip[0], lip[1] + (chin[1] - lip[1]) * .55], bz = box(mid[0], mid[1], fw * .17, (chin[1] - lip[1]) * .25);
+  const mu = box(P(0)[0], P(0)[1] - fh * .045, fw * .13, fh * .025);
+  const beardLike = r => r && hc && dist(r.c, skin.c) > 48 && dist(r.c, hc) < 70;
+  out.b = beardLike(bz) && (!mu || beardLike(mu) || dist(bz.c, skin.c) > 70) ? '1' : '0';
+  // gözlük: göz çevresi bandı, yanaktan belirgin daha çok kenar içeriyorsa
+  const le = P(159), re = P(386), eyeY = (le[1] + re[1]) / 2, eb = box((P(33)[0] + P(263)[0]) / 2, eyeY, Math.abs(P(263)[0] - P(33)[0]) / 2 * 1.05, fh * .07), cb = box((cL[0] + cR[0]) / 2, cL[1] + fh * .05, Math.abs(cR[0] - cL[0]) / 2 * .8, fh * .05);
+  out.y = eb && cb && edge(eb) > Math.max(14, edge(cb) * 3) ? '1' : '0';
+  out.g = long && out.b === '0' ? 'k' : 'e';
+  return out;
+}
 const AV_DEF = { t: 'duz', g: 'e', s: '0', c: '0', h: 'kisa', b: '0', y: '0' };
 function crmAvatar(x) {
   if (x.foto) return `<span class="crm-ph av ft"><img src="${x.foto}" alt="" draggable="false"></span>`;
@@ -1465,7 +1512,7 @@ function openCrm(id, pre) {
     }
     if (t.dataset.a === 'avup') { const fi = $s('#avFile'); fi.onchange = () => { const fl = fi.files[0]; if (!fl) return; const im = new Image(), u = URL.createObjectURL(fl);
       im.onload = () => { const W = 128, H = 144, c = document.createElement('canvas'); c.width = W; c.height = H; const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
-        c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(u); avRef = c.toDataURL('image/jpeg', 0.7); delete d.foto; d.av = { ...AV_DEF, ...avFromPhoto(c) }; drawAv(); }; im.onerror = () => URL.revokeObjectURL(u); im.src = u; }; fi.click(); return; }
+        c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(u); avRef = c.toDataURL('image/jpeg', 0.7); delete d.foto; avNote = 'Fotoğraf inceleniyor…'; drawAv(); avAnalyze(im).then(r => { const face = r._face; delete r._face; d.av = { ...AV_DEF, ...r }; if (d.av.g === 'k') d.av.b = '0'; avNote = face ? 'Yüz bulundu: ten, saç, sakal ve gözlük fotoğraftan alındı. Yanlış olanı düzelt.' : 'Yüz bulunamadı: yalnız ten ve saç rengi alındı, gerisini seç.'; URL.revokeObjectURL(u); drawAv(); }).catch(() => { d.av = { ...AV_DEF, ...avFromPhoto(c) }; avNote = 'Fotoğraf okunamadı: yalnız ten ve saç rengi alındı.'; URL.revokeObjectURL(u); drawAv(); }); }; im.onerror = () => URL.revokeObjectURL(u); im.src = u; }; fi.click(); return; }
     if (t.dataset.a === 'avfoff') { delete d.foto; drawAv(); return; }
     if (t.dataset.a === 'avon') { d.av = { ...AV_DEF }; drawAv(); return; }
     if (t.dataset.a === 'avoff') { delete d.av; drawAv(); return; }
@@ -1483,13 +1530,13 @@ function openCrm(id, pre) {
     if (g === 'ph') { d.ph = d.ph === t.dataset.v ? '' : t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b.dataset.v === d.ph)); return; } // ikinci dokunuş seçimi kaldırır
     if (g && t.dataset.v != null) { d[g] = t.dataset.v; [...t.parentNode.children].forEach(b => b.classList.toggle('on', b === t)); sync(); }
   };
-  let avRef = '';
+  let avRef = '', avNote = '';
   const drawAv = () => {
     const v = d.av, sg = (k, list) => `<div class="crm-seg" data-g="av${k}">${list.map(([z, l]) => `<button type="button" data-v="${z}"${String(v[k] == null && k === 't' ? 'duz' : v[k]) === z ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
     const up = `<input type="file" id="avFile" accept="image/*" hidden><button type="button" class="crm-avadd" data-a="avup">${'Fotoğraftan avatar yap'}</button>`;
     if (d.foto) { $s('#avBox').innerHTML = `<div class="crm-avrow"><span class="crm-avprev"><img src="${d.foto}" alt=""></span><div class="crm-avopt">${up}<button type="button" class="crm-avadd" data-a="avfoff">Fotoğrafı kaldır</button></div></div>`; return; }
     $s('#avBox').innerHTML = !v ? `<div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avon">Çizim avatar ekle</button>${up}</div>` :
-      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span>${avRef ? `<span class="crm-avref"><img src="${avRef}" alt=""><small>Yüklenen foto</small></span>` : ''}<div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div><div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>${up}</div>`;
+      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span>${avRef ? `<span class="crm-avref"><img src="${avRef}" alt=""><small>Yüklenen foto</small></span>` : ''}<div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div>${avNote ? `<p class="crm-avnote">${esc(avNote)}</p>` : ""}<div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>${up}</div>`;
   };
   drawAv();
   sync();
