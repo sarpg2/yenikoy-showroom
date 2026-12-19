@@ -1114,3 +1114,8 @@ body.crm-lock{overflow:hidden}
 .gr-act .gr-body{flex:1;min-width:0}
 .gr-addbtn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--ac,#c9a45c);background:transparent;color:var(--ac,#c9a45c);font-weight:700;white-space:nowrap}
 .crm-badges .t-aktif{color:var(--ac,#c9a45c)}
+
+.gr-out{min-height:44px;padding:0 10px;border:0;background:transparent;color:var(--mu);font-size:12.5px;text-decoration:underline;white-space:nowrap}
+.gr-out:hover{color:#e0766c}
+.gr-undo{margin:12px 2px 0;font-size:13px;color:var(--mu)}
+.gr-undo button{background:none;border:0;color:var(--ac);font-weight:700;padding:10px 4px;min-height:44px}
