@@ -1086,3 +1086,20 @@ body.crm-lock{overflow:hidden}
 #grSheet[hidden]{display:none}
 
 .gr-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+.gr-hint{margin:-4px 2px 12px;color:var(--mu);font-size:14px}
+.crm-nudge{display:grid;gap:8px;margin-bottom:12px}
+.crm-nl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--s1);font-size:14px}
+.crm-nl b{display:block;font-size:12px;color:var(--mu);letter-spacing:.02em}
+.crm-nl button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-weight:600}
+.crm-need{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border:1px solid var(--ac);border-radius:14px}
+.crm-need span{font-size:13px;color:var(--ac);font-weight:600;margin-right:2px}
+.crm-need button{min-height:40px;padding:0 14px;border-radius:999px;background:var(--ac);color:#17130a;font-weight:600;font-size:13px}
+:root[data-theme="light"] .crm-need button{color:#fff}
+.crm-grq{align-self:flex-start;min-height:36px;padding:0 12px;margin-top:6px;border:1px dashed var(--line);border-radius:999px;color:var(--ac);font-size:12px;font-weight:600}
+.crm-imp{display:block;margin:20px auto 8px;min-height:44px;padding:0 12px;color:var(--mu);text-decoration:underline;font-size:13px}
+.crm-grmini{display:grid;gap:6px}
+.crm-gri{display:flex;gap:10px;font-size:14px}
+.crm-gri b{flex:none;color:var(--mu);font-variant-numeric:tabular-nums}
+.crm-gri span{min-width:0;overflow-wrap:anywhere}
+.crm-grbtn{align-self:flex-start;min-height:44px;padding:0 16px;border:1px solid var(--ac);border-radius:999px;color:var(--ac);font-weight:600}
