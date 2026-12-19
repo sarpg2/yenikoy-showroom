@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 13:58';
+const BUILD = '12-19 14:01';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1298,9 +1298,9 @@ function avSVG(v) {
   const sk = AV_SKIN[+v.s || 0], hc = AV_HAIR[+v.c || 0], f = v.g === 'k', hs = v.h || 'kisa';
   const tx = v.t || 'duz', C = (cx, cy, r = 6) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${hc}"/>`;
   if (hs !== 'yok' && tx === 'kivirci') {
-    const topC = [[17, 30], [19, 21], [26, 14], [33, 11], [40, 14], [46, 21], [47, 30], [32, 17]].map(p => C(...p)).join('');
-    const sideC = hs === 'uzun' ? [[14, 40], [13, 50], [14, 60], [50, 40], [51, 50], [50, 60], [20, 66], [44, 66]].map(p => C(...p, 6.5)).join('') : '';
-    return `<svg class="av" viewBox="0 0 64 72" aria-hidden="true">${sideC}<path d="M6 72c1-13 11-19 26-19s25 6 26 19z" fill="${f ? '#7a4f63' : '#3d5a73'}"/><rect x="27" y="46" width="10" height="10" rx="3" fill="${sk}"/><ellipse cx="32" cy="35" rx="${f ? 13 : 14}" ry="${f ? 15.5 : 15}" fill="${sk}"/>${!f && +v.b ? `<path d="M18 38c0 12 6 18 14 18s14-6 14-18c-3 5-6 7-14 7s-11-2-14-7z" fill="${hc}"/>` : ''}${topC}<circle cx="26" cy="35" r="1.9" fill="#1d1916"/><circle cx="38" cy="35" r="1.9" fill="#1d1916"/>${f ? '<path d="M22.5 35.5l-2-1.2M41.5 35.5l2-1.2" stroke="#1d1916" stroke-width="1.4" stroke-linecap="round"/>' : ''}${+v.y ? '<g fill="none" stroke="#1d1916" stroke-width="1.6"><rect x="19" y="31" width="11" height="8" rx="3"/><rect x="34" y="31" width="11" height="8" rx="3"/><path d="M30 35h4"/></g>' : ''}${!f && +v.b ? '' : '<path d="M27 46q5 3.5 10 0" stroke="#5b3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>'}</svg>`;
+    const topC = (hs === 'uzun' ? [[18, 27], [20, 19], [27, 13], [35, 12], [43, 15], [47, 22], [46, 29], [32, 18]] : [[17, 28], [20, 20], [27, 14], [36, 13], [44, 17], [47, 25], [47, 31], [32, 17]]).map(p => C(p[0], p[1], 7)).join('');
+    const sideC = hs === 'uzun' ? '<path d="M13 32h38v30H13z" fill="' + hc + '"/>' + [[13, 34], [12, 45], [13, 56], [19, 63], [51, 34], [52, 45], [51, 56], [45, 63], [26, 65], [38, 65]].map(p => C(p[0], p[1], 7.5)).join('') : '';
+    return `<svg class="av" viewBox="0 0 64 72" aria-hidden="true">${sideC}<path d="M6 72c1-13 11-19 26-19s25 6 26 19z" fill="${f ? '#7a4f63' : '#3d5a73'}"/><rect x="27" y="46" width="10" height="10" rx="3" fill="${sk}"/><ellipse cx="32" cy="35" rx="${f ? 13 : 14}" ry="${f ? 15.5 : 15}" fill="${sk}"/>${!f && +v.b ? `<path d="M18 38c0 12 6 18 14 18s14-6 14-18c-3 5-6 7-14 7s-11-2-14-7z" fill="${hc}"/>` : ''}${topC}<circle cx="26" cy="35" r="1.9" fill="#1d1916"/><circle cx="38" cy="35" r="1.9" fill="#1d1916"/>${f ? '<path d="M22.5 35.5l-2-1.2M41.5 35.5l2-1.2" stroke="#1d1916" stroke-width="1.4" stroke-linecap="round"/>' : ''}${+v.y ? '<g fill="none" stroke="#1d1916" stroke-width="1.6"><rect x="19" y="31" width="11" height="8" rx="3"/><rect x="34" y="31" width="11" height="8" rx="3"/><path d="M30 35h4"/></g>' : ''}${!f && +v.b ? '<path d="M26.5 45.5q5.5 4.5 11 0q-5.5-1.8-11 0z" fill="#d9827a"/>' : '<path d="M27 46q5 3.5 10 0" stroke="#5b3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>'}</svg>`;
   }
   const wv = hs !== 'yok' && tx === 'dalga';
   const back = hs === 'uzun' && wv ? `<path d="M15 30c-4 8 2 12-1 20s3 10 0 16h36c-3-6 3-8 0-16s3-12-1-20c0-14-8-22-17-22s-17 8-17 22z" fill="${hc}"/>` : hs === 'uzun' ? `<path d="M14 34c0-16 9-24 18-24s18 8 18 24v26H14z" fill="${hc}"/>` : '';
@@ -1308,13 +1308,14 @@ function avSVG(v) {
   const top = hs === 'kisa' ? `<path d="M16 32c-1-14 7-21 16-21s17 7 16 21c-3-6-7-9-16-9s-13 3-16 9z" fill="${hc}"/>` : hs === 'uzun' ? `<path d="M16 33c-1-14 7-22 16-22s17 8 16 22c-5-4-10-9-16-9s-11 5-16 9z" fill="${hc}"/>` : '';
   const topW = top + wavy;
   const beard = !f && +v.b ? `<path d="M18 38c0 12 6 18 14 18s14-6 14-18c-3 5-6 7-14 7s-11-2-14-7z" fill="${hc}"/><path d="M27 46q5 3 10 0" stroke="${sk}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".0"/>` : '';
-  const mouth = !f && +v.b ? '' : `<path d="M27 46q5 3.5 10 0" stroke="#5b3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  const mouth = !f && +v.b ? '<path d="M26.5 45.5q5.5 4.5 11 0q-5.5-1.8-11 0z" fill="#d9827a"/>' : `<path d="M27 46q5 3.5 10 0" stroke="#5b3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
   const lash = f ? `<path d="M22.5 35.5l-2-1.2M41.5 35.5l2-1.2" stroke="#1d1916" stroke-width="1.4" stroke-linecap="round"/>` : '';
   const gl = +v.y ? '<g fill="none" stroke="#1d1916" stroke-width="1.6"><rect x="19" y="31" width="11" height="8" rx="3"/><rect x="34" y="31" width="11" height="8" rx="3"/><path d="M30 35h4"/></g>' : '';
   return `<svg class="av" viewBox="0 0 64 72" aria-hidden="true">${back}<path d="M6 72c1-13 11-19 26-19s25 6 26 19z" fill="${f ? '#7a4f63' : '#3d5a73'}"/><rect x="27" y="46" width="10" height="10" rx="3" fill="${sk}"/><ellipse cx="32" cy="35" rx="${f ? 13 : 14}" ry="${f ? 15.5 : 15}" fill="${sk}"/>${beard}${topW}<circle cx="26" cy="35" r="1.9" fill="#1d1916"/><circle cx="38" cy="35" r="1.9" fill="#1d1916"/>${lash}${gl}${mouth}</svg>`;
 }
 const AV_DEF = { t: 'duz', g: 'e', s: '0', c: '0', h: 'kisa', b: '0', y: '0' };
 function crmAvatar(x) {
+  if (x.foto) return `<span class="crm-ph av ft"><img src="${x.foto}" alt="" draggable="false"></span>`;
   if (x.av) return `<span class="crm-ph av">${avSVG(x.av)}</span>`;
   if (crmWantsSell(x) && !crmWantsBuy(x) && crmHas(x.oto)) { // satıcı/konsinye: kendi aracının fotoğrafı
     const k = carImgKey(x.oto), hit = carImgs[k];
@@ -1452,6 +1453,10 @@ function openCrm(id, pre) {
       if (!cur) grOpen(null, grPre(d)); // yeni müşteri: görüşmeyi hemen rapora gir (Vazgeç diyebilirsin)
       return;
     }
+    if (t.dataset.a === 'avup') { const fi = $s('#avFile'); fi.onchange = () => { const fl = fi.files[0]; if (!fl) return; const im = new Image(), u = URL.createObjectURL(fl);
+      im.onload = () => { const W = 128, H = 144, c = document.createElement('canvas'); c.width = W; c.height = H; const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+        c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(u); d.foto = c.toDataURL('image/jpeg', 0.82); drawAv(); }; im.onerror = () => URL.revokeObjectURL(u); im.src = u; }; fi.click(); return; }
+    if (t.dataset.a === 'avfoff') { delete d.foto; drawAv(); return; }
     if (t.dataset.a === 'avon') { d.av = { ...AV_DEF }; drawAv(); return; }
     if (t.dataset.a === 'avoff') { delete d.av; drawAv(); return; }
     if (t.parentNode.dataset.g && /^av[gschbyt]$/.test(t.parentNode.dataset.g) && d.av) { d.av[t.parentNode.dataset.g.slice(2)] = t.dataset.v; drawAv(); return; }
@@ -1470,8 +1475,10 @@ function openCrm(id, pre) {
   };
   const drawAv = () => {
     const v = d.av, sg = (k, list) => `<div class="crm-seg" data-g="av${k}">${list.map(([z, l]) => `<button type="button" data-v="${z}"${String(v[k] == null && k === 't' ? 'duz' : v[k]) === z ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
-    $s('#avBox').innerHTML = !v ? '<button type="button" class="crm-avadd" data-a="avon">Avatar ekle</button>' :
-      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span><div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>`;
+    const up = `<input type="file" id="avFile" accept="image/*" hidden><button type="button" class="crm-avadd" data-a="avup">${d.foto ? 'Başka fotoğraf yükle' : 'Fotoğraf yükle'}</button>`;
+    if (d.foto) { $s('#avBox').innerHTML = `<div class="crm-avrow"><span class="crm-avprev"><img src="${d.foto}" alt=""></span><div class="crm-avopt">${up}<button type="button" class="crm-avadd" data-a="avfoff">Fotoğrafı kaldır</button></div></div>`; return; }
+    $s('#avBox').innerHTML = !v ? `<div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avon">Çizim avatar ekle</button>${up}</div>` :
+      `<div class="crm-avrow"><span class="crm-avprev">${avSVG(v)}</span><div class="crm-avopt">${sg('g', [['e', 'Erkek'], ['k', 'Kadın']])}${sg('s', [['0', 'Açık ten'], ['1', 'Buğday'], ['2', 'Koyu']])}${sg('h', [['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['yok', 'Saçsız']])}${v.h === 'yok' ? '' : sg('t', [['duz', 'Düz'], ['dalga', 'Dalgalı'], ['kivirci', 'Kıvırcık']])}${sg('c', [['0', 'Siyah'], ['1', 'Kahve'], ['2', 'Sarı']])}${v.g === 'k' ? '' : sg('b', [['0', 'Sakalsız'], ['1', 'Sakallı']])}${sg('y', [['0', 'Gözlüksüz'], ['1', 'Gözlüklü']])}</div></div><div class="crm-avbtns"><button type="button" class="crm-avadd" data-a="avoff">Avatarı kaldır</button>${up}</div>`;
   };
   drawAv();
   sync();
