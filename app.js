@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 12:52';
+const BUILD = '12-19 12:59';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1274,7 +1274,7 @@ function renderCrm() {
     return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0"><span class="crm-ph">${ph}</span>
       <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
         <span class="crm-badges">${crmTurs(x).map(t => `<i class="t-${t}">${crmLbl(CRM_TUR, t)}</i>`).join('')}<i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${crmAktif(x) ? '<i class="t-aktif">Aktif</i>' : ''}${x.ph ? `<i>${x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel'}</i>` : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
-        <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${crmFirst(x) || crmLast(x) ? `<small class="crm-dt">${crmFirst(x) && crmFirst(x) !== crmLast(x) ? 'İlk ' + crmFirst(x).slice(8) + '.' + crmFirst(x).slice(5, 7) + ' · ' : ''}Son ${crmLast(x) ? crmLast(x).slice(8) + '.' + crmLast(x).slice(5, 7) : '—'}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}<button type="button" class="crm-grq" data-gr="${x.id}" data-x>+ Görüşme notu</button></span>
+        <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${crmFirst(x) || crmLast(x) ? `<small class="crm-dt">${crmFirst(x) && crmFirst(x) !== crmLast(x) ? 'İlk ' + crmFirst(x).slice(8) + '.' + crmFirst(x).slice(5, 7) + ' · ' : ''}Son ${crmLast(x) ? crmLast(x).slice(8) + '.' + crmLast(x).slice(5, 7) : '—'}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}<span class="crm-qb"><button type="button" class="crm-grq" data-gr="${x.id}" data-x>+ Görüşme notu</button><button type="button" class="crm-grq crm-akt${crmAktif(x) ? ' on' : ''}" data-ak="${x.id}" aria-pressed="${crmAktif(x)}">${crmAktif(x) ? '✓ Aktif görüşülüyor' : 'Aktif görüşülüyor'}</button></span></span>
       ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="${waURL(crmWa(x.tel))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
   }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
 }
@@ -1387,6 +1387,7 @@ $('#crm').onclick = e => {
   const st = e.target.closest('.crm-stat'), ch = e.target.closest('[data-g]'), card = e.target.closest('.crm-card');
   if (st) { if (st.dataset.s === 'due') crmF.due = !crmF.due; else if (st.dataset.s === 'sicak') crmF.durum = crmF.durum === 'sicak' ? '' : 'sicak'; else { crmF.due = false; crmF.durum = ''; crmF.tur = ''; } renderCrm(); return; }
   if (ch && ch.closest('.crm-chips')) { crmF[ch.dataset.g] = ch.dataset.v; renderCrm(); return; }
+  const ak = e.target.closest('[data-ak]'); if (ak) { const m = crm.find(z => z.id === ak.dataset.ak); if (m) { m.akt = crmAktif(m) ? '0' : '1'; m.u = Date.now(); crmSave(); renderCrm(); renderGr(); } return; }
   const gb = e.target.closest('[data-gr]'); if (gb) { const m = crm.find(z => z.id === gb.dataset.gr); if (m) grOpen(null, grPre(m)); return; }
   if (e.target.closest('[data-n="rapor"]')) { $('#tdSeg [data-s="gr"]').click(); return; }
   if (e.target.closest('a[data-x]') && card) { grPend[card.dataset.id] = Date.now(); store.set('pn1', grPend); return; } // aradın: dönünce 'görüşme notu bekliyor' çıkar

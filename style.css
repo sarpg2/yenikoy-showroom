@@ -1119,3 +1119,7 @@ body.crm-lock{overflow:hidden}
 .gr-out:hover{color:#e0766c}
 .gr-undo{margin:12px 2px 0;font-size:13px;color:var(--mu)}
 .gr-undo button{background:none;border:0;color:var(--ac);font-weight:700;padding:10px 4px;min-height:44px}
+
+.crm-qb{display:flex;flex-wrap:wrap;gap:8px}
+.crm-grq.crm-akt{border-style:solid}
+.crm-grq.crm-akt.on{background:var(--ac);border-color:var(--ac);color:#17181a}
