@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 10:54';
+const BUILD = '12-19 11:09';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1583,6 +1583,9 @@ $('#tdSeg').onclick = e => {
   tdKeep.clear(); if (b.dataset.s === 'cu') renderCrm(); else renderTodo();
 };
 renderTodo();
+
+// tarih alanlarına dokununca takvim açılır (yazarak girmek zorunda kalma)
+document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && i.showPicker) { try { i.showPicker(); } catch (_) {} } });
 
 window.YK = { tile, silKind };
 })();
