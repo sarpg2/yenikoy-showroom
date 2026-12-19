@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 17:48';
+const BUILD = '12-19 17:51';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1437,6 +1437,8 @@ function openCrm(id, pre) {
       <label class="crm-f">Ad soyad<input data-d="ad" value="${esc(d.ad)}" autocomplete="off" placeholder="Müşteri adı"></label>
       <label class="crm-f">Telefon<input data-d="tel" type="tel" inputmode="tel" value="${esc(d.tel)}" autocomplete="off" placeholder="05xx xxx xx xx"></label>
       <div class="crm-row"><label class="crm-f">Şirket<input data-d="sirket" value="${esc(d.sirket || '')}" autocomplete="off"></label><label class="crm-f">Tanışılan kontak / firma<input data-d="kaynak" list="grSrc" value="${esc(d.kaynak || '')}" autocomplete="off"></label></div>
+      <div class="crm-lbl">Bize getirdiği araç <span class="crm-opt">panelde/ilanda varsa seç, sahibi bu kişi olur</span></div><div id="ilPicked" class="crm-picked"></div>
+        <input id="ilFind" type="search" placeholder="İlandaki araç: marka, model, plaka…" autocomplete="off"><div id="ilHits" class="crm-hits"></div>
       <div class="crm-lbl">Avatar <span class="crm-opt">isteğe bağlı · kartta araç yerine görünür</span></div><div id="avBox" class="crm-avbox"></div>
       <div class="crm-lbl">Aktif görüşülüyor mu? <span class="crm-opt">raporda "devam edenler" listesine girer</span></div>${seg('akt', [['1', 'Evet, devam ediyor'], ['0', 'Hayır']], crmAktif(d) ? '1' : '0')}
       <div class="crm-lbl">Hangi telefondan görüştünüz? <span class="crm-opt">isteğe bağlı</span></div>
@@ -1454,9 +1456,7 @@ function openCrm(id, pre) {
         <div class="crm-row">${tin('yil', 'Yıl', ' inputmode="numeric"')}${tin('km', 'Kilometre', ' inputmode="numeric"')}</div>
         <div class="crm-row">${tin('renk', 'Renk')}<label class="crm-f">Kasa<select data-t="kasa">${['', ...BODIES].map(b => '<option value="' + b + '"' + (d.takas.kasa === b ? ' selected' : '') + '>' + (b || 'Seç') + '</option>').join('')}</select></label></div>
         ${tin('fiyat', 'Takas için biçtiği değer (TL)', ' inputmode="numeric"')}</div></div>
-      <div id="crmOwn"><div class="crm-lbl">Bize getirdiği araç <span class="crm-opt">panelde/ilanda varsa seç, sahibi bu kişi olur</span></div><div id="ilPicked" class="crm-picked"></div>
-        <input id="ilFind" type="search" placeholder="İlandaki araç: marka, model, plaka…" autocomplete="off"><div id="ilHits" class="crm-hits"></div>
-        <div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
+      <div id="crmOwn"><div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
         <div class="crm-row">${inp('marka', 'Marka', ' list="crmBrands"')}${inp('model', 'Model')}</div>
         <datalist id="crmBrands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
         <div class="crm-row">${inp('yil', 'Yıl', ' inputmode="numeric"')}${inp('km', 'Kilometre', ' inputmode="numeric"')}</div>
@@ -1527,7 +1527,7 @@ function openCrm(id, pre) {
     if (t.dataset.a === 'avon') { d.av = { ...AV_DEF }; drawAv(); return; }
     if (t.dataset.a === 'avoff') { delete d.av; drawAv(); return; }
     if (t.parentNode.dataset.g && /^av[gschbyt]$/.test(t.parentNode.dataset.g) && d.av) { d.av[t.parentNode.dataset.g.slice(2)] = t.dataset.v; drawAv(); return; }
-    if (t.dataset.ia) { d.ilan = t.dataset.ia; $s('#ilFind').value = ''; ilFind(); sync(); return; }
+    if (t.dataset.ia) { d.ilan = t.dataset.ia; if (!d.turs.includes('konsinye') && !d.turs.includes('satici')) { d.turs = [...d.turs.filter(z => z === 'alici'), 'konsinye']; d.tur = d.turs[0]; } $s('#ilFind').value = ''; ilFind(); sync(); return; }
     if (t.dataset.ir) { delete d.ilan; sync(); return; }
     if (t.dataset.add) { d.arac.push(t.dataset.add); $s('#crmFind').value = ''; find(); sync(); return; }
     if (t.dataset.rm) { d.arac = d.arac.filter(x => x !== t.dataset.rm); sync(); return; }
