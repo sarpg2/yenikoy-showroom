@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 12:59';
+const BUILD = '12-19 13:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1706,7 +1706,7 @@ function renderGr() {
     return `<div class="gr-item" data-id="${esc(x.id)}" role="button" tabindex="0"><div class="gr-day"><b>${d.getDate()}</b><span>${DP_GUN[(d.getDay() + 6) % 7]}</span></div>` +
       `<div class="gr-body"><b>${esc(x.ad)}</b>${sub ? `<span class="gr-sub">${sub}</span>` : ''}${x.durum ? `<span class="gr-dur">${esc(x.durum)}</span>` : ''}</div><button type="button" class="gr-out" data-gx="e:${esc(x.id)}">Rapordan çıkar</button></div>`;
   }).join('') || `<p class="td-empty">Bu hafta görüşme yok. Müşteriler sekmesinde bir müşterinin kartındaki "+ Görüşme notu" düğmesine bas; rapor oradan dolar.</p>`;
-  $('#grAct').innerHTML = (S.act.length ? `<h3 class="gr-h3">Devam eden görüşmeler <span>${S.act.length} · rapora dahil</span></h3>` + S.act.map(x => { const l = crmLast(x); return `<div class="gr-act"><div class="gr-body"><b>${esc(x.ad)}</b><span class="gr-sub">${esc([x.sirket, l ? 'Son görüşme ' + l.slice(8) + '.' + l.slice(5, 7) : 'Görüşme notu yok'].filter(Boolean).join(' · '))}</span></div><button type="button" class="gr-out" data-gx="a:${esc(x.id)}">Rapordan çıkar</button><button type="button" class="gr-addbtn" data-ga="${esc(x.id)}">Not ekle</button></div>`; }).join('') : '') + (S.out ? `<p class="gr-undo">${S.out} kişi rapordan çıkarıldı · <button type="button" data-gu="1">Geri al</button></p>` : '');
+  $('#grAct').innerHTML = `<h3 class="gr-h3">Devam eden görüşmeler <span>${S.act.length} · rapora dahil</span></h3><button type="button" class="gr-pick" data-gp="1">+ Müşterilerimden seç</button>` + (!S.act.length && !crm.some(crmAktif) ? '<p class="gr-hint">Henüz aktif görüşülen işaretli müşteri yok. Yukarıdaki düğmeyle seç; seçtiklerin her hafta rapora kendiliğinden girer.</p>' : '') + (S.act.length ? S.act.map(x => { const l = crmLast(x); return `<div class="gr-act"><div class="gr-body"><b>${esc(x.ad)}</b><span class="gr-sub">${esc([x.sirket, l ? 'Son görüşme ' + l.slice(8) + '.' + l.slice(5, 7) : 'Görüşme notu yok'].filter(Boolean).join(' · '))}</span></div><button type="button" class="gr-out" data-gx="a:${esc(x.id)}">Rapordan çıkar</button><button type="button" class="gr-addbtn" data-ga="${esc(x.id)}">Not ekle</button></div>`; }).join('') : '') + (S.out ? `<p class="gr-undo">${S.out} kişi rapordan çıkarıldı · <button type="button" data-gu="1">Geri al</button></p>` : '');
   $('#grNames').innerHTML = [...new Set(gr.map(x => x.ad))].map(n => `<option value="${esc(n)}">`).join('');
   $('#grSrc').innerHTML = [...new Set(['Yeniköy Motors', 'Sahibinden.com', 'Ortak arkadaş', 'Aile dostu', ...gr.map(x => x.kaynak).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join('');
 }
@@ -1766,7 +1766,23 @@ $('#grPrev').onclick = () => { grWeek = grAdd(grWeek, -7); renderGr(); };
 $('#grNext').onclick = () => { grWeek = grAdd(grWeek, 7); renderGr(); };
 $('#grWeekLbl').onclick = () => { grWeek = grMon(crmDay(0)); renderGr(); };
 $('#grList').onclick = e => { const o = e.target.closest('[data-gx]'); if (o) { (gx[grWeek] = gx[grWeek] || []).push(o.dataset.gx); gxSave(); renderGr(); return; } const r = e.target.closest('.gr-item'); if (r) grOpen(r.dataset.id); };
-$('#grAct').onclick = e => { if (e.target.closest('[data-gu]')) { delete gx[grWeek]; gxSave(); renderGr(); return; } const o = e.target.closest('[data-gx]'); if (o) { (gx[grWeek] = gx[grWeek] || []).push(o.dataset.gx); gxSave(); renderGr(); return; } const b = e.target.closest('[data-ga]'); if (!b) return; const c = crm.find(x => x.id === b.dataset.ga); if (c) grOpen(null, { ...grPre(c), tarih: grWeek === grMon(crmDay(0)) ? crmDay(0) : grWeek }); };
+function grPick() { // rapora kendiliğinden girecek 'aktif görüşülen' müşterileri listeden seç
+  const sh = $('#grSheet');
+  const draw = () => {
+    const list = [...crm].sort((p, q2) => (crmAktif(q2) - crmAktif(p)) || (crmLast(q2) || '').localeCompare(crmLast(p) || '') || (q2.u || 0) - (p.u || 0));
+    sh.innerHTML = `<div class="crm-box" role="dialog" aria-modal="true" aria-label="Aktif görüşülenler"><header><h2>Aktif görüşülenler</h2><button type="button" class="crm-x" data-a="x" aria-label="Kapat">×</button></header><div class="crm-body"><p class="gr-hint">Dokununca aktif olur, tekrar dokununca kalkar. Aktif olanlar her hafta rapora girer.</p>` +
+      (list.map(x => { const on = crmAktif(x), l = crmLast(x); return `<button type="button" class="gr-pk${on ? ' on' : ''}" data-pk="${esc(x.id)}" aria-pressed="${on}"><span class="gr-body"><b>${esc(x.ad || 'İsimsiz')}</b><span class="gr-sub">${esc([x.sirket, l ? 'Son görüşme ' + l.slice(8) + '.' + l.slice(5, 7) : ''].filter(Boolean).join(' · '))}</span></span><i>${on ? '✓ Aktif' : 'Aktif yap'}</i></button>`; }).join('') || '<p class="td-empty">Henüz müşteri yok.</p>') + '</div><footer><button type="button" class="crm-ok" data-a="x">Bitti</button></footer></div>';
+  };
+  const close = () => { sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('crm-lock'); renderGr(); renderCrm(); };
+  draw(); sh.hidden = false; document.body.classList.add('crm-lock');
+  sh.onclick = e => {
+    if (e.target === sh) return close();
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.a === 'x') return close();
+    if (t.dataset.pk) { const m = crm.find(z => z.id === t.dataset.pk); if (m) { m.akt = crmAktif(m) ? '0' : '1'; m.u = Date.now(); crmSave(); const y = sh.querySelector('.crm-body').scrollTop; draw(); sh.querySelector('.crm-body').scrollTop = y; } }
+  };
+}
+$('#grAct').onclick = e => { if (e.target.closest('[data-gp]')) { grPick(); return; } if (e.target.closest('[data-gu]')) { delete gx[grWeek]; gxSave(); renderGr(); return; } const o = e.target.closest('[data-gx]'); if (o) { (gx[grWeek] = gx[grWeek] || []).push(o.dataset.gx); gxSave(); renderGr(); return; } const b = e.target.closest('[data-ga]'); if (!b) return; const c = crm.find(x => x.id === b.dataset.ga); if (c) grOpen(null, { ...grPre(c), tarih: grWeek === grMon(crmDay(0)) ? crmDay(0) : grWeek }); };
 $('#grList').onkeydown = e => { const r = e.target.closest('.gr-item'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); grOpen(r.dataset.id); } };
 
 // Excel: 1) seçili haftanın raporu  2) tüm liste (kişi başına son görüşme). Başlıklar eski görüşme listesiyle aynı.
