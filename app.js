@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 17:39';
+const BUILD = '12-19 17:48';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1374,6 +1374,7 @@ const AV_DEF = { t: 'duz', g: 'e', s: '0', c: '0', h: 'kisa', b: '0', y: '0' };
 function crmAvatar(x) {
   if (x.foto) return `<span class="crm-ph av ft"><img src="${x.foto}" alt="" draggable="false"></span>`;
   if (x.av) return `<span class="crm-ph av">${avSVG(x.av)}</span>`;
+  if (crmWantsSell(x) && !crmWantsBuy(x) && x.ilan && byId[x.ilan]) { const c = byId[x.ilan], src = c.photo || cutoutSrc(c); return `<span class="crm-ph car" title="${esc(title(c))}">${src ? imgTag(src, c.photo ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}</span>`; }
   if (crmWantsSell(x) && !crmWantsBuy(x) && crmHas(x.oto)) { // satıcı/konsinye: kendi aracının fotoğrafı
     const k = carImgKey(x.oto), hit = carImgs[k];
     const st = stockPhoto(x.oto.marka, x.oto.model);
@@ -1384,7 +1385,7 @@ function crmAvatar(x) {
   return `<span class="crm-ph car" title="${esc(title(c))}"${real ? '' : ` data-q="${esc(k)}" data-b="${esc(c.brand || '')}" data-m="${esc(c.model || '')}" data-sk="${esc(c.id)}"`}>${src ? imgTag(src, real || (hit && hit.u) ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}${ids.length > 1 ? `<em class="crm-more">+${ids.length - 1}</em>` : ''}</span>`;
 }
 function crmInterest(x) {
-  const own = crmWantsSell(x) ? (crmHas(x.oto) ? [x.oto.yil, x.oto.marka, x.oto.model].filter(Boolean).join(' ') + (x.oto.km ? ' · ' + crmNum(x.oto.km) + ' km' : '') + (x.oto.fiyat ? ' · ' + crmNum(x.oto.fiyat) + ' TL' : '') : 'Araç bilgisi girilmemiş') : '';
+  const own = crmWantsSell(x) ? (x.ilan && byId[x.ilan] ? 'İlanda: ' + title(byId[x.ilan]) : crmHas(x.oto) ? [x.oto.yil, x.oto.marka, x.oto.model].filter(Boolean).join(' ') + (x.oto.km ? ' · ' + crmNum(x.oto.km) + ' km' : '') + (x.oto.fiyat ? ' · ' + crmNum(x.oto.fiyat) + ' TL' : '') : 'Araç bilgisi girilmemiş') : '';
   if (!crmWantsBuy(x)) return own;
   const cars = (x.arac || []).map(id => byId[id]).filter(Boolean);
   const kinds = new Set(cars.map(c => kStatus(c) ? 'konsinye' : 'stok'));
@@ -1453,7 +1454,9 @@ function openCrm(id, pre) {
         <div class="crm-row">${tin('yil', 'Yıl', ' inputmode="numeric"')}${tin('km', 'Kilometre', ' inputmode="numeric"')}</div>
         <div class="crm-row">${tin('renk', 'Renk')}<label class="crm-f">Kasa<select data-t="kasa">${['', ...BODIES].map(b => '<option value="' + b + '"' + (d.takas.kasa === b ? ' selected' : '') + '>' + (b || 'Seç') + '</option>').join('')}</select></label></div>
         ${tin('fiyat', 'Takas için biçtiği değer (TL)', ' inputmode="numeric"')}</div></div>
-      <div id="crmOwn"><div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
+      <div id="crmOwn"><div class="crm-lbl">Bize getirdiği araç <span class="crm-opt">panelde/ilanda varsa seç, sahibi bu kişi olur</span></div><div id="ilPicked" class="crm-picked"></div>
+        <input id="ilFind" type="search" placeholder="İlandaki araç: marka, model, plaka…" autocomplete="off"><div id="ilHits" class="crm-hits"></div>
+        <div class="crm-lbl">Müşterinin aracı</div><div id="crmPrev"></div>
         <div class="crm-row">${inp('marka', 'Marka', ' list="crmBrands"')}${inp('model', 'Model')}</div>
         <datalist id="crmBrands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
         <div class="crm-row">${inp('yil', 'Yıl', ' inputmode="numeric"')}${inp('km', 'Kilometre', ' inputmode="numeric"')}</div>
@@ -1481,6 +1484,7 @@ function openCrm(id, pre) {
     $s('#crmTkPrev').innerHTML = d.takas.var && (crmHas(d.takas) || d.takas.renk || d.takas.kasa) ? crmArt(d.takas, true) + `<p class="crm-cap">${esc([d.takas.yil, d.takas.marka, d.takas.model].filter(Boolean).join(' '))}</p>` : '';
     $s('#crmBuy').hidden = !crmWantsBuy(d); $s('#crmOwn').hidden = !crmWantsSell(d);
     $s('#crmPrev').innerHTML = crmHas(d.oto) || d.oto.renk || d.oto.kasa ? crmArt(d.oto, true) + `<p class="crm-cap">${esc([d.oto.yil, d.oto.marka, d.oto.model].filter(Boolean).join(' '))}</p>` : '<p class="crm-cap">Marka, kasa ve rengi gir, aracın resmi burada çizilsin.</p>';
+    $s('#ilPicked').innerHTML = d.ilan && byId[d.ilan] ? `<span class="crm-pick"><span>${esc(title(byId[d.ilan]))}<small>${kStatus(byId[d.ilan]) ? 'Konsinye' : 'Stok'} · ilanda</small></span><button type="button" data-ir="1" aria-label="Kaldır">×</button></span>` : '';
     $s('#crmPicked').innerHTML = d.arac.map(id => byId[id] ? `<span class="crm-pick"><span>${esc(title(byId[id]))}<small>${kStatus(byId[id]) ? 'Konsinye' : 'Stok'}</small></span><button type="button" data-rm="${id}" aria-label="Kaldır">×</button></span>` : '').join('') || '<p class="crm-cap">Henüz seçilmedi.</p>';
   };
   const find = () => {
@@ -1489,12 +1493,18 @@ function openCrm(id, pre) {
     out.innerHTML = CARS.filter(c => !d.arac.includes(c.id) && (plateHit(c, q) || hay(c).includes(q))).slice(0, 7)
       .map(c => `<button type="button" data-add="${c.id}"><span>${esc(title(c))}<small>${[c.year, c.km, c.plate ? plateShow(c.plate) : ''].filter(Boolean).join(' · ')}</small></span><i>${kStatus(c) ? 'Konsinye' : 'Stok'}</i></button>`).join('') || '<p class="crm-cap">Araç bulunamadı.</p>';
   };
+  const ilFind = () => {
+    const q = trl($s('#ilFind').value).trim(), out = $s('#ilHits');
+    if (!q) { out.innerHTML = ''; return; }
+    out.innerHTML = CARS.filter(c => c.id !== d.ilan && (plateHit(c, q) || hay(c).includes(q))).sort((x, y) => (kStatus(y) ? 1 : 0) - (kStatus(x) ? 1 : 0)).slice(0, 7)
+      .map(c => `<button type="button" data-ia="${c.id}"><span>${esc(title(c))}<small>${[c.year, c.km, c.plate ? plateShow(c.plate) : ''].filter(Boolean).join(' · ')}</small></span><i>${kStatus(c) ? 'Konsinye' : 'Stok'}</i></button>`).join('') || '<p class="crm-cap">Araç bulunamadı.</p>';
+  };
   const close = () => { sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('crm-lock'); document.removeEventListener('keydown', esc_, true); };
   const esc_ = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', esc_, true);
   sh.oninput = e => {
     const t = e.target;
-    if (t.dataset.d) d[t.dataset.d] = t.value; else if (t.dataset.f) { d.oto[t.dataset.f] = t.value; sync(); } else if (t.dataset.t) { d.takas[t.dataset.t] = t.value; sync(); } else if (t.id === 'crmFind') find();
+    if (t.dataset.d) d[t.dataset.d] = t.value; else if (t.dataset.f) { d.oto[t.dataset.f] = t.value; sync(); } else if (t.dataset.t) { d.takas[t.dataset.t] = t.value; sync(); } else if (t.id === 'crmFind') find(); else if (t.id === 'ilFind') ilFind();
   };
   sh.onchange = e => { if (e.target.dataset.f) { d.oto[e.target.dataset.f] = e.target.value; sync(); } else if (e.target.dataset.t) { d.takas[e.target.dataset.t] = e.target.value; sync(); } };
   sh.onclick = e => {
@@ -1517,6 +1527,8 @@ function openCrm(id, pre) {
     if (t.dataset.a === 'avon') { d.av = { ...AV_DEF }; drawAv(); return; }
     if (t.dataset.a === 'avoff') { delete d.av; drawAv(); return; }
     if (t.parentNode.dataset.g && /^av[gschbyt]$/.test(t.parentNode.dataset.g) && d.av) { d.av[t.parentNode.dataset.g.slice(2)] = t.dataset.v; drawAv(); return; }
+    if (t.dataset.ia) { d.ilan = t.dataset.ia; $s('#ilFind').value = ''; ilFind(); sync(); return; }
+    if (t.dataset.ir) { delete d.ilan; sync(); return; }
     if (t.dataset.add) { d.arac.push(t.dataset.add); $s('#crmFind').value = ''; find(); sync(); return; }
     if (t.dataset.rm) { d.arac = d.arac.filter(x => x !== t.dataset.rm); sync(); return; }
     if (t.dataset.q != null) { d.takip = t.dataset.q === 'x' ? '' : crmDay(+t.dataset.q); $s('[data-d="takip"]').value = d.takip; return; }
