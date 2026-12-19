@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 12:03';
+const BUILD = '12-19 12:06';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1228,6 +1228,9 @@ function crmWhen(s) {
 const crmWa = t => { let d = String(t || '').replace(/[^0-9]/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '90' + d.slice(1); else if (d.length === 10) d = '90' + d; return d; };
 const crmCar = o => ({ brand: o.marka || '', model: o.model || '', color: o.renk || '', kind: CRM_KIND[o.kasa] || 'sedan' });
 const crmNum = v => { const n = +String(v || '').replace(/[^0-9]/g, ''); return n ? fmt(n) : String(v || ''); };
+// son görüşme: elle girilen ile görüşme notlarındaki en yeni tarih; ilk görüşme: elle girilen ile en eski not
+const crmLast = x => [x.son, ...gr.filter(g => g.cid === x.id).map(g => g.tarih)].filter(Boolean).sort().pop() || '';
+const crmFirst = x => [x.ilk, ...gr.filter(g => g.cid === x.id).map(g => g.tarih)].filter(Boolean).sort()[0] || '';
 const crmHas = o => !!(o && (o.marka || o.model));
 // "resim": müşterinin girdiği marka, model, kasa ve renkten üstten siluet + marka logosu çizilir
 function crmArt(o, big) {
@@ -1269,7 +1272,7 @@ function renderCrm() {
     return `<div class="crm-card d-${x.durum}" data-id="${x.id}" role="button" tabindex="0"><span class="crm-ph">${ph}</span>
       <span class="crm-tx"><b>${esc(x.ad || 'İsimsiz')}</b>
         <span class="crm-badges">${crmTurs(x).map(t => `<i class="t-${t}">${crmLbl(CRM_TUR, t)}</i>`).join('')}<i class="d-${x.durum}">${crmLbl(CRM_DURUM, x.durum)}</i>${x.takas && x.takas.var ? '<i class="t-takas">Takas</i>' : ''}${x.ph ? `<i>${x.ph === 'sirket' ? 'Şirket tel' : 'Şahsi tel'}</i>` : ''}${x.takip && crmOpen(x) ? `<i class="w${late ? ' late' : soon ? ' soon' : ''}">${crmWhen(x.takip)}</i>` : ''}</span>
-        <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}<button type="button" class="crm-grq" data-gr="${x.id}" data-x>+ Görüşme notu</button></span>
+        <small>${esc(crmInterest(x))}</small>${x.takas && x.takas.var ? `<small>Takas: ${esc([x.takas.yil, x.takas.marka, x.takas.model].filter(Boolean).join(' ') || 'araç girilmemiş')}${x.takas.fiyat ? ' · ' + crmNum(x.takas.fiyat) + ' TL' : ''}</small>` : ''}${crmFirst(x) || crmLast(x) ? `<small class="crm-dt">${crmFirst(x) && crmFirst(x) !== crmLast(x) ? 'İlk ' + crmFirst(x).slice(8) + '.' + crmFirst(x).slice(5, 7) + ' · ' : ''}Son ${crmLast(x) ? crmLast(x).slice(8) + '.' + crmLast(x).slice(5, 7) : '—'}</small>` : ''}${x.not ? `<small class="crm-nt">${esc(x.not)}</small>` : ''}<button type="button" class="crm-grq" data-gr="${x.id}" data-x>+ Görüşme notu</button></span>
       ${x.tel ? `<span class="crm-act"><a href="tel:${esc(x.tel.replace(/[^0-9+]/g, ''))}" aria-label="Ara" data-x>Ara</a><a href="${waURL(crmWa(x.tel))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-x>WhatsApp</a></span>` : ''}</div>`;
   }).join('') || `<p class="crm-empty">${crm.length ? 'Bu seçime uyan müşteri yok.' : 'Henüz müşteri yok. "Yeni müşteri" ile başla.'}</p>`;
 }
@@ -1309,6 +1312,8 @@ function openCrm(id, pre) {
         <div class="crm-row">${inp('renk', 'Renk')}<label class="crm-f">Kasa<select data-f="kasa">${['', ...BODIES].map(b => `<option value="${b}"${d.oto.kasa === b ? ' selected' : ''}>${b || 'Seç'}</option>`).join('')}</select></label></div>
         ${inp('fiyat', 'İstediği fiyat (TL)', ' inputmode="numeric"')}${inp('ozel', 'Araç notu (hasar, paket, ekstralar…)')}</div>
       <div class="crm-lbl">Durum</div>${seg('durum', CRM_DURUM, d.durum)}
+      <div class="crm-lbl">İlk görüşme <span class="crm-opt">isteğe bağlı</span> · Son görüşme</div>
+      <div class="crm-dates"><label class="crm-f">İlk<input type="date" data-d="ilk" value="${esc(d.ilk)}" aria-label="İlk görüşme tarihi"></label><label class="crm-f">Son<input type="date" data-d="son" value="${esc(d.son || crmLast(d))}" aria-label="Son görüşme tarihi"></label></div>
       <div class="crm-lbl">Takip tarihi</div>
       <div class="crm-row2"><input type="date" data-d="takip" value="${esc(d.takip)}" aria-label="Takip tarihi"><div class="crm-quick">${[['Bugün', 0], ['Yarın', 1], ['3 gün', 3], ['1 hafta', 7]].map(([l, n]) => `<button type="button" data-q="${n}">${l}</button>`).join('')}<button type="button" data-q="x">Temizle</button></div></div>
       <label class="crm-f">Not<textarea data-d="not" rows="4" placeholder="Ne konuştunuz, ne bekliyor, bütçesi…">${esc(d.not)}</textarea></label>
@@ -1775,19 +1780,21 @@ function xlsxBook(sheets) {
   return zipBlob(files);
 }
 function grExcel() {
-  const H = ['No', 'İsim Soyisim', 'Şirket', 'Son Görüşülen Tarih', 'Kontak Türü', 'Tanışılıyor Olan Kontak - Firma İsmi', 'Durum', 'Telefon', 'Hangi Telefondan'];
+  const H = ['No', 'İsim Soyisim', 'Şirket', 'İlk Görüşme Tarihi', 'Son Görüşülen Tarih', 'Kontak Türü', 'Tanışılıyor Olan Kontak - Firma İsmi', 'Durum', 'Telefon', 'Hangi Telefondan'];
   const serial = s => { const d = grDate(s); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5); };
   const phl = p => p === 'sirket' ? 'Şirket telefonu' : p === 'sahsi' ? 'Şahsi telefon' : '';
-  const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: serial(x.tarih), s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }, { v: phl(x.ph), s: 4 }] });
-  const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 14, 30, 64, 18, 18];
+  const firstOf = x => { const c = crm.find(z => z.id === x.cid); return [c && c.ilk, ...gr.filter(g => g.cid ? g.cid === x.cid : trl(g.ad) === trl(x.ad)).map(g => g.tarih)].filter(Boolean).sort()[0] || ''; };
+  const lastOf = x => { const c = crm.find(z => z.id === x.cid); return x.last || x.tarih; };
+  const line = (x, n) => ({ c: [{ v: n, s: 4 }, { v: x.ad, s: 2 }, { v: x.sirket || '', s: 2 }, { v: firstOf(x) ? serial(firstOf(x)) : '', s: 3 }, { v: serial(lastOf(x)), s: 3 }, { v: x.tur || '', s: 4 }, { v: x.kaynak || '', s: 2 }, { v: x.durum || '', s: 2 }, { v: x.tel || '', s: 4 }, { v: phl(x.ph), s: 4 }] });
+  const head = { ht: 34, c: H.map(h => ({ v: h, s: 1 })) }, cols = [6, 28, 24, 18, 18, 14, 30, 64, 18, 18];
   const wk = gr.filter(x => grInWeek(x, grWeek)).sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : (a.u || 0) - (b.u || 0)));
   const kisi = new Set(wk.map(x => trl(x.ad))).size;
-  const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:I${3 + wk.length}`, rows: [
+  const s1 = { name: 'Hafta ' + grShort(grWeek), cols, freeze: 4, filter: `A4:J${3 + wk.length}`, rows: [
     { ht: 28, c: [{ v: 'Haftalık görüşme raporu · ' + grWeekLbl(grWeek), s: 5 }] },
     { c: [{ v: `Sarp Güleray · ${wk.length} görüşme · ${kisi} kişi`, s: 6 }] }, { c: [] }, head, ...wk.map((x, i) => line(x, i + 1))] };
   const by = new Map(); [...gr].sort(grSort).forEach(x => { const k = trl(x.ad); if (!by.has(k)) by.set(k, { ...x, n: 0 }); by.get(k).n++; });
-  const all = [...by.values()];
-  const s2 = { name: 'Tüm liste', cols, freeze: 1, filter: `A1:I${1 + all.length}`, rows: [head, ...all.map((x, i) => line(x, i + 1))] };
+  const all = [...by.values()].map(x => { const c = crm.find(z => z.id === x.cid); return c && c.son && c.son > x.tarih ? { ...x, last: c.son } : x; });
+  const s2 = { name: 'Tüm liste', cols, freeze: 1, filter: `A1:J${1 + all.length}`, rows: [head, ...all.map((x, i) => line(x, i + 1))] };
   const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBook([s1, s2])); a.download = 'gorusme-raporu-' + grWeek + '.xlsx';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
