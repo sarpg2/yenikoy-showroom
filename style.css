@@ -1029,3 +1029,13 @@ body.crm-lock{overflow:hidden}
 .td-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;padding:6px 8px 6px 18px;border:1px solid var(--line);border-radius:999px;background:var(--s2)}
 .td-toast[hidden]{display:none}
 .td-toast button{min-height:44px;padding:0 14px;color:var(--ac);font-weight:700}
+
+.td-opts{display:none;flex-direction:column;gap:6px;padding:8px 12px 10px;border-top:1px solid var(--line)}
+.td-og{display:flex;flex-wrap:wrap;gap:6px}
+.td-og button,.td-og input{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--s2);color:var(--mu);font:inherit;font-size:13px}
+.td-og button.on,.td-og input.on{background:var(--tx);border-color:var(--tx);color:var(--bg);font-weight:600}
+.td-og input[type=date]{color-scheme:dark;min-width:0}
+:root[data-theme="light"] .td-og input[type=date]{color-scheme:light}
+.td-meta em{font-style:normal;color:var(--ac);font-weight:600}
+.td-meta em.late{color:var(--wa)}
+.td-compose:focus-within .td-opts,.td-compose.has .td-opts{display:flex}
