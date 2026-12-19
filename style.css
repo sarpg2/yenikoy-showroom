@@ -1168,3 +1168,15 @@ body.crm-lock{overflow:hidden}
 .crm-ph.car img.ct{object-fit:contain;padding:4px}
 .crm-ph.car .nophoto{font-size:11px;color:var(--mu)}
 .crm-more{position:absolute;right:4px;bottom:4px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-style:normal;font-size:11px;font-weight:700}
+
+/* avatar */
+.crm-ph.av{width:64px;height:72px;background:var(--s2)}
+.crm-ph.av svg{width:100%;height:100%}
+.crm-avbox{margin-bottom:10px}
+.crm-avadd{min-height:44px;padding:0 16px;border:1px dashed var(--line);border-radius:999px;background:none;color:var(--ac);font-weight:700;font-size:13px}
+.crm-avrow{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.crm-avprev{flex:none;width:84px;height:94px;border-radius:12px;background:var(--s2);overflow:hidden}
+.crm-avprev svg{width:100%;height:100%}
+.crm-avopt{flex:1;min-width:0;display:grid;gap:6px}
+.crm-avopt .crm-seg button{min-height:40px;padding:0 8px;font-size:12.5px}
+.crm-ph.av,.crm-avprev{background:#b9c2cf}
