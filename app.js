@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 11:45';
+const BUILD = '12-19 11:49';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1749,6 +1749,64 @@ function grExcel() {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 $('#grXl').onclick = () => { if (!gr.length) { alert('Henüz görüşme girilmemiş.'); return; } grExcel(); };
+// Excel'den içe aktar: eski görüşme listesi (İsim Soyisim / Şirket / Tarih / Kontak Türü / Kaynak / Durum / Telefon). Dosya tarayıcıdan çıkmaz.
+async function xlsxOku(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer), td = new TextDecoder(), files = {};
+  let e = buf.length - 22; while (e > 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    const m = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = td.decode(buf.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const ln = dv.getUint16(off + 26, true), lx = dv.getUint16(off + 28, true);
+    files[name] = { m, d: buf.subarray(off + 30 + ln + lx, off + 30 + ln + lx + cs) };
+  }
+  const get = async nm => { const f = files[nm]; if (!f) return ''; if (f.m === 0) return td.decode(f.d); return td.decode(await new Response(new Blob([f.d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); };
+  const dec = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, c) => String.fromCharCode(+c)).replace(/&amp;/g, '&');
+  const colN = r => { let c = 0; for (const ch of r.replace(/[0-9]/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const ss = [...(await get('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => dec([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
+  const wb = await get('xl/workbook.xml'), rels = await get('xl/_rels/workbook.xml.rels'), out = [];
+  for (const m of wb.matchAll(/<sheet [^>]*?name="([^"]*)"[^>]*?r:id="([^"]*)"/g)) {
+    const tg = (rels.match(new RegExp('<Relationship [^>]*?Id="' + m[2] + '"[^>]*?Target="([^"]*)"')) || rels.match(new RegExp('<Relationship [^>]*?Target="([^"]*)"[^>]*?Id="' + m[2] + '"')) || [])[1];
+    const x = await get('xl/' + String(tg).replace(/^\/?(xl\/)?/, '')), rows = [];
+    for (const r of x.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)) {
+      const cells = [];
+      for (const c of r[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = (c[1].match(/r="([A-Z]+[0-9]+)"/) || [])[1], t = (c[1].match(/t="([^"]*)"/) || [])[1], v = ((c[2] || '').match(/<v>([\s\S]*?)<\/v>/) || [])[1], is = ((c[2] || '').match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/) || [])[1];
+        if (ref) cells[colN(ref)] = t === 's' ? ss[+v] : t === 'inlineStr' ? dec(is || '') : v === undefined ? '' : dec(v);
+      }
+      rows.push(Array.from(cells, v => v == null ? '' : String(v).trim()));
+    }
+    out.push({ ad: dec(m[1]), rows });
+  }
+  return out;
+}
+$('#grImp').onclick = () => $('#grFile').click();
+$('#grFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const sheets = await xlsxOku(f), norm = s => trl(s).replace(/[^a-z0-9]/g, '');
+    const find = sh => sh.rows.findIndex(r => r.some(c => norm(c) === 'isimsoyisim'));
+    const ok = sheets.filter(sh => find(sh) >= 0), sh = ok.find(s => trl(s.ad) === 'sarp') || ok[0];
+    if (!sh) { alert('Bu dosyada "İsim Soyisim" başlıklı bir görüşme listesi bulamadım.'); return; }
+    const hi = find(sh), H = sh.rows[hi].map(norm), ix = (...k) => H.findIndex(h => k.some(x => h.startsWith(x)));
+    const C = { ad: ix('isimsoyisim'), sirket: ix('sirket'), tarih: ix('songorusulentarih', 'tarih'), tur: ix('kontakturu'), kaynak: ix('tanisiliyorolan', 'tanisilan'), durum: ix('durum'), tel: ix('telefon') };
+    const iso = v => { const s = String(v).trim(); if (/^\d{5}$/.test(s)) return grIso(new Date(Date.UTC(1899, 11, 30) + +s * 864e5 + 12 * 36e5)).replace(/^/, ''); const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+    const rows = [];
+    for (const r of sh.rows.slice(hi + 1)) {
+      const g = k => (C[k] >= 0 ? r[C[k]] || '' : '').trim(), ad = g('ad'); if (!ad) continue;
+      let tel = g('tel'); if (/^[1-9]\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}$/.test(tel)) tel = '0' + tel;
+      const t = iso(g('tarih')); const tarih = t ? grIso(new Date(t + 'T12:00:00')) : crmDay(0);
+      rows.push({ ad, sirket: g('sirket'), tel, tarih, tur: g('tur') || 'Telefon', kaynak: g('kaynak'), durum: g('durum'), ph: '' });
+    }
+    const have = new Set(gr.map(x => trl(x.ad) + '|' + x.tarih)), fresh = rows.filter(x => !have.has(trl(x.ad) + '|' + x.tarih));
+    if (!fresh.length) { alert(rows.length ? 'Bu listedeki ' + rows.length + ' görüşme zaten ekli.' : 'Aktarılacak satır bulamadım.'); return; }
+    if (!confirm(`"${sh.ad}" sayfasından ${fresh.length} görüşme eklensin mi?${rows.length > fresh.length ? '\n(' + (rows.length - fresh.length) + ' tanesi zaten ekli, atlanacak.)' : ''}`)) return;
+    const u = Date.now(); gr = [...fresh.map((x, i) => ({ ...x, id: 'g' + (u + i).toString(36) + Math.random().toString(36).slice(2, 5), u: u + i })), ...gr]; grSave();
+    grWeek = grMon(fresh.map(x => x.tarih).sort().pop()); renderGr();
+    alert(fresh.length + ' görüşme eklendi.');
+  } catch (err) { alert('Dosya okunamadı: ' + (err && err.message || err)); }
+};
+
 renderGr();
 
 window.YK = { tile, silKind };

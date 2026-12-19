@@ -1084,3 +1084,5 @@ body.crm-lock{overflow:hidden}
 .gr-dur{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #grSheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,7,8,.72)}
 #grSheet[hidden]{display:none}
+
+.gr-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}

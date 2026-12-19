@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0c0d0f">
 <title>Yeniköy Showroom</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=12191145">
+<link rel="icon" href="icon.svg?v=12191149">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Showroom">
-<link rel="stylesheet" href="style.css?v=12191145">
+<link rel="stylesheet" href="style.css?v=12191149">
 <script>
 // açık / koyu tema: sayfa çizilmeden uygulanır, bu cihazda hatırlanır
 (function () {
@@ -168,7 +168,8 @@
     <div id="grWrap" hidden>
       <div class="gr-top"><h2>Haftalık rapor</h2><button type="button" class="gr-add" id="grAdd">+ Görüşme ekle</button></div>
       <div class="gr-week"><button type="button" id="grPrev" aria-label="Önceki hafta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="gr-wl" id="grWeekLbl" style="width:auto"></button><button type="button" id="grNext" aria-label="Sonraki hafta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
-      <div class="gr-meta"><span id="grStat"></span><button type="button" id="grXl">Excel indir</button></div>
+      <div class="gr-meta"><span id="grStat"></span><span class="gr-btns"><button type="button" id="grImp">Excel'den yükle</button><button type="button" id="grXl">Excel indir</button></span></div>
+      <input type="file" id="grFile" accept=".xlsx" hidden>
       <div class="gr-list" id="grList"></div>
       <datalist id="grNames"></datalist><datalist id="grSrc"></datalist>
     </div>
@@ -207,9 +208,9 @@
   <p class="ovdan" id="ovDan" hidden></p>
 </div>
 
-<script src="esitle.js?v=12191145"></script>
-<script src="specs.js?v=12191145"></script>
+<script src="esitle.js?v=12191149"></script>
+<script src="specs.js?v=12191149"></script>
 <script src="data.enc.js"></script>
-<script src="gate.js?v=12191145"></script>
+<script src="gate.js?v=12191149"></script>
 </body>
 </html>
