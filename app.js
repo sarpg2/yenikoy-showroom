@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 13:45';
+const BUILD = '12-19 13:49';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1240,7 +1240,50 @@ function crmArt(o, big) {
   return `<div class="crm-art${big ? ' big' : ''}">${silHTML(c)}${o.marka ? `<span class="crm-logo">${logoHTML(c)}</span>` : ''}</div>`;
 }
 // kart avatarı: ilgilendiği aracın fotoğrafı (yoksa kesme resim, o da yoksa siluet); birden fazlaysa +N
+// satıcının kendi aracı: marka-modelin gerçek fotoğrafı Wikimedia Commons'tan bulunur (yalnız marka+model aranır, kişi bilgisi gitmez), cihazda saklanır
+const CARIMG = 'yk-carimg';
+let carImgs = {}; try { carImgs = JSON.parse(localStorage.getItem(CARIMG) || '{}'); } catch { carImgs = {}; }
+const carImgKey = o => trl([o.marka, o.model].filter(Boolean).join(' ')).replace(/\s+/g, ' ').trim();
+const carImgPending = new Set();
+async function carImgFind(o) {
+  const brand = String(o.marka || '').replace(/\s*-\s*/g, '-').trim(), model = String(o.model || '').trim(); if (!brand && !model) return '';
+  const words = (brand + ' ' + model).split(/\s+/).filter(Boolean), tries = [];
+  tries.push('"' + words.join(' ') + '"', words.join(' '));
+  for (let n = words.length - 1; n >= 2; n--) tries.push(words.slice(0, n).join(' '));
+  if (/volkswagen/i.test(brand)) tries.push(words.join(' ').replace(/volkswagen/i, 'VW'));
+  const old = Number(o.yil) >= 1995 ? /\b(1[0-9]{3}|type [0-9]|karmann|oldtimer|classic|veteran|vintage|kafer|k[aä]fer|19[0-8][0-9])\b/i : null;
+  const bad = /ambulance|ambulanz|rettung|polizei|police|taxi|fire|feuerwehr|bus stop|crash|wreck|race|rally|tuning|interior|engine|dashboard|cockpit|seat|wheel|badge|logo|detail|steering|trunk|rear light|headlight|key|manual|brochure|advert|poster|model car|toy|scale/i;
+  const need = trl(brand).split(/[\s-]+/)[0], mtoks = trl(model).split(/[^a-z0-9]+/).filter(t => t.length > 1);
+  for (const s of tries) {
+    try {
+      const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: s, gsrnamespace: '6', gsrlimit: '12', prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '420', format: 'json', origin: '*' });
+      const j = await (await fetch(u)).json(); const pg = j.query ? Object.values(j.query.pages).sort((p, r) => p.index - r.index) : [];
+      const ok = pg.map(p => ({ p, i: (p.imageinfo || [])[0], t: trl(p.title) })).filter(z => z.i && /jpe?g|png/i.test(z.i.mime) && !bad.test(z.p.title) && !(old && old.test(z.p.title)) && z.i.width / z.i.height >= 1.2 && z.i.width / z.i.height <= 2.4 && (!need || z.t.includes(need) || /^vw|volkswagen/.test(need) && /vw|volkswagen/.test(z.t)))
+        .map(z => ({ ...z, sc: mtoks.filter(m => z.t.includes(m)).length + (/new beetle|w463|w212|c207/.test(z.t) ? 0.5 : 0) })).sort((p, r) => r.sc - p.sc);
+      if (ok.length && (!mtoks.length || ok[0].sc > 0)) return ok[0].i.thumburl || ok[0].i.url;
+    } catch { return null; } // ağ yok: sonra tekrar dene
+  }
+  return '';
+}
+function crmFillImgs() {
+  document.querySelectorAll('#crmList .crm-ph[data-q]').forEach(el => {
+    const k = el.dataset.q, hit = carImgs[k]; if (hit && hit.u) return;
+    if ((hit && Date.now() - hit.t < 864e5) || carImgPending.has(k)) return;
+    const c = crm.find(z => z.id === el.dataset.cid); if (!c) return;
+    carImgPending.add(k);
+    carImgFind(c.oto).then(u => {
+      carImgPending.delete(k); if (u === null) return;
+      carImgs[k] = { u, t: Date.now() }; try { localStorage.setItem(CARIMG, JSON.stringify(carImgs)); } catch {}
+      if (u) document.querySelectorAll('#crmList .crm-ph[data-q]').forEach(e2 => { if (e2.dataset.q === k) e2.innerHTML = imgTag(u, 'cv'); });
+    });
+  });
+}
+new MutationObserver(() => crmFillImgs()).observe($('#crmList'), { childList: true });
 function crmAvatar(x) {
+  if (crmWantsSell(x) && !crmWantsBuy(x) && crmHas(x.oto)) { // satıcı/konsinye: kendi aracının fotoğrafı
+    const k = carImgKey(x.oto), hit = carImgs[k];
+    return `<span class="crm-ph car" data-q="${esc(k)}" data-cid="${esc(x.id)}">${hit && hit.u ? imgTag(hit.u, 'cv') : `<div class="crm-art">${silHTML(crmCar(x.oto))}</div>`}</span>`;
+  }
   const ids = (x.arac || []).filter(id => byId[id]); if (!crmWantsBuy(x) || !ids.length) return null;
   const c = byId[ids[0]], src = c.photo || cutoutSrc(c);
   return `<span class="crm-ph car" title="${esc(title(c))}">${src ? imgTag(src, c.photo ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}${ids.length > 1 ? `<em class="crm-more">+${ids.length - 1}</em>` : ''}</span>`;
