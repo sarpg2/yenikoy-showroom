@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-18 18:10';
+const BUILD = '12-19 10:36';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1522,39 +1522,50 @@ document.addEventListener('pointerup', nvDrop);
 document.addEventListener('pointercancel', nvDrop);
 
 // ---------- yapılacaklar: tikli not listesi; müşteri adı isteğe bağlı (yalnız yönetici, td1 anahtarıyla eşitlenir) ----------
-let todos = store.get('td1', []);
+let todos = store.get('td1', []), tdView = 'open', tdEdit = null, tdUndo = null, tdUndoT = 0;
 const tdSave = () => store.set('td1', todos);
+const tdAgo = ts => { const n = Math.round((new Date(crmDay(0) + 'T00:00:00') - new Date(new Date(ts).toDateString())) / 864e5); return n <= 0 ? 'bugün' : n === 1 ? 'dün' : n + ' gün önce'; };
+const TD_IC = {
+  ed: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>',
+};
 function renderTodo() {
+  const open = todos.filter(t => !t.done), done = todos.filter(t => t.done), list = tdView === 'open' ? open : done;
   const mk = t => `<div class="td-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">` +
-    `<button type="button" class="td-chk" data-a="chk" aria-label="${t.done ? 'Geri al' : 'Yapıldı'}" aria-pressed="${t.done ? 'true' : 'false'}"></button>` +
-    `<div class="td-body" data-a="chk"><span class="td-txt">${esc(t.t)}</span>${t.who ? `<span class="td-who">${esc(t.who)}</span>` : ''}</div>` +
-    `<button type="button" class="td-ed" data-a="edit" aria-label="Düzenle">✎</button><button type="button" class="td-del" data-a="del" aria-label="Sil">×</button></div>`;
-  const open = todos.filter(t => !t.done), done = todos.filter(t => t.done);
-  $('#tdList').innerHTML = open.length ? open.map(mk).join('') : '<p class="td-empty">Yapılacak iş yok. Yukarıdan ekle.</p>';
-  $('#tdDoneHead').hidden = !done.length;
-  $('#tdDoneN').textContent = 'Yapıldı (' + done.length + ')';
-  $('#tdDone').innerHTML = done.map(mk).join('');
+    `<button type="button" class="td-chk" data-a="chk" aria-label="${t.done ? 'Geri al' : 'Yapıldı say'}" aria-pressed="${t.done ? 'true' : 'false'}"></button>` +
+    `<div class="td-body" data-a="chk"><span class="td-txt">${esc(t.t)}</span><span class="td-meta">${t.who ? '<b>' + esc(t.who) + '</b> · ' : ''}${tdAgo(t.at)}</span></div>` +
+    `<div class="td-tools"><button type="button" data-a="edit" aria-label="Düzenle">${TD_IC.ed}</button><button type="button" data-a="del" aria-label="Sil">${TD_IC.del}</button></div></div>`;
+  $('#tdCount').textContent = open.length ? open.length + ' açık' : todos.length ? 'Hepsi tamam' : '';
+  $('#tdTabs').innerHTML = [['open', 'Açık', open.length], ['done', 'Yapıldı', done.length]].map(([k, l, n]) => `<button type="button" data-v="${k}"${tdView === k ? ' class="on"' : ''}>${l} <i>${n}</i></button>`).join('');
+  $('#tdList').innerHTML = list.length ? list.map(mk).join('') : `<p class="td-empty">${tdView === 'open' ? (todos.length ? 'Açık iş kalmadı.' : 'Henüz iş yok. Yukarıya yaz, Ekle\'ye bas.') : 'Yapılan iş yok.'}</p>`;
+  $('#tdFoot').hidden = !(tdView === 'done' && done.length);
   $('#tdNames').innerHTML = [...new Set(crm.map(x => x.ad).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  $('#tdForm').classList.toggle('edit', !!tdEdit);
+  $('#tdGo').textContent = tdEdit ? 'Kaydet' : 'Ekle';
 }
+function tdToast(msg, undo) {
+  const el = $('#tdToast'); el.innerHTML = `<span>${esc(msg)}</span>` + (undo ? '<button type="button">Geri al</button>' : ''); el.hidden = false;
+  clearTimeout(tdUndoT); tdUndoT = setTimeout(() => { el.hidden = true; tdUndo = null; }, 5000);
+}
+$('#tdToast').onclick = e => { if (e.target.closest('button') && tdUndo) { todos.splice(Math.min(tdUndo.i, todos.length), 0, tdUndo.t); tdUndo = null; $('#tdToast').hidden = true; tdSave(); renderTodo(); } };
+function tdReset() { tdEdit = null; $('#tdText').value = ''; $('#tdWho').value = ''; }
 $('#tdForm').onsubmit = e => {
   e.preventDefault();
-  const t = $('#tdText').value.trim(); if (!t) { $('#tdText').focus(); return; }
-  todos.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, who: $('#tdWho').value.trim(), done: false, at: Date.now() });
-  tdSave(); $('#tdText').value = ''; $('#tdWho').value = ''; $('#tdWho').hidden = true; $('#tdWhoBtn').hidden = false; renderTodo(); $('#tdText').focus();
+  const t = $('#tdText').value.trim(), who = $('#tdWho').value.trim(); if (!t) { $('#tdText').focus(); return; }
+  if (tdEdit) { const x = todos.find(y => y.id === tdEdit); if (x) { x.t = t; x.who = who; } }
+  else { todos.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, who, done: false, at: Date.now() }); tdView = 'open'; }
+  tdReset(); tdSave(); renderTodo(); $('#tdText').focus();
 };
-$('#tdWrap').onclick = e => {
+$('#tdCancel').onclick = () => { tdReset(); renderTodo(); };
+$('#tdTabs').onclick = e => { const b = e.target.closest('button'); if (b) { tdView = b.dataset.v; renderTodo(); } };
+$('#tdList').onclick = e => {
   const b = e.target.closest('[data-a]'), row = e.target.closest('.td-item'); if (!b || !row) return;
-  const t = todos.find(x => x.id === row.dataset.id); if (!t) return;
+  const i = todos.findIndex(x => x.id === row.dataset.id), t = todos[i]; if (!t) return;
   if (b.dataset.a === 'chk') { t.done = !t.done; t.dn = t.done ? Date.now() : null; }
-  else if (b.dataset.a === 'del') { if (!confirm('Silinsin mi?\n\n' + t.t)) return; todos = todos.filter(x => x !== t); }
-  else if (b.dataset.a === 'edit') {
-    const n = prompt('Notu düzenle', t.t); if (n === null) return;
-    const w = prompt('Müşteri adı (boş bırakılabilir)', t.who || ''); if (w === null) return;
-    if (n.trim()) { t.t = n.trim(); t.who = w.trim(); }
-  }
+  else if (b.dataset.a === 'del') { todos.splice(i, 1); tdUndo = { t, i }; tdToast('Silindi', true); }
+  else if (b.dataset.a === 'edit') { tdEdit = t.id; $('#tdText').value = t.t; $('#tdWho').value = t.who || ''; $('#tdText').focus(); scrollTo({ top: 0, behavior: 'smooth' }); }
   tdSave(); renderTodo();
 };
-$('#tdWhoBtn').onclick = () => { $('#tdWhoBtn').hidden = true; $('#tdWho').hidden = false; $('#tdWho').focus(); };
 $('#tdClear').onclick = () => { const n = todos.filter(t => t.done).length; if (n && confirm(n + ' yapılan iş silinsin mi?')) { todos = todos.filter(t => !t.done); tdSave(); renderTodo(); } };
 $('#tdSeg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
