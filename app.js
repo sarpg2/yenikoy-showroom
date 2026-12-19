@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 13:49';
+const BUILD = '12-19 13:51';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1265,16 +1265,29 @@ async function carImgFind(o) {
   }
   return '';
 }
+// önce kendi stoğumuzdaki/panel verimizdeki aynı marka+model fotoğrafı (örn. Hongqi); yoksa internet
+function stockPhoto(brand, model, skipId) {
+  const b = trl(brand).split(/[\s-]+/)[0], mt = trl(model).split(/[^a-z0-9]+/).filter(t => t.length > 0); if (!b || !mt.length) return '';
+  let best = null, bs = 0;
+  for (const c of CARS) {
+    if (c.id === skipId || !c.photo || trl(c.brand || '').split(/[\s-]+/)[0] !== b) continue;
+    const t = ' ' + trl(c.model || '').split(/[^a-z0-9]+/).join(' ') + ' ', s = mt.filter(m => t.includes(' ' + m + ' ')).length;
+    if (s === mt.length && s > bs) { best = c; bs = s; }
+    else if (!best && s >= 1 && s >= mt.length - 1 && mt.length > 1 && s > bs) { best = c; bs = s - 0.5; }
+  }
+  return best ? best.photo : '';
+}
+function crmSetImg(el, src) { const t = document.createElement('template'); t.innerHTML = imgTag(src, 'cv'); const f = el.firstElementChild; if (f && !f.classList.contains('crm-more')) f.replaceWith(t.content.firstChild); else el.prepend(t.content.firstChild); }
 function crmFillImgs() {
   document.querySelectorAll('#crmList .crm-ph[data-q]').forEach(el => {
     const k = el.dataset.q, hit = carImgs[k]; if (hit && hit.u) return;
+    const st = stockPhoto(el.dataset.b, el.dataset.m, el.dataset.sk); if (st) { crmSetImg(el, st); return; }
     if ((hit && Date.now() - hit.t < 864e5) || carImgPending.has(k)) return;
-    const c = crm.find(z => z.id === el.dataset.cid); if (!c) return;
     carImgPending.add(k);
-    carImgFind(c.oto).then(u => {
+    carImgFind({ marka: el.dataset.b, model: el.dataset.m }).then(u => {
       carImgPending.delete(k); if (u === null) return;
       carImgs[k] = { u, t: Date.now() }; try { localStorage.setItem(CARIMG, JSON.stringify(carImgs)); } catch {}
-      if (u) document.querySelectorAll('#crmList .crm-ph[data-q]').forEach(e2 => { if (e2.dataset.q === k) e2.innerHTML = imgTag(u, 'cv'); });
+      if (u) document.querySelectorAll('#crmList .crm-ph[data-q]').forEach(e2 => { if (e2.dataset.q === k && !e2.querySelector('img.cv')) crmSetImg(e2, u); });
     });
   });
 }
@@ -1282,11 +1295,12 @@ new MutationObserver(() => crmFillImgs()).observe($('#crmList'), { childList: tr
 function crmAvatar(x) {
   if (crmWantsSell(x) && !crmWantsBuy(x) && crmHas(x.oto)) { // satıcı/konsinye: kendi aracının fotoğrafı
     const k = carImgKey(x.oto), hit = carImgs[k];
-    return `<span class="crm-ph car" data-q="${esc(k)}" data-cid="${esc(x.id)}">${hit && hit.u ? imgTag(hit.u, 'cv') : `<div class="crm-art">${silHTML(crmCar(x.oto))}</div>`}</span>`;
+    const st = stockPhoto(x.oto.marka, x.oto.model);
+    return `<span class="crm-ph car" data-q="${esc(k)}" data-b="${esc(x.oto.marka || '')}" data-m="${esc(x.oto.model || '')}">${st ? imgTag(st, 'cv') : hit && hit.u ? imgTag(hit.u, 'cv') : `<div class="crm-art">${silHTML(crmCar(x.oto))}</div>`}</span>`;
   }
   const ids = (x.arac || []).filter(id => byId[id]); if (!crmWantsBuy(x) || !ids.length) return null;
-  const c = byId[ids[0]], src = c.photo || cutoutSrc(c);
-  return `<span class="crm-ph car" title="${esc(title(c))}">${src ? imgTag(src, c.photo ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}${ids.length > 1 ? `<em class="crm-more">+${ids.length - 1}</em>` : ''}</span>`;
+  const c = byId[ids[0]], real = c.photo || stockPhoto(c.brand, c.model, c.id), k = carImgKey({ marka: c.brand, model: c.model }), hit = carImgs[k], src = real || (hit && hit.u) || cutoutSrc(c);
+  return `<span class="crm-ph car" title="${esc(title(c))}"${real ? '' : ` data-q="${esc(k)}" data-b="${esc(c.brand || '')}" data-m="${esc(c.model || '')}" data-sk="${esc(c.id)}"`}>${src ? imgTag(src, real || (hit && hit.u) ? 'cv' : 'ct') : `<div class="crm-art">${silHTML(c)}</div>`}${ids.length > 1 ? `<em class="crm-more">+${ids.length - 1}</em>` : ''}</span>`;
 }
 function crmInterest(x) {
   const own = crmWantsSell(x) ? (crmHas(x.oto) ? [x.oto.yil, x.oto.marka, x.oto.model].filter(Boolean).join(' ') + (x.oto.km ? ' · ' + crmNum(x.oto.km) + ' km' : '') + (x.oto.fiyat ? ' · ' + crmNum(x.oto.fiyat) + ' TL' : '') : 'Araç bilgisi girilmemiş') : '';
