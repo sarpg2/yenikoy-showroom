@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 14:10';
+const BUILD = '12-19 17:39';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -1206,7 +1206,7 @@ $('#angleBtn').onclick = () => { const on = $('#plan').classList.toggle('angles'
 // ---------- müşteri takibi: yalnız yönetici hesabında görünür; veri hesabın şifreli deposuyla cihazlar arası eşitlenir ----------
 const isOwner = () => !!(window.ykAdmin && window.ykAdmin());
 const CRM_TUR = [['alici', 'Alıcı'], ['satici', 'Satıcı'], ['konsinye', 'Konsinye']];
-const CRM_DURUM = [['yeni', 'Yeni'], ['takip', 'Takipte'], ['sicak', 'Sıcak'], ['kapandi', 'Kapandı'], ['kayip', 'Kayıp']];
+const CRM_DURUM = [['yeni', 'Yeni'], ['takip', 'Takipte'], ['sicak', 'Sıcak'], ['rolanti', 'Rölanti'], ['kapandi', 'Kapandı'], ['kayip', 'Kayıp']];
 const CRM_ILGI = [['stok', 'Stok'], ['konsinye', 'Konsinye'], ['her', 'İkisi']];
 const CRM_KIND = { Sedan: 'sedan', SUV: 'suv', Coupe: 'coupe', Cabrio: 'cabrio', Hatchback: 'sedan', Station: 'sedan', Pickup: 'suv', Ticari: 'suv' };
 const crmLbl = (list, v) => (list.find(x => x[0] === v) || [0, ''])[1];
