@@ -155,10 +155,11 @@ async function fileBox(rows, prev) {
   const pub = (await (await fetch(STORE + '?fpub=1')).json()).pub;
   if (!pub) { console.log('Dosya anahtarı henüz yok (yönetici uygulamayı bir kez açmalı)'); return prev; }
   const map = {}; let failed = 0;
-  await pool(rows.map(r => r.id), 2, async id => {
+  await pool(rows.map(r => r.id), 1, async id => {
     if (failed > 5) return; // oturum düştüyse paneli boşuna yorma
     const url = '/admin/arac-islemleri/dosyalist?aracid=' + id + '&embed=1';
     try { const f = parseFiles(await html(url).catch(() => html(url))); if (f.length) map[id] = f; } catch { failed++; }
+    await sleep(600); // panele nazik ol: istekler arası bekle
   });
   if (failed > 5) { console.log(failed + ' araçta dosya listesi alınamadı, eski liste korunuyor'); return prev; }
   console.log(Object.keys(map).length + ' araçta yüklü dosya');
@@ -203,20 +204,20 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
     console.log('Panel girişi tamam');
     const first = await html('/admin/arac-islemleri');
     pages = P.lastPage(first); rows = P.parseList(first); repList = P.parseReps(first);
-    for (let p = 2; p <= pages; p++) rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p)));
+    for (let p = 2; p <= pages; p++) { rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p))); await sleep(3000); }
   }
   const seen = new Set(); rows = rows.filter(r => !seen.has(r.id) && seen.add(r.id));
   console.log(`${rows.length} araç listede (${pages} sayfa)`);
   if (rows.length < 50) throw new Error('Liste beklenenden kısa, güncelleme iptal');
 
   // teknik detay: yeni araçlar + (--full ise hepsi) + en eski 40 kayıt
-  const MAX = +process.env.MAX_DETAILS || 60; // panel yavaş (~10 sn/sayfa): her çalışmada en fazla bu kadar detay çek, kalanı sonraki akşamlara
+  const MAX = +process.env.MAX_DETAILS || 25; // panel yavaş (~10 sn/sayfa): her çalışmada en fazla bu kadar detay çek, kalanı sonraki akşamlara
   const prio = r => (r.loc === 'İstanbul / Showroom' ? 0 : 1);
   const cand = rows.filter(r => FULL || !prevBy[r.id] || (!prevBy[r.id].detAt && !prevBy[r.id].curated) || (prevBy[r.id].curated && !prevBy[r.id].detAt));
   cand.sort((a, b) => prio(a) - prio(b) || (b.giris.split('.').reverse().join('') > a.giris.split('.').reverse().join('') ? 1 : -1));
   const need = new Set(cand.slice(0, MAX).map(r => r.id));
   const dets = {};
-  if (!OFFLINE) await pool([...need], 2, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
+  if (!OFFLINE) await pool([...need], 1, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
   let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }

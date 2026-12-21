@@ -72,9 +72,9 @@ const compact = r => [r.no, r.yil, BRAND[r.marka.toLowerCase()] || pretty(r.mark
       catch (e) { if (t === 3) { failed++; console.log('sayfa alınamadı', p, e.message); } else await sleep(3000 * t); }
     }
   };
-  for (let p = 2; p <= pages && old < 2 && failed <= 3; p += 2) { // panel yavaş: aynı anda 2 sayfa
-    const batch = [p, p + 1].filter(n => n <= pages);
-    await Promise.all(batch.map(get));
+  for (let p = 2; p <= pages && old < 2 && failed <= 3; p += 1) { // panel yavaş: tek sayfa, aralarda bekle
+    const batch = [p];
+    await get(p); await sleep(4000);
     for (const n of batch) if (byPage[n]) old = byPage[n].some(fresh) ? 0 : old + 1;
   }
   if (failed > 3) throw new Error(failed + ' sayfa alınamadı, eski arşiv korunuyor');
