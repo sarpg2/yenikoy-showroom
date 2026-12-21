@@ -1,8 +1,7 @@
 name: Panel senkronu
 
 on:
-  schedule:
-    - cron: '30 2 * * *'    # 05:30 İstanbul
+  # Otomatik zamanlama KAPALI (Sarp, 2026-12-21): panel zayıf, otomatik giriş yok. Yalnız elle tetiklenir.
   push:
     paths: ['tools/sync.trigger']   # elle hemen çalıştırmak için bu dosya değiştirilir
   workflow_dispatch:

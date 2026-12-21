@@ -1,8 +1,7 @@
 name: Panel arşivi
 
 on:
-  schedule:
-    - cron: '41 0 * * 0'   # haftada bir, pazar 03:41 (İstanbul). Panel yavaş: sık girilmez
+  # Otomatik zamanlama KAPALI (Sarp, 2026-12-21): panel zayıf, otomatik giriş yok. Yalnız elle tetiklenir.
   push:
     paths: ['tools/arsiv.trigger']   # elle hemen çalıştırmak için bu dosya değiştirilir
   workflow_dispatch:
