@@ -11,6 +11,7 @@ const OFFLINE = process.argv.indexOf('--rows') >= 0 ? process.argv[process.argv.
 const { PANEL_USER, PANEL_PASS } = process.env;
 const YK_PAROLA = process.env.YK_PAROLA || (fs.existsSync(path.join(__dirname, '.parola')) ? fs.readFileSync(path.join(__dirname, '.parola'), 'utf8').trim() : '');
 const FULL = process.argv.includes('--full');
+const LIGHT = !FULL; // hafif eşitleme (varsayılan): yalnız araç listesi sayfaları, ~22 istek. Detay/dosya/danışman çekilmez (--full ile çekilir)
 const root = path.join(__dirname, '..');
 const encFile = process.env.ENC_FILE || path.join(root, 'data.enc.js');
 if ((!OFFLINE && (!PANEL_USER || !PANEL_PASS)) || !YK_PAROLA) { console.error('PANEL_USER / PANEL_PASS / YK_PAROLA eksik'); process.exit(1); }
@@ -203,15 +204,15 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
     await login();
     console.log('Panel girişi tamam');
     const first = await html('/admin/arac-islemleri');
-    pages = P.lastPage(first); rows = P.parseList(first); repList = P.parseReps(first);
-    for (let p = 2; p <= pages; p++) { rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p))); await sleep(3000); }
+    pages = P.lastPage(first); rows = P.parseList(first); repList = LIGHT ? [] : P.parseReps(first);
+    for (let p = 2; p <= pages; p++) { rows = rows.concat(P.parseList(await html('/admin/arac-islemleri?Page=' + p))); await sleep(5000); }
   }
   const seen = new Set(); rows = rows.filter(r => !seen.has(r.id) && seen.add(r.id));
   console.log(`${rows.length} araç listede (${pages} sayfa)`);
   if (rows.length < 50) throw new Error('Liste beklenenden kısa, güncelleme iptal');
 
   // teknik detay: yeni araçlar + (--full ise hepsi) + en eski 40 kayıt
-  const MAX = +process.env.MAX_DETAILS || 25; // panel yavaş (~10 sn/sayfa): her çalışmada en fazla bu kadar detay çek, kalanı sonraki akşamlara
+  const MAX = +process.env.MAX_DETAILS || (LIGHT ? 3 : 25); // panel yavaş (~10 sn/sayfa): her çalışmada en fazla bu kadar detay çek, kalanı sonraki akşamlara
   const prio = r => (r.loc === 'İstanbul / Showroom' ? 0 : 1);
   const cand = rows.filter(r => FULL || !prevBy[r.id] || (!prevBy[r.id].detAt && !prevBy[r.id].curated) || (prevBy[r.id].curated && !prevBy[r.id].detAt));
   cand.sort((a, b) => prio(a) - prio(b) || (b.giris.split('.').reverse().join('') > a.giris.split('.').reverse().join('') ? 1 : -1));
@@ -220,7 +221,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   if (!OFFLINE) await pool([...need], 1, async id => { try { dets[id] = P.parseEdit(await html('/admin/arac-islemleri/islem?aracid=' + id)); } catch (e) { console.log('detay alınamadı', id, e.message); } });
   console.log(`${Object.keys(dets).length} aracın detayı çekildi`);
 
-  let pubAll = {}; try { pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
+  let pubAll = {}; try { if (!LIGHT) pubAll = await fetchPublic(); } catch (e) { console.log('Açık site okunamadı:', e.message); }
   console.log('::notice::Açık siteden ' + Object.keys(pubAll).length + ' araç sayfası okundu');
   const CARS = rows.map(r => build(r, dets[r.id], prevBy[r.id], pubAll[r.id]));
   const added = CARS.filter(c => !prevBy[c.panelId]).length, removed = prevData.CARS.filter(c => !seen.has(c.panelId)).length;
@@ -240,7 +241,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
   console.log(CARS.filter(c => c.dan).length + ' araçta danışman');
   console.log(CARS.filter(c => c.sah).length + ' araçta sahibinden linki');
   let FILES = prevData.FILES;
-  if (!OFFLINE) try { FILES = await fileBox(rows, prevData.FILES); } catch (e) { console.log('Dosya listesi alınamadı:', e.message); }
+  if (!OFFLINE && !LIGHT) try { FILES = await fileBox(rows, prevData.FILES); } catch (e) { console.log('Dosya listesi alınamadı:', e.message); }
   let PLATES = prevData.PLATES;
   if (!OFFLINE) try { PLATES = await plateBox(rows, prevData.PLATES); } catch (e) { console.log('Plakalar alınamadı:', e.message); }
   let VINS = prevData.VINS;
