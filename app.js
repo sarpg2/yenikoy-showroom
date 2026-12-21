@@ -1,5 +1,5 @@
 (() => {
-const BUILD = '12-19 17:51';
+const BUILD = '12-21 18:05';
 // Eski önbellekteki sürüm açıksa: yeni sürüm var mı diye bak, varsa önbelleği temizleyip bir kez yenile
 if (location.protocol.startsWith('http') && true) {
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
@@ -615,7 +615,7 @@ function waURL(tel, text) {
 }
 $('#ovSend').onclick = () => {
   const c = byId[ovList[ovIdx]]; if (!c) return;
-  const link = c.web || c.sah || photosOf(c).find(u => /^https/.test(u)) || '';
+  const link = c.sah || c.web || photosOf(c).find(u => /^https/.test(u)) || '';
   const text = ['Yeniköy Motors', [c.year, c.brand, c.model].filter(Boolean).join(' '),
     [c.km, okTxt(c.color) ? c.color.trim() : ''].filter(Boolean).join(' · '),
     hasPrice(c) ? 'Fiyat: ' + money(c) : '', link].filter(Boolean).join('\n');
